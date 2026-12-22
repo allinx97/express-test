@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=30';
-import {ico} from './icons.js?v=30';
+import {AVATARS2,BANNERS2} from './art.js?v=31';
+import {ico} from './icons.js?v=31';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -901,7 +901,7 @@ function renderAnn(){const b=$('annBar');if(!b)return;const a=ANN;const on=a&&a.
 /* ---------- start ---------- */
 let startedFor='';
 export function start(){
-  for(const f of ['paint','people','admin2','adm3','tut','play','game2','social2','chal','update','home2'])import(`./${f}.js?v=30`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
+  for(const f of ['paint','people','admin2','adm3','tut','play','game2','social2','chal','update','home2'])import(`./${f}.js?v=31`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
   try{D.applyLang()}catch(e){}
   onValue(r('config/eco'),s=>{ECO={...ECO0,...(s.val()||{})};refreshOpen()},()=>{});
   onValue(r('config/events'),s=>{EVENTS=s.val()||{};refreshOpen()},()=>{});
@@ -919,7 +919,9 @@ async function onLogin(){
   setTimeout(levelRewards,4000);
   try{const u=(await get(r('users/'+D.me))).val()||{};
     const fresh=u.createdAt&&D.now()-u.createdAt<10*60000;
-    if(fresh){if(!welcomeScreen())startTour();localStorage.setItem('dg_news','major');try{localStorage.setItem('eya_seen_ver',X.APP_VER||'2.0')}catch(e){}}else{localStorage.setItem('dg_welcomed_'+D.me,'1');if(X.whatsNewDue?X.whatsNewDue():localStorage.getItem('dg_news')!=='major')setTimeout(()=>X.whatsNew(),1800)}
+    const toured=!!((u.hints&&u.hints.tour)||localStorage.getItem('dg_tour'));
+    if(fresh&&toured){localStorage.setItem('dg_welcomed_'+D.me,'1')} // the 6-stop tour shows once per account, even after logging in again
+    else if(fresh){if(!welcomeScreen())startTour();localStorage.setItem('dg_news','major');try{localStorage.setItem('eya_seen_ver',X.APP_VER||'2.0')}catch(e){}}else{localStorage.setItem('dg_welcomed_'+D.me,'1');if(X.whatsNewDue?X.whatsNewDue():localStorage.getItem('dg_news')!=='major')setTimeout(()=>X.whatsNew(),1800)}
   }catch(e){}
 }
 X.refreshOpen=refreshOpen;
