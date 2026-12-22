@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=33';
-import {ico} from './icons.js?v=33';
+import {AVATARS2,BANNERS2} from './art.js?v=34';
+import {ico} from './icons.js?v=34';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -703,7 +703,7 @@ function welcomeScreen(){
 X.soundOn=()=>localStorage.getItem('dg_sound')!=='0';
 X.notifOn=()=>localStorage.getItem('eya_notif')!=='0';
 function openSettings(){
-  const th=localStorage.getItem('dg_theme')||'auto',nb=Object.keys(D.myBlocks||{}).length,adm=D.isAdmin||!D.acct;
+  const th=localStorage.getItem('dg_theme')||'light',nb=Object.keys(D.myBlocks||{}).length,adm=D.isAdmin||!D.acct;
   const row=(k,ic,bg,t,sub,right,nw)=>`<div class="strow" ${k?`data-s="${k}"`:''}><span class="sti" style="background:${bg}">${ic}</span><span class="stt"><b>${esc(t)}${nw?` <i class="stnew">${esc(tx('NEW','جديد'))}</i>`:''}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${right||'<span class="star">›</span>'}</div>`;
   const tog=(k,on)=>`<button class="sttog${on?' on':''}" data-t="${k}" aria-pressed="${on}"><i></i></button>`;
   const body=`<div class="stsec">${esc(tx('GAME','اللعب'))}</div><div class="stcard">
@@ -901,7 +901,7 @@ function renderAnn(){const b=$('annBar');if(!b)return;const a=ANN;const on=a&&a.
 /* ---------- start ---------- */
 let startedFor='';
 export function start(){
-  for(const f of ['paint','people','admin2','adm3','tut','play','game2','social2','chal','update','home2'])import(`./${f}.js?v=33`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
+  for(const f of ['paint','people','admin2','adm3','tut','play','game2','social2','chal','update','home2'])import(`./${f}.js?v=34`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
   try{D.applyLang()}catch(e){}
   onValue(r('config/eco'),s=>{ECO={...ECO0,...(s.val()||{})};refreshOpen()},()=>{});
   onValue(r('config/events'),s=>{EVENTS=s.val()||{};refreshOpen()},()=>{});

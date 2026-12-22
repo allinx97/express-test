@@ -180,7 +180,7 @@ body.in #home{padding-bottom:84px}
 body.xb .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 body.xb .mjpage,body.xb section.page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
-<script>try{var t=localStorage.getItem('dg_theme');if(t==='light'||t==='dark'){document.documentElement.style.colorScheme=t;document.documentElement.dataset.th=t}}catch(e){}</script>
+<script>try{var t=localStorage.getItem('dg_theme')||'light';if(t==='light'||t==='dark'){document.documentElement.style.colorScheme=t;document.documentElement.dataset.th=t}}catch(e){}</script>
 </head>
 <body>
 
@@ -956,6 +956,6 @@ textarea{min-height:130px;resize:vertical}
 </div></div>
 
 <canvas id="confetti"></canvas>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>

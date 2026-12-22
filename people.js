@@ -148,11 +148,15 @@ async function favTile(pid){
 async function openProfile(id,name){
   if(!D.okId(id))return;if(prId!==id){prTab='show';prArr=false}prId=id;prName=name||'';
   const me=id===D.me,adm=isAdminId(id)||(me&&D.isAdmin);
-  let u={};try{u=(await get(r('users/'+id))).val()||{}}catch(e){}
+  // open the page at once (no waiting on the network), then fill it: everything is fetched together
+  {const pg=$('prPg2');if(!pg||pg.hidden||pg.dataset.pid!==id){const el=page('prPg2',name||'',`<div class="mjptop" style="padding:16px"><span class="avwrap">${D.avTag(id,name||'?','big')}</span><div class="ptxt"><div class="mjpname">${esc(name||'')}</div><div class="plvl" style="opacity:.5">…</div></div></div><div class="prskel"><i></i><i></i><i></i></div>`);el.dataset.pid=id}}
+  const _g=p=>get(r(p)).then(s=>s.val()).catch(()=>null);
+  const [_u,_av,_fr,_fo,_dv]=await Promise.all([_g('users/'+id),_g('avatars/'+id),_g('followers/'+id),_g('follows/'+id),_g('drafts/'+id)]);
+  let u=_u||{};
   name=u.name||name||'?';prName=name;
   const prof=me?{...(u.prof||{}),...S.prof}:(u.prof||{}),st=u.stats||{},lv=D.levelOf(u.xp|0);
-  let exclAv=false;try{const av=(await get(r('avatars/'+id))).val();const aid=av&&typeof av.a==='string'&&av.a.startsWith('d:')?av.a.slice(2):'';exclAv=!!(X.AVATARS2||[]).find(x=>x.id===aid&&x.excl)}catch(e){}
-  const [fr,fo]=await Promise.all([get(r('followers/'+id)).then(s=>s.val()||{}).catch(()=>({})),get(r('follows/'+id)).then(s=>s.val()||{}).catch(()=>({}))]);
+  let exclAv=false;try{const av=_av;const aid=av&&typeof av.a==='string'&&av.a.startsWith('d:')?av.a.slice(2):'';exclAv=!!(X.AVATARS2||[]).find(x=>x.id===aid&&x.excl)}catch(e){}
+  const fr=_fr||{},fo=_fo||{};
   const iFollow=!!FOL[id],followsMe=!!fr[D.me]===false&&!!(fo[D.me]);
   const bg=X.BGS.find(b=>b.id===prof.bg)||X.BGS[0],dark=bg.id==='starry'||bg.id==='night';
   const glow=lv>=100&&!adm;
@@ -174,7 +178,7 @@ async function openProfile(id,name){
   }
   // tabs: Favorites | Showroom
   const favs=me?Object.keys(S.favs||{}).filter(D.okPid).sort((a,b)=>favAt(S.favs[b])-favAt(S.favs[a])):[]; if(!me&&prTab==='fav')prTab='show';
-  const dv=(await get(r('drafts/'+id)).catch(()=>null))?.val()||{};
+  const dv=_dv||{};
   const show=Object.keys(dv).filter(D.okPid).sort((a,b)=>(+dv[b]||0)-(+dv[a]||0)); // the owner's chosen order (newest first by default)
   if(adm){show.length=0;prTab='show';prArr=false}
   let wall=[];if(adm){try{const w=(await get(r('wall'))).val()||{};wall=Object.entries(w).filter(([k,v])=>v&&!v.arch&&D.okPid(v.pid)).sort((a,b)=>(+b[1].at||0)-(+a[1].at||0))}catch(e){}}
