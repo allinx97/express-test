@@ -418,8 +418,10 @@ const xcss=document.createElement('style');xcss.textContent=`
 .shtabs button{border:0!important;background:none!important;border-radius:10px!important;padding:8px 2px!important;font-weight:900;color:#6a6688;min-height:0}
 .shtabs button.on{background:#1d1b2e!important;color:#fff}
 .shscroll{scroll-behavior:auto;touch-action:pan-y}
-#artBar .unfstrip{position:absolute;left:10px;right:10px;bottom:8px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);color:#5b3fd8;border-radius:12px;padding:4px 8px;font-size:13px;font-weight:800;z-index:3}
-#artBar .unfstrip img{width:24px;height:24px;border-radius:6px;object-fit:cover}
+#artBar .unfstrip{position:relative;z-index:3;display:flex;align-items:center;gap:10px;margin:2px 14px 14px;background:#fff;border:2px solid #d9d0ff;border-radius:18px;padding:8px 10px;box-shadow:0 4px 12px #5b3fd81a;text-align:start}
+#artBar .unfstrip img,#artBar .unfstrip .uimg{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;border:3px solid #c99a3b;background:#fff;display:grid;place-items:center;font-style:normal;font-size:22px}
+#artBar .unfstrip .ut{flex:1;min-width:0;display:flex;flex-direction:column}#artBar .unfstrip .ut small{color:#8a86a3;font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#artBar .unfstrip .ut b{color:#1d1b2e;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#artBar .unfstrip .ugo{flex:none;background:#5b3fd8;color:#fff;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px}
 .unfpop{display:flex;flex-direction:column;align-items:center;gap:4px}.unfpop img{width:150px;height:150px;border-radius:14px;border:1.5px solid #ecebf3;object-fit:contain;background:#fff}.unfpop small{color:#8a86a3}
 .exl2,.exs2{background:#f4f3fa!important}.exl2>.scr>.mjhead,.exs2>.scr>.mjhead{display:none!important}
 .exl2>.scr,.exs2>.scr{padding:10px 14px calc(18px + env(safe-area-inset-bottom))!important}

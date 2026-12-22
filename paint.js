@@ -209,7 +209,7 @@ function menuStrip(){
   const card=$('artBar');if(!card)return;let st=card.querySelector('.unfstrip');const u=S.unfin;
   if(!u){if(st)st.remove();return}
   if(!st){st=document.createElement('span');st.className='unfstrip';card.appendChild(st)}
-  st.innerHTML=`${u.img?`<img alt="" src="${esc(u.img)}">`:''}⏳ ${esc(tx('Unfinished','غير مكتملة'))}: <b>${esc(u.n||tx('Untitled','بدون اسم'))}</b>`;
+  st.innerHTML=`${u.img?`<img alt="" src="${esc(u.img)}">`:'<i class="uimg">🖼️</i>'}<span class="ut"><small>⏳ ${esc(tx('Unfinished painting','لوحة غير مكتملة'))}</small><b>${esc(u.n||tx('Untitled','بدون اسم'))}</b></span><span class="ugo">${esc(tx('Finish it ›','كمّلها ›'))}</span>`;
 }
 function restoreUnfin(u){
   let st=[];try{st=JSON.parse(u.s||'[]')}catch(e){}
