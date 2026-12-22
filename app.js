@@ -963,9 +963,9 @@ new ResizeObserver(layout).observe($('bw'));
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#16171b';
 function cleanStroke(v){
   if(v.t==='f')return {t:'f',c:okColor(v.c),x:Math.max(0,Math.min(1000,+v.x||0)),y:Math.max(0,Math.min(1000,+v.y||0))};
-  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(Math.max(0,Math.min(1000,x|0)));return {t:'g',c:okColor(v.c),p}} // solid shape fill
+  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(Math.max(-600,Math.min(1600,x|0)));return {t:'g',c:okColor(v.c),p}} // solid shape fill
   const w=Math.min(120,Math.max(1,+v.w||8));
-  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(Math.max(0,Math.min(1000,x|0)));
+  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(Math.max(-600,Math.min(1600,x|0)));
   return {t:'s',c:okColor(v.c),w,p};
 }
 function putStroke(key,v){
@@ -1787,9 +1787,9 @@ const GLYPHS=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=16)=>{const o=[];for
    '٤':[[.32,-1,-.22,-.62,.22,-.32,-.3,.08,-.25,.6,.32,1]],'٥':[arc(0,.3,.34,.55,0,P*2,20)],'٦':[[-.38,-.92,.25,-.62,.25,1]],'٧':[[-.45,-1,0,1,.45,-1]],'٨':[[-.45,1,0,-1,.45,1]],
    '٩':[[...arc(-.05,-.5,.3,.36,0,P*2,16),.25,-.5,.25,1]]};
   const out={};for(const [c,v] of Object.entries(G))out['g'+c]=v;for(const [c,v] of Object.entries(A))out['g'+c]=v;for(const [c,v] of Object.entries(N))out['g'+c]=v;return out})();
-function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(Math.round(Math.max(0,Math.min(1000,cx+seg[i]*s))),Math.round(Math.max(0,Math.min(1000,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
+function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(Math.round(Math.max(-600,Math.min(1600,cx+seg[i]*s))),Math.round(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
 function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
-  const P=[],add=(x,y)=>P.push(Math.round(Math.max(0,Math.min(1000,x))),Math.round(Math.max(0,Math.min(1000,y))));
+  const P=[],add=(x,y)=>P.push(Math.round(Math.max(-600,Math.min(1600,x))),Math.round(Math.max(-600,Math.min(1600,y))));
   if(k==='line'){add(cx,cy);add(ex,ey);return P}
   if(k==='circle'){for(let i=0;i<=48;i++){const a=i/48*Math.PI*2;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
   else if(k==='square'){[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
@@ -1819,7 +1819,7 @@ function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
 }
 function shapeIcon(k){const SG=k==='line'?[[6,26,26,6]]:shapeSegs(k,16,16,11);let d='';for(const P of SG)for(let i=0;i<P.length;i+=2)d+=(i?'L':'M')+P[i]+' '+P[i+1];
   return `<svg viewBox="0 0 32 32"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(Math.round(Math.max(0,Math.min(1000,cx+x*c-y*s))),Math.round(Math.max(0,Math.min(1000,cy+x*s+y*c))))}return Q}
+function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(Math.round(Math.max(-600,Math.min(1600,cx+x*c-y*s))),Math.round(Math.max(-600,Math.min(1600,cy+x*s+y*c))))}return Q}
 function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   let sh='star',fill=false,size=45,pl=null,pick=null,ov=null,shTab='shapes';
   const L=()=>SH_NAME[ui==='ar'?'ar':'en'];
