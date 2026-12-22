@@ -203,6 +203,8 @@ $('auth').addEventListener('submit',async e=>{
         if(clash){try{await deleteUser(c.user)}catch(e){}pendingName='';throw {code:'auth/email-already-in-use'}}}
       await set(r('users/'+c.user.uid),{name,lower,createdAt:serverTimestamp()});
       set(r('names/'+lower),{u:c.user.uid,k:key}).catch(()=>{});
+      // everyone sees "just joined the game" in the General feed (one post per account)
+      if(email!==ADMIN_EMAIL)set(r('feed/new_'+c.user.uid),{t:'new',by:c.user.uid,u:c.user.uid,n:String(name).slice(0,20),at:serverTimestamp()}).catch(()=>{});
       if(!acct||acct.uid!==c.user.uid){acct={uid:c.user.uid,name};me=c.user.uid;renderHome();watchInvites();startSocial()}
     }else{
       let key=lower;try{const v=(await get(r('names/'+lower))).val();if(v&&typeof v.k==='string')key=v.k}catch(x){}

@@ -29,6 +29,11 @@ const css=document.createElement('style');css.textContent=`
 .fdsm .tx{flex:1;min-width:0}.fdsm b{font-size:16px;color:#1d1b2e}.fdsm small{display:block;color:#8a86a3;font-weight:700}
 .kw-gold{color:#b8860b}.kw-blue{color:#3b5bfd}.kw-pur{color:#7b5cff}
 .s2empty{text-align:center;color:#8a86a3;font-weight:700;margin-top:40px}
+/* new player card */
+.fdnew{background:linear-gradient(120deg,#eef3ff,#f6eeff);border:2px solid #cfd8ff;border-radius:24px;padding:14px;box-shadow:0 3px 14px rgba(40,30,90,.05)}
+.fdnew .r1{display:flex;align-items:center;gap:12px;cursor:pointer}.fdnew .r1>.s2av,.fdnew .r1>.s2av>*{width:52px!important;height:52px!important;flex:none}.fdnew .tx{flex:1;min-width:0;color:#1d1b2e;overflow-wrap:anywhere}.fdnew b{font-size:17px;color:#1d1b2e}.fdnew small{display:block;color:#8a86a3;font-weight:700}
+.fdnew .bb{display:flex;gap:8px;margin-top:12px}.fdnew .bb button{flex:1;min-width:0;border:0;border-radius:14px;padding:11px 4px;font-weight:900;font-size:14.5px;background:#fff;color:#1d1b2e;box-shadow:0 1px 4px #0001;white-space:nowrap}
+.fdnew .bb .f{background:#3b5bfd;color:#fff}.fdnew .bb .f.on{background:#e6f6ec;color:#1f9d55;opacity:1}
 /* alerts */
 .alrow1{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.alrow1::-webkit-scrollbar{display:none}
 .alrow1 button{flex:none;border:0;border-radius:99px;padding:8px 14px;font-weight:900;background:#efeef6;color:#55516e;display:flex;align-items:center;gap:6px}.alrow1 button.on{background:#1d1b2e;color:#fff}
@@ -68,12 +73,12 @@ function wireBack(el,id){const b=el.querySelector('[data-s2back]');if(b)b.onclic
 
 /* =================== FEED =================== */
 X.feedPost=function(o){if(!D.me||D.isAdmin&&o.t!=='wall')return;try{push(r('feed'),{...o,by:D.me,u:o.u||D.me,n:String(o.n||(D.acct&&D.acct.name)||'').slice(0,20),at:serverTimestamp()}).catch(()=>{})}catch(e){}};
-let fdTab='gen',FEED=[],feedOff=null;
+let fdTab='gen',FEED=[],feedOff=null,fdSig='';
 function cleanOld(){ // posts disappear after 7 days (the first phone to see an old one deletes it)
   const cut=D.now()-7*864e5;get(query(r('feed'),orderByChild('at'),D.endAt(cut),D.limitToFirst(20))).then(s=>{s.forEach(c=>{const v=c.val();if(v&&(+v.at||0)<cut)remove(r('feed/'+c.key)).catch(()=>{})})}).catch(()=>{});
 }
 async function openFeed(tab){
-  if(tab)fdTab=tab;
+  if(tab)fdTab=tab;fdSig=''; // a fresh page is always drawn, also when nothing changed since last time (it used to stay on "…")
   const el=page('feedPg','📰 '+tx('Feed','الأخبار'),`${hd('📰 '+esc(tx('Feed','الأخبار')))}<div class="s2tabs"><button data-ft="gen" class="${fdTab==='gen'?'on':''}">🌍 ${esc(tx('General','عام'))}</button><button data-ft="fol" class="${fdTab==='fol'?'on':''}">👥 ${esc(tx('Following','أتابعهم'))}</button></div><div class="fdlist" data-fd><p class="s2empty">…</p></div>`);
   el.classList.add('s2pg');
   el.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>openFeed(b.dataset.ft));
@@ -81,13 +86,12 @@ async function openFeed(tab){
   drawFeed();
 }
 X.openFeed=openFeed;
-let fdSig='';
 async function drawFeed(){
   const el=$('feedPg');if(!el)return;const box=el.querySelector('[data-fd]');
   const fol=X.following?X.following():{},bl=D.myBlocks||{};
   const cut=D.now()-7*864e5,L=FEED.filter(x=>!bl[x.u]&&(+x.at||0)>cut&&(fdTab==='gen'||fol[x.u]));
   await Promise.all(L.filter(x=>x.pid&&D.okPid(x.pid)).map(x=>X.loadP(x.pid)));
-  const sig=JSON.stringify([fdTab,L.map(x=>x.k),L.map(x=>{const p=x.pid&&X.PC[x.pid];return p?[p.likes,p.price,p.own,Object.keys(p.comments||{}).length]:0})]);if(sig===fdSig&&box.querySelector('.fdbig,.fdsm,.s2empty:not(:empty)'))return;fdSig=sig;
+  const sig=JSON.stringify([fdTab,L.map(x=>x.t==='new'?[x.k,!!fol[x.u]]:x.k),L.map(x=>{const p=x.pid&&X.PC[x.pid];return p?[p.likes,p.price,p.own,Object.keys(p.comments||{}).length]:0})]);if(sig===fdSig&&box.querySelector('.fdbig,.fdsm,.fdnew,.s2empty:not(:empty)'))return;fdSig=sig;
   const nm=(u,n)=>`<b data-prof="${esc(u)}" data-pn="${esc(n)}">${esc(D.n15(n))}</b>`;
   const rows=L.map(x=>{
     const p=x.pid?X.PC[x.pid]:null,w=x.w||(p&&p.word)||tx('Untitled','بدون اسم');
@@ -96,6 +100,8 @@ async function drawFeed(){
         <div class="fdart" data-open="${esc(x.pid)}">${X.framed(p)}</div><div class="fdnm">${esc(w)}${f?` <span>· ${esc(X.frameName(f))} ${esc(tx('frame','برواز'))}</span>`:''}</div>
         <div class="fdtag">${sale?`<span class="g">🏷️ ${esc(tx('For sale','للبيع'))} · ${C()} ${fmt(tot)}</span>`:`<span class="n">${esc(tx('Not for sale','مو للبيع'))}</span>`}</div>
         <div class="fdbtns"><button class="lk" data-flike="${esc(x.pid)}">${lk?'❤️':'🤍'} ${p.likes|0}</button><button data-open="${esc(x.pid)}">💬 ${nc}</button>${mine||D.isAdmin?'':sale?`<button class="buy" data-fbuy="${esc(x.pid)}">🛒 ${esc(tx('Buy','اشترِ'))} ${C()} ${fmt(tot)}</button><button data-foff="${esc(x.pid)}">🤝 ${esc(tx('Offer','عرض'))}</button>`:`<button data-foff="${esc(x.pid)}">🤝 ${esc(tx('Make offer','قدّم عرض'))}</button>`}</div></div>`}
+    if(x.t==='new'){const me=x.u===D.me,f=!!fol[x.u],pr=`data-prof="${esc(x.u)}" data-pn="${esc(x.n)}"`;
+      return `<div class="fdnew"><div class="r1" ${pr}>${av(x.u,x.n)}<div class="tx"><b>${esc(D.n15(x.n))}</b> ${esc(tx('just joined the game!','انضم للعبة!'))} 👋<small>${esc(ago(x.at))}</small></div></div>${me?'':`<div class="bb"><button ${pr}>👤 ${esc(tx('Profile','الملف'))}</button><button class="f${f?' on':''}" ${f?'disabled':`data-nfol="${esc(x.u)}" data-n="${esc(x.n)}"`}>${f?'✓ '+esc(tx('Following','تتابعه')):'+ '+esc(tx('Follow','تابع'))}</button><button data-nmsg="${esc(x.u)}" data-n="${esc(x.n)}">💬 ${esc(tx('Message','راسله'))}</button></div>`}</div>`}
     let t='';
     if(x.t==='win')t=`${nm(x.u,x.n)} ${esc(tx('won a game with','فاز بلعبة بـ'))} <b>${fmt(x.a)} ${esc(tx('pts','نقطة'))}</b> 🏆`;
     else if(x.t==='sold')t=`${nm(x.u,x.n)} ${esc(tx('sold','باع'))} <b>"${esc(w)}"</b> ${esc(tx('to','على'))} <b>${esc(D.n15(x.to||''))}</b> 🤝`;
@@ -114,6 +120,8 @@ async function drawFeed(){
   box.querySelectorAll('[data-prof]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();D.openProfile(b.dataset.prof,b.dataset.pn)}));
   box.querySelectorAll('[data-chopen]').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('[data-prof]'))return;X.openChallenge&&X.openChallenge()}));
   box.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',e=>{if(e.target.closest('[data-prof]'))return;X.openPainting(b.dataset.open)}));
+  box.querySelectorAll('[data-nfol]').forEach(b=>b.onclick=async()=>{b.disabled=true;await X.follow(b.dataset.nfol,b.dataset.n);fdSig='';drawFeed()});
+  box.querySelectorAll('[data-nmsg]').forEach(b=>b.onclick=()=>openChat(b.dataset.nmsg,b.dataset.n));
   const P=pid=>{const p=X.PC[pid];return p?{...p,pid}:null};
   box.querySelectorAll('[data-flike]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=P(b.dataset.flike);if(p)X.likeIt(p).then(()=>{fdSig='';drawFeed()})});
   box.querySelectorAll('[data-fbuy]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=P(b.dataset.fbuy);if(p)X.buyIt(p)});
@@ -278,7 +286,6 @@ new MutationObserver(()=>{if(!D.me||!D.connected)return;const on=!$('artPg').hid
 // live chats list
 let fcSig='';setInterval(()=>{const p=$('fcPg');if(!p||p.hidden)return;const s=JSON.stringify(D.chats||{}).length+'|'+Object.keys(X.following?X.following():{}).length;if(s!==fcSig){const f=!fcSig;fcSig=s;if(!f&&document.activeElement!==p.querySelector('[data-fcq]'))drawFc()}},1000);
 
-// the chat must open on top: hide the Friends page under it (it comes back when the chat closes)
-function openChat(u,n){const fp=$('fcPg');if(fp&&!fp.hidden){fp.hidden=true;let seen=false,n=0;const t=setInterval(()=>{const dm=$('dmPg'),open=dm&&!dm.hidden;if(open)seen=true;if((seen&&!open)||(!seen&&++n>15)){clearInterval(t);if(D.me&&$('home')&&!$('home').hidden&&!document.querySelector('.mjpage:not([hidden]):not(#fcPg)'))openFriendsBack()}},300)}D.openDm(u,n)}
-function openFriendsBack(){const fp=$('fcPg');if(fp)fp.hidden=false}
+// the chat must open on top: hide the Friends or Feed page under it (it comes back when the chat closes)
+function openChat(u,n){const fp=[$('fcPg'),$('feedPg')].find(p=>p&&!p.hidden);if(fp){fp.hidden=true;let seen=false,n=0;const t=setInterval(()=>{const dm=$('dmPg'),open=dm&&!dm.hidden;if(open)seen=true;if((seen&&!open)||(!seen&&++n>15)){clearInterval(t);if(D.me&&$('home')&&!$('home').hidden&&!document.querySelector('.mjpage:not([hidden])'))fp.hidden=false}},300)}D.openDm(u,n)}
 export function init(){}
