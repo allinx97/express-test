@@ -30,6 +30,11 @@ const css=document.createElement('style');css.textContent=`
 .ptxt{display:flex;flex-direction:column;gap:2px;padding-bottom:4px;min-width:0}.ptxt .mjpname{font-size:26px;line-height:1.1}
 .plvl{opacity:.85;font-weight:600}.tpill{display:inline-block;background:#ece6ff;color:#5b3fd0;border-radius:10px;padding:1px 9px;font-weight:800;margin-inline-start:4px}
 .pbio{font-size:15px;margin-top:4px}
+.ptc .pbio,.ptc .mjstats b,.ptc .mjstats small,.ptc .mjstats .fl b,.ptc .mjstats .fl small{color:var(--ptc)!important}.ptc .mjstats{border-color:color-mix(in srgb,var(--ptc) 45%,transparent)!important}.ptc .mjstats>div+div{border-color:color-mix(in srgb,var(--ptc) 35%,transparent)!important}
+.prdark:not(.ptc) .mjstats .fl b,.prdark:not(.ptc) .mjstats .fl small{color:#a9bcff!important}
+.tcrow{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 12px}.tcsw{width:40px;height:40px;border-radius:50%;border:2px solid #d8d5e6;background:#fff;font-weight:900;color:#6c6889;display:grid;place-items:center;position:relative;cursor:pointer}.tcsw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px #3b5bfd}
+.tcrb{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);overflow:hidden}.tcrb input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.tcprev{border-radius:18px;padding:14px;border:1px solid #e3e0ef}.tcbio{font-size:15px;font-weight:600;margin-bottom:10px}.tcst{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid;border-radius:16px;padding:8px 0;text-align:center}.tcst span{display:flex;flex-direction:column}.tcst b{font-size:18px}.tcst small{font-size:12px;font-weight:700}
 .mjstats.thin{background:none!important;border:1.5px solid var(--line,#e6e7eb);border-radius:16px;padding:8px 0!important}.mjstats.thin>div{border-radius:0!important;border:0!important}.mjstats.thin>div+div{border-inline-start:1.5px solid var(--line,#e6e7eb)!important}
 .mjstats.thin .fl small,.mjstats.thin .fl b{color:#3b5bff}.mjstats.thin .fl small{font-weight:800}
 .prsw{position:relative}.prsw .arrround{position:absolute;inset-inline-end:0;background:var(--panel,#f1f2f5)}
@@ -198,6 +203,7 @@ async function openProfile(id,name){
     if(bt&&!bt.querySelector('.bnname')){const n=document.createElement('span');n.className='bnname';n.textContent=D.n15(name);bt.firstElementChild.after(n)}
     const onS=()=>{if(!bt||!bn)return;bt.classList.toggle('solid',el.scrollTop>bn.offsetHeight-70)};el.onscroll=onS;onS();}
   el.classList.toggle('prdark',dark);el.classList.toggle('prlight',!dark);el.style.background=bg.css;
+  {const tc=/^#[0-9a-f]{6}$/i.test(u.tcol||'')?u.tcol:'';el.classList.toggle('ptc',!!tc);if(tc)el.style.setProperty('--ptc',tc);else el.style.removeProperty('--ptc')} // the player's own colour for the bio and numbers
   const hd=el.querySelector('.mjhead');if(hd)hd.style.display='none';
   // banner
   const ban=el.querySelector('[data-ban]'),cr=el.querySelector('[data-bncr]');
@@ -370,6 +376,11 @@ async function openEdit(){
       return `<button class="mjit ${st==='lock'?'mjlk':''}" data-cc="${c.id}" class2="${(S.prof.cc||'black')===c.id?'sel':''}"><span class="pv dot" style="background:${c.css}"></span><span class="nm">${esc(X.itemName(c))}</span>${tag(st,c)}</button>`}).join('')+'</div>';
   }else{
     h+=`<textarea class="mjinput" data-bio maxlength="80" style="min-height:90px">${esc(S.prof.bio||'')}</textarea><p class="mjsub">${esc(tx('Up to 80 letters. No links.','لين ٨٠ حرف. بدون روابط.'))}</p><button class="pri" data-biosave disabled>${esc(S.prof.bio?tx('✓ Saved','✓ محفوظة'):tx('Save','احفظ'))}</button>`;
+    {const TC=['','#ffffff','#16171b','#ffd23f','#ff5fa2','#7cc8ff','#5be3a0','#ff8a1f','#b79cff'],cur=(await get(r(`users/${D.me}/tcol`)).catch(()=>null))?.val()||'',bgo=X.BGS.find(x=>x.id===(S.prof.bg||'white'))||X.BGS[0],dk=bgo.id==='starry'||bgo.id==='night';
+     const pc=cur||(dk?'#ffffff':'#16171b'),pl=cur||(dk?'#a9bcff':'#3b5bfd');
+     h+=`<div class="mjsec">🎨 ${esc(tx('Bio & numbers colour','لون النبذة والأرقام'))}</div><p class="mjsub">${esc(tx('Pick a colour that is easy to read on your background.','اختر لون ينقرأ زين على خلفيتك.'))}</p>
+     <div class="tcrow">${TC.map(c=>`<button class="tcsw${c===cur?' on':''}" data-tc="${c}" style="${c?`background:${c}`:''}" aria-label="${c||'Auto'}">${c?'':'A'}</button>`).join('')}<label class="tcsw tcrb${cur&&!TC.includes(cur)?' on':''}" aria-label="${esc(tx('Any colour','أي لون'))}" ${cur&&!TC.includes(cur)?`style="box-shadow:0 0 0 3px #fff,0 0 0 5px ${cur}"`:''}><input type="color" data-tcany value="${cur||'#ff5fa2'}"></label></div>
+     <div class="tcprev" style="background:${bgo.css}"><div class="tcbio" style="color:${pc}">${esc(S.prof.bio||tx('Your bio shows here','نبذتك تطلع هني'))}</div><div class="tcst" style="color:${pc};border-color:${pc}55"><span><b>24</b><small>${esc(tx('Games','ألعاب'))}</small></span><span><b>9</b><small>${esc(tx('Wins','فوز'))}</small></span><span style="color:${pl}"><b>12</b><small>${esc(tx('Followers','متابعين'))} ›</small></span><span style="color:${pl}"><b>8</b><small>${esc(tx('Following','يتابع'))} ›</small></span></div></div>`}
   }
   if(edTab!=='bio')h+=`<button data-more style="margin-top:12px;width:100%">🛍️ ${esc(tx('Get more in the Shop','جيب أكثر من المتجر'))}</button>`;
   const el=page('edPg2','✏️ '+tx('Edit profile','تعديل الملف'),h);
@@ -384,6 +395,9 @@ async function openEdit(){
   el.querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>{const it=X.BANNERS2.find(x=>x.id===b.dataset.bn);pick('bn2',it,()=>saveProf({bn:{t:'d',id:it.id}}))});
   el.querySelectorAll('[data-bnp]').forEach(b=>b.onclick=()=>{const p=D.postCache[b.dataset.bnp]||{};saveProf({bn:p.uid===D.me?{t:'p',pid:b.dataset.bnp}:{t:'b',pid:b.dataset.bnp,by:p.uid,byName:p.name}})});
   el.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{const it=X.BGS.find(x=>x.id===b.dataset.bg);pick('bg',it,()=>saveProf({bg:it.id}))});
+  const saveTc=async v=>{try{await update(r(`users/${D.me}`),{tcol:v||null});D.toast('✓');openEdit()}catch(e){D.wErr(e)}}; // its own spot, so the database rules need no change
+  el.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>saveTc(b.dataset.tc));
+  {const tq=el.querySelector('[data-tcany]');if(tq)tq.onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))saveTc(e.target.value)}}
   el.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{const it=X.CCS.find(x=>x.id===b.dataset.cc);pick('cc',it,()=>saveProf({cc:it.id}))});
   const dr=el.querySelector('[data-draw]');if(dr)dr.onclick=()=>{closeMj('edPg2');closeMj('prPg2');D.drawAvatar()};
   const bs=el.querySelector('[data-biosave]'),bt=el.querySelector('[data-bio]');
