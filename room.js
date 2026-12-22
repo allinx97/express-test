@@ -5,7 +5,7 @@
 const X=window.DGX,D=X.D;
 const {tx,popup}=X;
 const {esc,r,get,set,update,$,serverTimestamp}=D;
-const OFF_MS=2*6e4,AWAY_MS=5*6e4; // offline players leave after 2 minutes; players who left the app and never came back, after 5
+const OFF_MS=2*6e4; // a player who lost signal, or left the app, is removed after 2 minutes
 const COMMON=['animals','food','objects','places','sports','jobs','kuwait'];
 
 const css=document.createElement('style');css.textContent=`
@@ -248,7 +248,7 @@ function tick(){
     for(const id of Object.keys(D.players||{})){if(id===D.me)continue;const p=D.players[id];
       if(D.online.has(id)){delete offAt[id];if(off[id])o['off/'+id]=null;continue}
       if(p.left||off[id]||(D.M.kicked||{})[id])continue;
-      offAt[id]=offAt[id]||D.now();if(D.now()-offAt[id]>(p.aw?AWAY_MS:OFF_MS))o['off/'+id]=D.now()}
+      offAt[id]=offAt[id]||D.now();const gone=D.now()-offAt[id];if(gone>OFF_MS||(+p.aw&&gone>1e4&&D.now()-p.aw>OFF_MS))o['off/'+id]=D.now()}
     if(Object.keys(o).length)update(r(`rooms/${D.code}/meta`),o).catch(()=>{})}
   selfHere();draw();bar();
 }
