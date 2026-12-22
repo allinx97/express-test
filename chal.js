@@ -61,7 +61,8 @@ X.chalToday=today;
 function menuCard(){
   const c=$('dchalCard');if(!c||!D.me)return;const t=today(),mine=(ENT[curId]||{})[D.me];
   c.hidden=false;c.className='dchal2';
-  c.innerHTML=`<span class="dci">🏆</span><span class="dct"><b>${esc(tx('Daily challenge','التحدي اليومي'))}</b><small>${mine?'✅ '+esc(tx(`You're in · ${Object.keys(ENT[curId]||{}).length} artists`,`داخل · ${Object.keys(ENT[curId]||{}).length} رسام`)):esc(tx(`Draw "${thName(t.theme).toLowerCase()}" · win`,`ارسم "${thName(t.theme)}" · اربح`))+(mine?'':` ${D.COIN} ${fmt(PRIZE[1])}`)}</small></span><span class="dcl">${esc(left().replace(/ m$/,'m').replace(/ h /,'h '))} ${esc(tx('left','باقي'))}</span>`;
+  const n=Object.keys(ENT[curId]||{}).length;
+  c.innerHTML=`<span class="dci">${esc(t.theme.e||'🏆')}</span><span class="dct"><small>🔥 ${esc(tx('Daily challenge','التحدي اليومي'))}</small><b class="dth">${esc(tx('Draw','ارسم'))} ${esc(D.ui==='ar'?thName(t.theme):thName(t.theme).toLowerCase())}</b><span class="dwin">${mine?'✅ '+esc(tx(`You're in · ${n} artists`,`داخل · ${n} رسام`)):`${esc(tx('Win','اربح'))} <span class="dcn">${D.COIN}<b>${fmt(PRIZE[1])}</b></span>`}<span class="dtl">⏱️ ${esc(left().replace(/ m$/,'m').replace(/ h /,'h '))} ${esc(tx('left','باقي'))}</span></span></span><span class="dcgo">${mine?esc(tx('Vote ›','صوّت ›')):esc(tx('Join ›','ادخل ›'))}</span>`;
   c.onclick=()=>openChallenge();
 }
 /* ---------- closing yesterday (first phone after midnight) ---------- */
@@ -226,9 +227,11 @@ function unfinAlert(){
 }
 /* ---------- start ---------- */
 const css=document.createElement('style');css.textContent=`
-.dchal2{display:flex!important;align-items:center;gap:12px;width:100%;background:#fff6dc;border:2px solid #ffe08a;border-radius:20px;padding:12px 16px;margin:8px 0 6px;text-align:start}
-.dchal2 .dci{font-size:30px}.dchal2 .dct{flex:1;min-width:0;display:flex;flex-direction:column}.dchal2 b{font-size:18px;color:#55516e}.dchal2 small{color:#8a86a3;font-weight:700;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.dchal2 .coin{width:15px;height:15px}
-.dchal2 .dcl{color:#ff5f8f;font-weight:900;white-space:nowrap}
+.dchal2{display:flex!important;align-items:center;gap:12px;width:100%;background:linear-gradient(120deg,#fff3d6,#ffe1ea);border:2px solid #ffc98a;border-radius:22px;padding:14px 14px 14px 16px;margin:8px 0 6px;text-align:start}
+.dchal2 .dci{font-size:34px;flex:none;width:58px;height:58px;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px #ff8a3d22}.dchal2 .dct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dchal2 small{color:#a2557a;font-weight:800;font-size:13px}
+.dchal2 .dth{font-size:21px;line-height:1.15;color:#1d1b2e;font-weight:900;overflow-wrap:anywhere}.dchal2 .dtl{color:#e0457b;white-space:nowrap;flex-basis:100%;font-size:14px}
+.dchal2 .dwin{color:#55516e;font-weight:800;font-size:15px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.dchal2 .dcn{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;background:#fff;border-radius:10px;padding:1px 8px}.dchal2 .dcn b{color:#1d1b2e}.dchal2 .dcn .coin{width:16px;height:16px}
+.dchal2 .dcgo{flex:none;background:linear-gradient(90deg,#ff8a3d,#ff5f8f);color:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:15px}
 .chpg{background:#f4f3fa!important}.chpg>.scr>.mjhead{display:none!important}.chpg>.scr{padding:10px 14px calc(96px + env(safe-area-inset-bottom))!important}
 .chhd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.chhd b{font-size:22px;flex:1;text-align:center;margin-inline-end:70px}.chback{border:0;background:#fff;border-radius:14px;padding:9px 12px;font-weight:900}
 .chy{background:#fff;border-radius:20px;padding:10px 12px;margin-bottom:12px}.chyh{display:flex;justify-content:space-between;align-items:center}.chyp{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.chyp>span{background:#fff6dc;border-radius:12px;padding:5px 10px;font-weight:800;font-size:14px}
