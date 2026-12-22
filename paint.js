@@ -331,7 +331,7 @@ async function doExSave(name){
     o[`feed/${push(r('feed')).key}`]={t:'paint',by:D.me,u:D.me,n:String(D.acct.name).slice(0,20),pid,w:String(name||'').slice(0,40),at:serverTimestamp()}; // Feed: new painting
     if(lvl()>=MPLV&&!D.isAdmin){o[`feed/${push(r('feed')).key}`]={t:'mp',by:D.me,u:D.me,n:String(D.acct.name).slice(0,20),pid,w:String(name||'').slice(0,40),at:serverTimestamp()};o[`notifs/${D.me}/${push(r('notifs/'+D.me)).key}`]={type:'mp',from:D.me,fromName:D.acct.name,pid,word:name||'',at:serverTimestamp()}}
     if(exFrame&&!D.isAdmin)o[`users/${D.me}/frames/${exFrame}`]=(S.frames[exFrame]|0)-1;
-    if(exFrame)o[`posts/${pid}/hist/${push(r('posts/'+pid+'/hist')).key}`]={t:'frame',fn:String(frameName(FR(exFrame))||'').slice(0,30),n:String(D.acct.name||'').slice(0,20),at:serverTimestamp()};
+    if(exFrame)o[`posts/${pid}`].hist={[push(r('posts/'+pid+'/hist')).key]:{t:'frame',fn:String(frameName(FR(exFrame))||'').slice(0,30),n:String(D.acct.name||'').slice(0,20),at:serverTimestamp()}}; // inside the post: one update can't write a path and a path under it
     if(await eco(o,{sup:{canvas:-c.canvas,paint:-c.paint}})){
       const fr=exFrame;exOff();closeMj('exLastPg');try{D.backPage()}catch(e){}
       openSaved(pid,name,img,fr,c);

@@ -17,7 +17,10 @@ function sync(){
   // daily gift: visible while the old "Daily reward ready" bar would be visible
   const db=$('dailyBar'),g=$('cGift');if(db&&g)g.hidden=db.hidden;
   // Friends & chat = friends + messages
-  const fr=dotOf('friendsBtn'),ms=dotOf('inboxBtn');setDot(document.querySelector('#frCard .dotn'),fr+ms);
+  // the badge counts exactly the unread chats the Friends & chat page lists (nothing hidden, nothing stale)
+  const CH=D.chats||{},bl=D.myBlocks||{};const fr=0,ms=Object.values(CH).reduce((n,x)=>n+(x&&D.okId(x.with)&&!bl[x.with]?(x.unread|0):0),0);{const card=$('frCard');if(card){let bx=card.querySelector('.frbd');if(!bx){bx=document.createElement('span');bx.className='frbd';bx.innerHTML='<i class="frm" hidden></i><i class="fro" hidden></i>';card.appendChild(bx);const od=card.querySelector('.dotn');if(od)od.remove()}
+    const onl=Object.keys(FOLS).filter(u=>ONL[u]&&u!==D.me).length,m=bx.querySelector('.frm'),o=bx.querySelector('.fro'),mt='💬 '+(ms>9?'9+':ms),ot=onl+' '+tx('online','متصل');
+    if(m.hidden!==!ms)m.hidden=!ms;if(m.textContent!==mt)m.textContent=mt;if(o.hidden!==!onl)o.hidden=!onl;if(o.textContent!==ot)o.textContent=ot}}
   if(D.me)watchFriendsOnline();
   const on=Object.keys(FOLS).filter(u=>ONL[u]).length,sub=$('frSub');
   if(sub){const t=(on?'🟢 '+on+' '+tx('online','متصل'):tx('Friends and messages','أصدقاء ورسائل'))+(fr+ms?' · '+(fr+ms)+' '+tx('new','جديد'):'');if(sub.textContent!==t)sub.textContent=t}
@@ -63,6 +66,8 @@ function go(t){
   setTimeout(sync,60);
 }
 
+{const c=document.createElement('style');c.textContent=`#frCard{position:relative}#frCard .frbd{position:absolute;top:-8px;right:-4px;display:flex;gap:4px;z-index:2}[dir=rtl] #frCard .frbd{right:auto;left:-4px}
+#frCard .frbd i{font-style:normal;font-weight:900;font-size:12.5px;color:#fff;border-radius:12px;padding:2px 8px;border:2px solid #fff;box-shadow:0 2px 6px #0002;white-space:nowrap}#frCard .frm{background:#ff4f6e}#frCard .fro{background:#2ecc71}#frCard .fro::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-inline-end:4px;vertical-align:1px}`;document.head.appendChild(c)}
 export function init(){
   $('museCard').onclick=()=>$('museBtn').click();
   $('frCard').onclick=()=>{if(X.openFriends)X.openFriends();else $('friendsBtn').click()};

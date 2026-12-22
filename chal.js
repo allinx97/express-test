@@ -130,11 +130,11 @@ function pickFrame(yid,w){ // winners pick a frame (same Last touch grid) when t
 async function keepWin(yid,w,{sell,val,fr}){
   const pid=push(r('posts')).key,o={};
   o[`posts/${pid}`]={uid:D.me,name:D.acct.name,word:w.w||'',img:w.img,at:serverTimestamp(),likes:0,own:D.me,ownName:D.acct.name,ex:1,cv:w.cv||1,pt:w.pt||null,fr:fr||null,rd:1,rib:w.place,cval:BONUS[w.place],ctheme:w.theme,cvotes:w.votes|0,...(sell?{st:'c'}:{})};
-  o[`posts/${pid}/hist/${push(r('posts/'+pid+'/hist')).key}`]={t:'chal',place:w.place,w:String(w.theme).slice(0,40),a:w.votes|0,at:serverTimestamp()};
+  o[`posts/${pid}`].hist={[push(r('posts/'+pid+'/hist')).key]:{t:'chal',place:w.place,w:String(w.theme).slice(0,40),a:w.votes|0,at:serverTimestamp()}};
   if(!sell)o[`drafts/${D.me}/${pid}`]=serverTimestamp();
   if(fr&&!D.isAdmin)o[`users/${D.me}/frames/${fr}`]=(S.frames[fr]|0)-1;
   o[`users/${D.me}/chalWin/${yid}`]=null;o[`users/${D.me}/chalClaim/${yid}`]='kept';
-  if(sell){const p={...o[`posts/${pid}`]};o[`posts/${pid}/cp`]=X.collPrice?X.collPrice(p):val*2}
+  if(sell){const p={...o[`posts/${pid}`]};o[`posts/${pid}`].cp=X.collPrice?X.collPrice(p):val*2}
   try{if(await eco(o,{coinsDelta:sell?val:0})){D.toast(sell?'🏛️ +🪙 '+fmt(val):'🖼️ '+tx('Saved to your Showroom!','انحفظت في معرضك!'));D.confetti&&D.confetti();if(!sell)setTimeout(()=>X.openPainting(pid),300)}}catch(e){D.wErr(e)}
 }
 /* ---------- entering ---------- */

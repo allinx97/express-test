@@ -230,7 +230,7 @@ let fcQ='',fcRes=null;
 function drawFc(first){
   const fol=X.following?X.following():{},bl=D.myBlocks||{};
   const on=Object.keys(fol).filter(u=>ONL[u]&&!bl[u]&&u!==D.me);
-  const CH=D.chats||{},ids=Object.keys(CH).filter(c=>CH[c]&&D.okId(CH[c].with)&&CH[c].at&&!bl[CH[c].with]).sort((a,b)=>(CH[b].at||0)-(CH[a].at||0));
+  const CH=D.chats||{},ids=Object.keys(CH).filter(c=>CH[c]&&D.okId(CH[c].with)&&(CH[c].at||CH[c].unread||CH[c].last)&&!bl[CH[c].with]).sort((a,b)=>(CH[b].at||0)-(CH[a].at||0));
   const last=x=>{const t=String(x.last||'');if(/^🖼️|\[post\]|^post:/.test(t))return t;return (x.me?tx('You: ','إنت: '):'')+D.maskBad(t)};
   const h=hd('💬 '+esc(tx('Friends & chat','الأصدقاء والشات')),true)+
     `<input class="fcsearch" data-fcq placeholder="🔍 ${esc(tx('Find players by name','دوّر لاعبين بالاسم'))}" value="${esc(fcQ)}"><div class="fcres" data-fcres></div>
