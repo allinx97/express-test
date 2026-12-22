@@ -369,7 +369,7 @@ async function enter(c){
     M=s.val();M.order=arr(M.order);M.used=arr(M.used);M.scores=M.scores||{};M.draws=M.draws||{};M.settings=M.settings||{};M.settings.cats=arr(M.settings.cats);
     if(M.kicked&&M.kicked[me]){exitRoom(T('kicked'),true);return}
     const n=M.turn?M.turn.n:0;
-    if(n!==curN){captureRecap(curN);if(pendingG){clearTimeout(pendingG.timer);pendingG=null;$('undobar').hidden=true}curN=n;strokes=new Map();baseVer++;myGuesses=[];cur=null;dirty=true;closeSheets();$('chinp').value='';$('ginp').value='';try{if(document.activeElement===$('ginp'))$('ginp').blur()}catch(e){}reloadBoard()} // fresh guess box every turn
+    if(n!==curN){captureRecap(curN);if(pendingG){clearTimeout(pendingG.timer);pendingG=null;$('undobar').hidden=true}curN=n;strokes=new Map();baseVer++;myGuesses=[];cur=null;dirty=true;if(window.__gZoomReset)window.__gZoomReset();closeSheets();$('chinp').value='';$('ginp').value='';try{if(document.activeElement===$('ginp'))$('ginp').blur()}catch(e){}reloadBoard()} // fresh guess box every turn
     if(M.phase!=='play')closeSheets(['choose','wordSheet','skipSheet','voteSheet','sheet']);
     applyVoteResult();
     render();
@@ -959,7 +959,7 @@ const baseC=document.createElement('canvas');baseC.width=baseC.height=OFF;const 
 const cv=$('cv'),ctx=cv.getContext('2d');let S=300,dirty=true,baseSig='',baseVer=0,baseDone=-1,strokeVer=0,composedVer=-1;
 function layout(){
   const bw=$('bw');const w=bw.clientWidth-24,h=bw.clientHeight-8;const s=Math.max(120,Math.floor(Math.min(w,h)));
-  const d=Math.min(devicePixelRatio||1,2.5);
+  const d=Math.min(Math.min(devicePixelRatio||1,2.5)*Math.max(1,Math.min(window.__gZ||1,3)),3600/s);
   if(s!==S||cv.width!==Math.round(s*d)){S=s;cv.style.width=cv.style.height=s+'px';cv.width=cv.height=Math.round(s*d);ctx.setTransform(d,0,0,d,0,0);dirty=true}
 }
 new ResizeObserver(layout).observe($('bw'));
@@ -1033,7 +1033,7 @@ function renderBrushes(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-br]');if(!b)return;brush=b.dataset.br;tool='brush';syncTools()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-szstep]');if(!b)return;const v=szStep(curW(),+b.dataset.szstep);if(tool==='eraser')bSize.e=v;else bSize[brush]=v;ls.set('dg_bsize',JSON.stringify(bSize));renderBrushes()});
 document.addEventListener('input',e=>{const i=e.target.closest('[data-bsize]');if(!i)return;const v=szW(+i.value);if(tool==='eraser')bSize.e=v;else bSize[brush]=v;ls.set('dg_bsize',JSON.stringify(bSize));renderBrushes()});
-function floodFill(c,x,y,hexc){
+function floodFill(c,x,y,hexc){const OFF=c.canvas.width; // works at any canvas size (the art studio is sharper than the game board)
   x=Math.min(OFF-1,Math.max(0,x|0));y=Math.min(OFF-1,Math.max(0,y|0));
   const img=c.getImageData(0,0,OFF,OFF),d=img.data;
   const fr=parseInt(hexc.slice(1,3),16),fg=parseInt(hexc.slice(3,5),16),fb2=parseInt(hexc.slice(5,7),16);
@@ -1051,6 +1051,10 @@ function floodFill(c,x,y,hexc){
       if(row>0){const u=q-OFF;if(!seen[u]&&match(u))stack.push(u)}
       if(row<OFF-1){const dn=q+OFF;if(!seen[dn]&&match(dn))stack.push(dn)}
     }
+    // corners too: a thin slanted gap only touches itself corner to corner, so without this it fills as broken dots
+    for(const q of [l-1,rr+1]){const cq=q-row*OFF;if(cq<0||cq>=OFF)continue;
+      if(row>0){const u=q-OFF;if(!seen[u]&&match(u))stack.push(u)}
+      if(row<OFF-1){const dn=q+OFF;if(!seen[dn]&&match(dn))stack.push(dn)}}
   }
   // a pixel that is a blend of the old colour and the new fill colour (the soft edge of a line drawn in the fill colour) joins the fill
   const vx=fr-tr,vy=fg-tg,vz=fb2-tb,vv=vx*vx+vy*vy+vz*vz||1;
@@ -1064,7 +1068,7 @@ function floodFill(c,x,y,hexc){
     if(!add.length)break;for(const q of add){const i=q*4;d[i]=fr;d[i+1]=fg;d[i+2]=fb2;d[i+3]=255;seen[q]=2}}
   c.putImageData(img,0,0);
 }
-function paintOp(c,s){if(s.t==='f')floodFill(c,s.x*SC,s.y*SC,s.c);else if(s.t==='g')paintPoly(c,s,SC);else paintStroke(c,s,SC)}
+function paintOp(c,s){const k=c.canvas.width/1000;if(s.t==='f')floodFill(c,s.x*k,s.y*k,s.c);else if(s.t==='g')paintPoly(c,s,k);else paintStroke(c,s,k)}
 function paintPoly(c,s,k){const p=s.p||[];if(p.length<6)return;c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=s.c;c.beginPath();c.moveTo(p[0]*k,p[1]*k);for(let i=2;i<p.length;i+=2)c.lineTo(p[i]*k,p[i+1]*k);c.closePath();c.fill();c.restore()} // covers everything under it, whatever was drawn there
 function compose(){
   if(composedVer===strokeVer+'/'+baseVer)return;composedVer=strokeVer+'/'+baseVer;
@@ -1085,21 +1089,50 @@ function draw(){
 function pt(e){const b=cv.getBoundingClientRect();return [Math.max(0,Math.min(1000,Math.round((e.clientX-b.left)/b.width*1000))),Math.max(0,Math.min(1000,Math.round((e.clientY-b.top)/b.height*1000)))]}
 const canDraw=()=>amDrawer()&&live()&&!M.turn.choosing;
 let gRedo=[];window.__gRedo=()=>gRedo; // strokes you undid this turn, so Redo can put them back
+let gFill=null; // Fill waits for the finger to lift, so a two-finger zoom never fills
 cv.addEventListener('pointerdown',e=>{
-  if(!canDraw())return;e.preventDefault();gRedo=[];
+  if(window.__gTwo&&window.__gTwo())return; // a second finger is zooming, not drawing
+  if(!canDraw())return;e.preventDefault();
   const [x,y]=pt(e);
-  if(tool==='bucket'){const k=push(r(base()+'/board')).key;set(r(base()+'/board/'+k),{t:'f',x,y,c:color,n:M.turn.n}).catch(()=>{});return}
+  if(tool==='bucket'){gFill={id:e.pointerId,x,y,cx:e.clientX,cy:e.clientY};return}
+  gRedo=[];
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   cur={id:push(r(base()+'/board')).key,t:'s',c:tool==='eraser'?'#ffffff':color,w:curW(),p:[x,y],sent:0,k:0,started:false};if(curB())cur.b=curB();dirty=true;
 });
 cv.addEventListener('pointermove',e=>{
-  if(!cur)return;e.preventDefault();
+  if(!cur||(window.__gTwo&&window.__gTwo()))return;e.preventDefault();
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   for(const ev of evs){const [x,y]=pt(ev);const p=cur.p;if(Math.abs(x-p[p.length-2])+Math.abs(y-p[p.length-1])>=3)p.push(x,y)}
   dirty=true;
 });
 function endStroke(){if(!cur)return;flush();cur=null;dirty=true}
+window.__gCancelStroke=()=>{gFill=null;if(!cur)return;const id=cur.id,st=cur.started;cur=null;dirty=true;if(st)remove(r(base()+'/board/'+id)).catch(()=>{})}; // second finger came down: the line just started is dropped
+cv.addEventListener('pointerup',e=>{if(gFill&&gFill.id===e.pointerId){const f=gFill;gFill=null;if(canDraw()&&!(window.__gTwo&&window.__gTwo())&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){gRedo=[];const k=push(r(base()+'/board')).key;set(r(base()+'/board/'+k),{t:'f',x:f.x,y:f.y,c:color,n:M.turn.n}).catch(()=>{})}}});
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
+/* ---- zoom on the game board: two fingers pinch and move, a small bar floats in the corner while zoomed ---- */
+(()=>{const bw=$('bw'),G={z:1,x:0,y:0},ZM=8,pts=new Map();let pin=null,lt=null;
+  const bar=document.createElement('div');bar.className='gzbar';bar.hidden=true;
+  bar.innerHTML='<button type="button" data-gz="out" aria-label="Zoom out">−</button><b data-gzl>100%</b><button type="button" data-gz="in" aria-label="Zoom in">+</button><button type="button" class="full" data-gz="fit">⤢ <span class="gzft">Full</span></button>';
+  bw.appendChild(bar);
+  const clamp=()=>{G.z=Math.max(1,Math.min(ZM,G.z));const m=S*(G.z-1);G.x=Math.max(-m,Math.min(0,G.x));G.y=Math.max(-m,Math.min(0,G.y))};
+  const apply=()=>{clamp();window.__gZ=G.z;cv.style.transformOrigin='0 0';cv.style.transform=G.z>1.001?`translate(${G.x}px,${G.y}px) scale(${G.z})`:'';
+    bw.classList.toggle('gzoomed',G.z>1.001);bar.hidden=!(G.z>1.001);bar.querySelector('[data-gzl]').textContent=Math.round(G.z*100)+'%';bar.querySelector('.gzft').textContent=(typeof AR==='function'&&AR())?'كامل':'Full';
+    clearTimeout(lt);lt=setTimeout(()=>{if(!pin)layout()},150)};
+  const zoomAt=(nz,cx,cy)=>{const b=cv.getBoundingClientRect(),ox=b.left-G.x,oy=b.top-G.y,px=(cx-ox-G.x)/G.z,py=(cy-oy-G.y)/G.z;G.z=Math.max(1,Math.min(ZM,nz));G.x=cx-ox-px*G.z;G.y=cy-oy-py*G.z;apply()};
+  window.__gZoomReset=()=>{G.z=1;G.x=G.y=0;apply()};
+  window.__gTwo=()=>!!pin;
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-gz]');if(!b)return;const r0=cv.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;
+    if(b.dataset.gz==='fit')window.__gZoomReset();else zoomAt(G.z*(b.dataset.gz==='in'?1.5:1/1.5),cx,cy)});
+  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){window.__gCancelStroke&&window.__gCancelStroke();const [a,c]=[...pts.values()];pin={d:Math.hypot(a[0]-c[0],a[1]-c[1])||1,z:G.z,mx:(a[0]+c[0])/2,my:(a[1]+c[1])/2,x:G.x,y:G.y}}},true);
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!pin||pts.size<2)return;e.preventDefault();e.stopImmediatePropagation();
+    const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1])||1,mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2;
+    const nz=Math.max(1,Math.min(ZM,pin.z*d/pin.d)),k=nz/pin.z;G.z=nz;
+    const b=cv.getBoundingClientRect(),ox=b.left-G.x,oy=b.top-G.y; // where the board sits with no zoom
+    G.x=mx-ox-(pin.mx-ox-pin.x)*k;G.y=my-oy-(pin.my-oy-pin.y)*k;apply()},true);
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2&&pin){pin=null;apply()}};
+  cv.addEventListener('pointerup',up,true);cv.addEventListener('pointercancel',up,true);
+})();
 function flush(){
   if(!cur||!M||!M.turn)return;
   const pts=cur.p.slice(cur.sent);if(cur.started&&!pts.length)return;
@@ -1692,13 +1725,14 @@ $('artdel').addEventListener('click',()=>{const v=artView;if(!v)return;$('artShe
 $('artrep').addEventListener('click',()=>{const v=artView;if(!v)return;$('artSheet').hidden=true;$('card').hidden=true;openReport(v.uid,v.name,null,v.k)});
 
 // the studio: same tools as the game board, no timer, nothing sent until Save
-const artBase=document.createElement('canvas');artBase.width=artBase.height=OFF;const abctx=artBase.getContext('2d',{willReadFrequently:true});
+const AOFF=1600; // the art studio paints at double detail so zooming in stays sharp
+const artBase=document.createElement('canvas');artBase.width=artBase.height=AOFF;const abctx=artBase.getContext('2d',{willReadFrequently:true});
 const acv=$('acv'),actx=acv.getContext('2d');let aS=300,aStrokes=[],aCur=null,aRedo=[];
-const artBg=()=>{const b=window.DGX&&DGX.artBg;if(b)abctx.drawImage(b,0,0,OFF,OFF)};
-function artReset(){aRedo=[];if(typeof aZoomReset==='function')try{aZoomReset()}catch(e){}aStrokes=[];aCur=null;abctx.fillStyle='#fff';abctx.fillRect(0,0,OFF,OFF);artBg();artDraw()}
-function artRebuild(){abctx.fillStyle='#fff';abctx.fillRect(0,0,OFF,OFF);artBg();for(const s of aStrokes)paintOp(abctx,s);artDraw()}
+const artBg=()=>{const b=window.DGX&&DGX.artBg;if(b)abctx.drawImage(b,0,0,AOFF,AOFF)};
+function artReset(){aRedo=[];if(typeof aZoomReset==='function')try{aZoomReset()}catch(e){}aStrokes=[];aCur=null;abctx.fillStyle='#fff';abctx.fillRect(0,0,AOFF,AOFF);artBg();artDraw()}
+function artRebuild(){abctx.fillStyle='#fff';abctx.fillRect(0,0,AOFF,AOFF);artBg();for(const s of aStrokes)paintOp(abctx,s);artDraw()}
 function artLayout(){
-  const w=$('abw').clientWidth-8,h=$('abw').clientHeight-8,s=Math.max(120,Math.floor(Math.min(w,h))),d=Math.min(devicePixelRatio||1,2.5);
+  const w=$('abw').clientWidth-8,h=$('abw').clientHeight-8,s=Math.max(120,Math.floor(Math.min(w,h))),d0=Math.min(devicePixelRatio||1,2.5),d=Math.min(d0*Math.max(1,Math.min(typeof aZ==='number'?aZ:1,4)),3600/s); /* more screen pixels while zoomed in, so it stays sharp */
   if(s!==aS||acv.width!==Math.round(s*d)){aS=s;acv.style.width=acv.style.height=s+'px';acv.width=acv.height=Math.round(s*d);actx.setTransform(d,0,0,d,0,0)}
   artDraw();
 }
@@ -1707,8 +1741,9 @@ function artDraw(){actx.imageSmoothingEnabled=true;actx.drawImage(artBase,0,0,aS
 function apt(e){const b=acv.getBoundingClientRect();return [Math.max(0,Math.min(1000,Math.round((e.clientX-b.left)/b.width*1000))),Math.max(0,Math.min(1000,Math.round((e.clientY-b.top)/b.height*1000)))]}
 /* zoom: pinch with two fingers (or the + / − buttons) to draw small details; one finger draws */
 let aZ=1,aTx=0,aTy=0,aPts=new Map(),aPinch=null;
-const ZMIN=.5,ZMAX=6;
+const ZMIN=.5,ZMAX=10;
 function aZoomApply(){aZ=Math.max(ZMIN,Math.min(ZMAX,aZ));if(Math.abs(aZ-1)<.03){aZ=1;aTx=0;aTy=0}const s0=aS;if(aZ<1){aTx=aTy=s0*(1-aZ)/2}else{aTx=Math.min(0,Math.max(s0*(1-aZ),aTx));aTy=Math.min(0,Math.max(s0*(1-aZ),aTy))}
+  clearTimeout(window.__azT);window.__azT=setTimeout(()=>{if(!aPinch&&!$('artPg').hidden)artLayout()},150);
   acv.style.transformOrigin='0 0';acv.style.transform=aZ===1?'':`translate(${aTx}px,${aTy}px) scale(${aZ})`;
   const zl=$('azlvl');if(zl)zl.textContent=Math.round(aZ*100)+'%';{const zb=document.querySelector('.azbar');if(zb)zb.classList.toggle('z1',aZ===1)} /* 2.0: zoom bar only while zoomed */ const fb=document.querySelector('.azbar .azfit');if(fb){fb.hidden=aZ===1;const ft=fb.querySelector('.azft');if(ft)ft.textContent=ui==='ar'?'اللوحة كاملة':'Full view'}const pv=$('abw').querySelector('.exprev');if(pv)pv.style.visibility=aZ>1?'hidden':''}
 function aZoomBy(f,cx,cy){const b=acv.getBoundingClientRect(),L=b.left-aTx,T=b.top-aTy;if(cx==null){cx=L+aS/2;cy=T+aS/2}

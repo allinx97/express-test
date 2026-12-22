@@ -38,6 +38,13 @@ const css=document.createElement('style');css.textContent=`
 .pl2 b{font-size:12.5px;color:#1d1b2e;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl2 small{font-size:12px;font-weight:800;color:#8a86a3}.pl2 small.drw{color:#7b5cff}.pl2 small.win{color:#1f9d55}
 .pl2.off{opacity:.45}
+#game .boardwrap.gzoomed{overflow:hidden}
+#game .gzbar{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.93);border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#game .gzbar[hidden]{display:none}
+#game .gzbar button{width:32px;height:32px;border-radius:10px;border:1px solid #dfe1ee;background:#f4f4f8;font:800 20px system-ui;color:#1d1b2e;padding:0}
+#game .gzbar b{min-width:48px;text-align:center;font:800 13px system-ui;color:#1d1b2e}
+#game .gzbar .full{width:auto;background:#2f5bff;color:#fff;border:0;font-size:13px;padding:0 10px}
+[dir=rtl] #game .gzbar{right:auto;left:10px}
 #game .boardwrap{margin:4px 12px 0;background:#fff;border-radius:24px;box-shadow:0 4px 18px rgba(40,30,90,.07);position:relative}
 #game #pops{position:absolute!important;left:12px;bottom:12px;top:auto;right:auto;display:flex!important;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:auto;z-index:4;padding:0!important;min-height:0!important;overflow:visible!important}
 #game #pops button{background:#3b5bfd!important;color:#fff!important;border:0!important;border-radius:14px!important;padding:6px 12px!important;font-size:15px!important;min-height:0;transition:opacity .6s;box-shadow:0 2px 8px #0002}
