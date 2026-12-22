@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=34';
-import * as W from './words.js?v=34';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=35';
+import * as W from './words.js?v=35';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -218,7 +218,10 @@ $('auth').addEventListener('submit',async e=>{
 $('logout').addEventListener('click',async()=>{ls.set('dg_last',null);await stopSocial();if(auth)signOut(auth)});
 if(auth)onAuthStateChanged(auth,async u=>{
   authKnown=true;
-  if(!u){acct=null;me=null;isAdmin=false;stopSocial();watchInvites();renderHome();return}
+  if(!u){acct=null;me=null;isAdmin=false;stopSocial();watchInvites();
+    // logged out: close every page, pop-up and sheet so the login screen is free to use
+    try{closePages()}catch(e){}document.querySelectorAll('.mjpage').forEach(p=>p.hidden=true);document.querySelectorAll('.mjwrap,.popwrap,.pfull,.chbigwrap,.tur2,.thint').forEach(w=>w.remove());document.querySelectorAll('.sheetwrap').forEach(w=>w.hidden=true);
+    renderHome();return}
   me=u.uid;isAdmin=u.email===ADMIN_EMAIL;
   let name=pendingName||(acct&&acct.uid===u.uid?acct.name:'');pendingName='';
   if(!name){try{const s=await get(r('users/'+u.uid));name=(s.val()&&s.val().name)||''}catch(e){}}
@@ -2645,4 +2648,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=34').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=35').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
