@@ -414,7 +414,7 @@ function cmThreads(p){
 const cmThread=(p,t,max)=>{const R=max&&t.re.length>max?t.re.slice(0,max):t.re,more=t.re.length-R.length;
   return `<div class="cmth">${t.c?cmRow(p,t.c,t.id):`<div class="cm2 cmgone">🗑️ ${esc(t.hid?tx('Hidden comment','تعليق مخفي'):tx('This comment was deleted','هالتعليق انحذف'))}</div>`}${R.length?`<div class="cmrs">${R.map(c=>cmRow(p,c,t.id)).join('')}${more?`<button class="cmmore" data-allcom>${esc(tx(`See ${more} more ${more===1?'reply':'replies'}`,`شوف ${more} ${more===1?'رد':'ردود'} زيادة`))}</button>`:''}</div>`:''}</div>`};
 const cmRow=(p,c,rt)=>{const own1=c.u===D.me,lk=c.lk||{},n=Object.keys(lk).length,me=!!lk[D.me];
-  return `<div class="cm2"><span class="piav">${D.avFor(c.u,c.name)}</span><div class="cmb"><b data-prof="${esc(c.u)}" data-pn="${esc(c.name)}">${esc(D.n15(c.name))}</b><div>${c.re?`<bdi class="cmre" dir="ltr">@${esc(D.n15(c.re))}</bdi> `:''}<bdi>${esc(D.maskBad(c.text||''))}</bdi></div><small>${esc(agoS(c.at))} · <button class="cmrep" data-crep="${esc(c.name)}" data-pa="${esc(rt||c.id)}">${esc(tx('Reply','رد'))}</button></small></div>
+  return `<div class="cm2" data-cid="${esc(c.id)}"><span class="piav">${D.avFor(c.u,c.name)}</span><div class="cmb"><b data-prof="${esc(c.u)}" data-pn="${esc(c.name)}">${esc(D.n15(c.name))}</b><div>${c.re?`<bdi class="cmre" dir="ltr">@${esc(D.n15(c.re))}</bdi> `:''}<bdi>${esc(D.maskBad(c.text||''))}</bdi></div><small>${esc(agoS(c.at))} · <button class="cmrep" data-crep="${esc(c.name)}" data-pa="${esc(rt||c.id)}" data-ru="${esc(c.u)}">${esc(tx('Reply','رد'))}</button></small></div>
    ${own1?`<span class="cmown">${n?`<span class="cmlk on">❤<i>${n}</i></span>`:''}<button class="cmdel" data-cdel="${esc(c.id)}" aria-label="${esc(tx('Delete','احذف'))}">🗑️</button></span>`:isMine(p)?`<button class="cmdel" data-cdel="${esc(c.id)}" aria-label="${esc(tx('Delete','احذف'))}">🗑️</button>`:`<button class="cmlk ${me?'on':''}" data-clk="${esc(c.id)}">${me?'❤':'♡'}${n?`<i>${n}</i>`:''}</button>`}</div>`};
 const cmForm=p=>p.st==='c'?'':`<form data-cform class="cmform"><input data-cinp maxlength="60" placeholder="${esc(tx('Add a comment…','أضف تعليق…'))}"><button class="cmsend" aria-label="${esc(tx('Send','أرسل'))}">➤</button></form>`;
 async function commentsCard(p){
@@ -428,8 +428,8 @@ function wireComments(el,p){
   el.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>{const w=b.closest('.mjwrap');if(w)w.remove();D.openProfile(b.dataset.prof,b.dataset.pn)});
   el.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const w=b.closest('.mjwrap');popup(`<h2>${esc(tx('Delete this comment?','تحذف هالتعليق؟'))}</h2>`,[{t:tx('Delete','احذف'),danger:1,fn:()=>{if(w)w.remove();delComment(p,b.dataset.cdel)}},{t:tx('Cancel','إلغاء')}])});
   el.querySelectorAll('[data-clk]').forEach(b=>b.onclick=()=>likeComment(p,b.dataset.clk));
-  el.querySelectorAll('[data-crep]').forEach(b=>b.onclick=()=>{const i=el.querySelector('[data-cinp]');if(!i)return;i.dataset.re=b.dataset.crep;i.dataset.pa=b.dataset.pa;i.placeholder=tx('Reply to','رد على')+' @'+D.n15(b.dataset.crep)+'…';i.focus()});
-  const cf=el.querySelector('[data-cform]');if(cf)cf.onsubmit=e=>{e.preventDefault();const i=cf.querySelector('[data-cinp]');commentIt(p,i.value,i.dataset.re||'',i.dataset.pa||'').then(ok=>{if(ok){i.value='';delete i.dataset.re;delete i.dataset.pa;i.placeholder=tx('Add a comment…','أضف تعليق…')}})};
+  el.querySelectorAll('[data-crep]').forEach(b=>b.onclick=()=>{const i=el.querySelector('[data-cinp]');if(!i)return;i.dataset.re=b.dataset.crep;i.dataset.pa=b.dataset.pa;i.dataset.ru=b.dataset.ru;i.placeholder=tx('Reply to','رد على')+' @'+D.n15(b.dataset.crep)+'…';i.focus()});
+  const cf=el.querySelector('[data-cform]');if(cf)cf.onsubmit=e=>{e.preventDefault();const i=cf.querySelector('[data-cinp]');commentIt(p,i.value,i.dataset.re||'',i.dataset.pa||'',i.dataset.ru||'').then(ok=>{if(ok){i.value='';delete i.dataset.re;delete i.dataset.pa;delete i.dataset.ru;i.placeholder=tx('Add a comment…','أضف تعليق…')}})};
 }
 function allComments(p){
   const cs=cmList(p);
@@ -627,15 +627,25 @@ async function likeIt(p){
     reopen(p.pid)}catch(e){D.wErr(e)}
 }
 let lastCm=0;
-async function commentIt(p,v,re,pa){
+async function commentIt(p,v,re,pa,ru){
   v=String(v||'').trim().replace(/\s+/g,' ').slice(0,60);if(!v)return false;
   if(/(https?:|www\.)/i.test(v)){D.toast(tx('No links please.','بدون روابط لو سمحت.'),true);return false}
   if(D.now()-lastCm<E('commentWait')*1000){D.toast(tx('Wait a few seconds between comments.','انتظر كم ثانية بين التعليقات.'),true);return false}
   try{const to=own(p)===D.me?p.uid:own(p),nk=push(r('notifs/'+to)).key,ck=push(r(`posts/${p.pid}/comments`)).key,
       o={[`posts/${p.pid}/comments/${ck}`]:{u:D.me,name:D.acct.name,text:v,at:serverTimestamp(),...(re?{re:String(re).slice(0,20)}:{}),...(re&&pa?{pa:String(pa).slice(0,40)}:{})},[`users/${D.me}/lastCm`]:serverTimestamp()};
-    if(to!==D.me)o[`notifs/${to}/${nk}`]={type:'comment',from:D.me,fromName:D.acct.name,pid:p.pid,word:p.word||'',text:D.maskBad(v),at:serverTimestamp()};
-    await update(D.ref(D.db),o);lastCm=D.now();return true}catch(e){D.wErr(e);return false}
+    // like Instagram: everyone in this reply section hears about a new reply
+    const TH=re&&pa?cmThreads({...p,...(PC[p.pid]||{})}).find(t=>t.id===pa):null,grp=TH?[...new Set([ru,TH.c&&TH.c.u,...TH.re.map(c=>c.u).reverse()])].filter(u=>u&&u!==D.me&&D.okId(u)).slice(0,30):[];
+    if(to!==D.me&&!grp.includes(to))o[`notifs/${to}/${nk}`]={type:'comment',from:D.me,fromName:D.acct.name,pid:p.pid,word:p.word||'',text:D.maskBad(v),at:serverTimestamp()};
+    await update(D.ref(D.db),o);lastCm=D.now();
+    for(const u of grp)set(r(`notifs/${u}/${push(r('notifs/'+u)).key}`),{type:'crep',from:D.me,fromName:D.acct.name,pid:p.pid,word:p.word||'',text:D.maskBad(v),pa,cid:ck,to:u===ru?'':String(re).slice(0,20),at:serverTimestamp()}).catch(()=>{}); // one by one: a player who blocked me is simply skipped
+    return true}catch(e){D.wErr(e);return false}
 }
+// from an alert: open the painting's comments at that reply, lit up, ready to answer
+X.openThread=async function(pid,pa,cid,reply){
+  await openPainting(pid);await new Promise(f=>setTimeout(f,350));const p=PC[pid]?{...PC[pid],pid}:null;if(!p)return;allComments(p);
+  const w=document.querySelector(`.mjwrap[data-allcom="${pid}"]`);if(!w)return;const row=w.querySelector(`[data-cid="${cid}"]`)||w.querySelector(`[data-cid="${pa}"]`);if(!row)return;
+  row.classList.add('cmhot');row.scrollIntoView({block:'center'});if(reply){const b=row.querySelector('[data-crep]');if(b)b.click()}
+};
 
 /* =====================================================================
    SELLING, BUYING, BIDDING
@@ -1198,10 +1208,10 @@ const NT={like:['liked your drawing','عجبته رسمتك'],comment:['commente
   forged:['forged your painting! Level up to Legend to make your work Unforgeable.','زوّر لوحتك! وصّل لقب أسطورة عشان لوحاتك ما تنزوّر.'],
   follow:['started following you','صار يتابعك'],hang:['👑 admired your painting and hung it on the wall! See it on the admin\'s profile.','👑 عجبته لوحتك وعلّقها على الجدار! شوفها في ملف الأدمن.'],
   reply:['replied to your suggestion','ردّ على اقتراحك'],excl:['🎁 gave you a one of a kind avatar, only for you! Nobody else can ever have it.','🎁 أهداك أفاتار ما له مثيل، بس لك! ما أحد غيرك يقدر ياخذه.'],offer:['🤝 made an offer on your painting','🤝 قدّم عرض على لوحتك'],counter:['↔️ answered your offer with a new price','↔️ رد على عرضك بسعر جديد'],declined:['declined your offer. Your coins came back.','رفض عرضك. رجعت لك الكوينز.'],ann:['sent an announcement','أرسل إعلان'],
-  ended:['Your offer ended after 3 days. Your coins came back.','انتهى عرضك بعد ٣ أيام. رجعت لك الكوينز.'],mp:['👑 Your painting was named a Masterpiece!','👑 لوحتك صارت تحفة!'],
+  crep:['replied to your comment','رد على تعليقك'],ended:['Your offer ended after 3 days. Your coins came back.','انتهى عرضك بعد ٣ أيام. رجعت لك الكوينز.'],mp:['👑 Your painting was named a Masterpiece!','👑 لوحتك صارت تحفة!'],
   chal:['Daily challenge results are in!','طلعت نتائج التحدي اليومي!'],chal1h:['⏳ 1 hour left! Your challenge entry isn\'t sent yet.','⏳ باقي ساعة! رسمتك للتحدي ما انرسلت للحين.'],
   chalchg:['changed today\'s challenge theme. Your entry was returned.','غيّر موضوع تحدي اليوم. رجعت لك رسمتك.'],feedrm:['removed your post from the Feed','حذف منشورك من الأخبار']};
-X.notifText=x=>{const t=NT[x&&x.type]||NT.comment;let s=ar()?t[1]:t[0];if(x&&x.type==='chal'){if(x.few)s=tx('Daily challenge: not enough artists. Your canvas is back!','التحدي اليومي: ما في رسامين كفاية. رجع لك الكانفس!');else if(x.place)s=tx(`You won ${['','🥇 1st','🥈 2nd','🥉 3rd'][x.place]} place in the Daily challenge!`,`فزت ${['','🥇 بالمركز الأول','🥈 بالمركز الثاني','🥉 بالمركز الثالث'][x.place]} في التحدي اليومي!`)}if(x&&x.type==='hang'&&x.gift)s+=' 🎁 '+tx('Gift','هدية')+': '+x.gift;if(x&&x.a)s+=' · 🪙 '+fmt(x.a);if(x&&x.word&&x.type!=='follow')s+=' · '+x.word;return s};
+X.notifText=x=>{const t=NT[x&&x.type]||NT.comment;let s=ar()?t[1]:t[0];if(x&&x.type==='crep'&&x.to)s=tx('replied to','رد على')+' '+D.n15(x.to);if(x&&x.type==='chal'){if(x.few)s=tx('Daily challenge: not enough artists. Your canvas is back!','التحدي اليومي: ما في رسامين كفاية. رجع لك الكانفس!');else if(x.place)s=tx(`You won ${['','🥇 1st','🥈 2nd','🥉 3rd'][x.place]} place in the Daily challenge!`,`فزت ${['','🥇 بالمركز الأول','🥈 بالمركز الثاني','🥉 بالمركز الثالث'][x.place]} في التحدي اليومي!`)}if(x&&x.type==='hang'&&x.gift)s+=' 🎁 '+tx('Gift','هدية')+': '+x.gift;if(x&&x.a)s+=' · 🪙 '+fmt(x.a);if(x&&x.word&&x.type!=='follow')s+=' · '+x.word;return s};
 X.notifOpen=x=>{
   if(!x)return false;
   if(x.type==='follow'){D.openProfile(x.from,x.fromName);return true}
@@ -1359,7 +1369,7 @@ X.usePerk=usePerk;
 .cmdel{background:#fde8ea!important;border:0;border-radius:12px;padding:6px 9px!important;font-size:15px!important}
 .cmre{color:#3b4bd8;font-weight:700}.cmrep{background:none!important;border:0;padding:0!important;color:#9a96b4!important;font-size:13px!important;font-weight:700}.cmlk{background:none!important;border:0;color:#b3afc8;font-size:18px!important;padding:4px!important;display:flex;flex-direction:column;align-items:center;line-height:1}.cmlk.on{color:#e8457e}.cmlk i{font-style:normal;font-size:11px}.cmsheet .mjbtns{display:none}.mshd{text-align:center}.msheet .mjsub{text-align:center;margin-top:-6px}.mslist{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.msit{display:flex;align-items:center;gap:12px;background:#f5f4fa;border:0;border-radius:16px;padding:12px 14px;text-align:start;width:100%}.msic{width:40px;height:40px;display:grid;place-items:center;font-size:20px;flex:none}.mstx{display:flex;flex-direction:column}.mstx b{font-size:16px;color:#1d1b2e}.mstx small{color:#7d7998;font-weight:600}.msit.red{background:#fde8ea}.msit.red b{color:#e0283c}.msheet .mjbtns button{width:100%}.cmform{display:flex;gap:10px;margin-top:12px}.cmform input{flex:1;min-width:0;border:0;background:#f3f2fa;border-radius:16px;padding:13px 16px;font-size:16px}
 .cmsend{flex:none;width:50px;height:50px;border-radius:50%!important;background:#3b5bfd!important;color:#fff;padding:0!important;font-size:19px!important}
-.cmrs{margin-inline-start:22px;padding-inline-start:14px;border-inline-start:3px solid #e3dffb}.cmrs .cm2{margin-top:10px}.cmrs .piav,.cmrs .piav>*{width:30px!important;height:30px!important;font-size:14px!important}.cmgone{color:#9a96b4;font-weight:700;font-style:italic}.cmown{display:flex;align-items:center;gap:6px;flex:none}.cmmore{background:none!important;border:0;color:#3b5bfd!important;font-weight:800;font-size:14px!important;padding:8px 0 0!important}
+.cmrs{margin-inline-start:22px;padding-inline-start:14px;border-inline-start:3px solid #e3dffb}.cmrs .cm2{margin-top:10px}.cmrs .piav,.cmrs .piav>*{width:30px!important;height:30px!important;font-size:14px!important}.cmhot{background:#e6edff;border-radius:16px;padding:8px}.cmgone{color:#9a96b4;font-weight:700;font-style:italic}.cmown{display:flex;align-items:center;gap:6px;flex:none}.cmmore{background:none!important;border:0;color:#3b5bfd!important;font-weight:800;font-size:14px!important;padding:8px 0 0!important}
 .cmall{max-height:58vh;overflow:auto;text-align:start}
 .pp2 .pcom{margin-bottom:24px}
 .pfull{position:fixed;inset:0;z-index:9500;background:#0d0b16;display:flex;align-items:center;justify-content:center}.pfull .pfx{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2}

@@ -132,8 +132,8 @@ setInterval(()=>{const p=$('feedPg');if(p&&!p.hidden)drawFeed()},2000);
 
 /* =================== ALERTS =================== */
 const KIND={offer:'off',bid:'off',counter:'off',outbid:'off',sold:'off',sale:'off',won:'off',declined:'off',ended:'off',coll:'off',bidno:'off',
-  like:'soc',comment:'soc',reply:'soc',follow:'soc',gift:'soc',hang:'game',mp:'game',excl:'game',ann:'game',forged:'game',chal:'game',chal1h:'game',chalchg:'game',feedrm:'soc'};
-const ICON={offer:'🤝',bid:'🤝',counter:'↔️',outbid:'⬆️',sold:'💸',sale:'💸',won:'✅',declined:'✕',ended:'⌛',coll:'🏛️',bidno:'✕',like:'❤️',comment:'💬',reply:'↩️',follow:'➕',hang:'⭐',mp:'👑',excl:'🎁',ann:'📣',gift:'🎁',forged:'🥷',chal:'🏆',chal1h:'⏳'};
+  like:'soc',comment:'soc',reply:'soc',follow:'soc',gift:'soc',hang:'game',mp:'game',excl:'game',ann:'game',forged:'game',chal:'game',chal1h:'game',chalchg:'game',feedrm:'soc',crep:'soc'};
+const ICON={offer:'🤝',bid:'🤝',counter:'↔️',outbid:'⬆️',sold:'💸',sale:'💸',won:'✅',declined:'✕',ended:'⌛',coll:'🏛️',bidno:'✕',like:'❤️',comment:'💬',reply:'↩️',crep:'↩️',follow:'➕',hang:'⭐',mp:'👑',excl:'🎁',ann:'📣',gift:'🎁',forged:'🥷',chal:'🏆',chal1h:'⏳'};
 let alTab='all',alPrevSeen=0;
 function alItems(){
   const N=D.notifs||{},bl=D.myBlocks||{},out=[],likes={};
@@ -184,6 +184,7 @@ function alRow(x,isNew){
     case 'outbid':t=`${esc(tx('Someone offered more than you on','أحد عرض أكثر منك على'))} ${pw}`;btn=`<div class="albt"><button class="b" data-raise="${esc(x.pid||'')}">${esc(tx('Raise my offer','زوّد عرضي'))}</button></div>`;break;
     case 'like':{const m=x.list.length-1;t=`${n}${m?` ${esc(tx('and','و'))} <b>${m} ${esc(m===1?tx('other','ثاني'):tx('others','آخرين'))}</b>`:''} ${esc(tx('liked','عجبتهم'))} ${pw}`;break}
     case 'comment':t=`${n} ${esc(tx('commented:','علّق:'))} “${esc(D.maskBad(x.text||''))}”`;break;
+    case 'crep':t=(x.to?`${n} ${esc(tx('replied to','رد على'))} <b>${esc(D.n15(x.to))}</b>${esc(tx('',''))}: `:`${n} ${esc(tx('replied to your comment:','رد على تعليقك:'))} `)+`“${esc(D.maskBad(x.text||''))}”`;btn=`<div class="albt"><button class="b" data-thr="1">${esc(tx('Reply','رد'))}</button></div>`;break;
     case 'reply':t=`${n} ${esc(tx('replied to you:','رد عليك:'))} “${esc(D.maskBad(x.text||''))}”`;break;
     case 'follow':{const f=(X.following?X.following():{})[x.from];t=`${n} ${esc(tx('started following you','صار يتابعك'))}`;btn=`<div class="albt">${f?`<button class="n" disabled>${esc(tx('Following','أتابعه'))}</button>`:`<button class="b" data-fback="${esc(x.from)}" data-n="${esc(x.fromName||'')}">${esc(tx('Follow back','تابعه'))}</button>`}</div>`;break}
     case 'won':t=`${n} ${esc(tx('accepted your offer.','قبل عرضك.'))} ${pw} ${esc(tx('is yours!','صارت لك!'))}`;if(x.a)sub+=` · ${C()} ${fmt(x.a)} ${esc(tx('paid','دفعت'))}`;break;
@@ -199,11 +200,12 @@ function alRow(x,isNew){
     default:t=`${n} ${esc(X.notifText?X.notifText(x):'')}`;
   }
   const self=['ended','mp','coll','excl','ann','hang','outbid','chal','chal1h'].includes(x.type),avh=x.type==='ann'||x.type==='hang'?`<span class="s2av" style="display:grid;place-items:center;background:#fff3c7;border-radius:50%;font-size:24px">${x.type==='ann'?'📣':'🛡️'}</span>`:self&&x.type!=='excl'?`<span class="s2av" style="display:grid;place-items:center;background:#efeef6;border-radius:50%;font-size:24px">${ICON[x.type]}</span>`:av(x.from,x.fromName);
-  return `<div class="alc${isNew?' new':''}" ${x.type==='chal'||x.type==='chal1h'?'data-chal="1"':''} ${x.pid?`data-open="${esc(x.pid)}"`:x.from&&!self?`data-prof="${esc(x.from)}" data-pn="${esc(x.fromName||'')}"`:''}><span class="alav">${avh}<i class="alic">${ICON[x.type]||'🔔'}</i></span>
+  return `<div class="alc${isNew?' new':''}" ${x.type==='crep'?`data-tp="${esc(x.pid)}" data-ta="${esc(x.pa||'')}" data-tc="${esc(x.cid||'')}"`:''} ${x.type==='chal'||x.type==='chal1h'?'data-chal="1"':''} ${x.pid?`data-open="${esc(x.pid)}"`:x.from&&!self?`data-prof="${esc(x.from)}" data-pn="${esc(x.fromName||'')}"`:''}><span class="alav">${avh}<i class="alic">${ICON[x.type]||'🔔'}</i></span>
     <div class="alb"><div class="alt">${t}</div><small>${sub}</small>${btn}</div>${p?`<span class="alth">${X.framed(p)}</span>`:''}</div>`;
 }
 function wireAlerts(el){
-  el.querySelectorAll('.alc').forEach(c=>c.addEventListener('click',e=>{if(e.target.closest('button'))return;if(c.dataset.chal){X.openChallenge&&X.openChallenge();return}const pr=e.target.closest('[data-prof]');if(pr){D.openProfile(pr.dataset.prof,pr.dataset.pn);return}
+  el.querySelectorAll('[data-thr]').forEach(b=>b.onclick=()=>{const c=b.closest('.alc');X.openThread(c.dataset.tp,c.dataset.ta,c.dataset.tc,true)});
+  el.querySelectorAll('.alc').forEach(c=>c.addEventListener('click',e=>{if(e.target.closest('button'))return;if(c.dataset.tp&&!e.target.closest('[data-prof]')){X.openThread(c.dataset.tp,c.dataset.ta,c.dataset.tc);return}if(c.dataset.chal){X.openChallenge&&X.openChallenge();return}const pr=e.target.closest('[data-prof]');if(pr){D.openProfile(pr.dataset.prof,pr.dataset.pn);return}
     if(c.dataset.open)X.openPainting(c.dataset.open);else if(c.dataset.prof)D.openProfile(c.dataset.prof,c.dataset.pn)}));
   el.querySelectorAll('[data-raise]').forEach(b=>b.onclick=async()=>{const p=await X.loadP(b.dataset.raise,true);if(p)X.makeOffer({...p,pid:b.dataset.raise})});
   el.querySelectorAll('[data-fback]').forEach(b=>b.onclick=async()=>{b.disabled=true;await X.follow(b.dataset.fback,b.dataset.n);drawAlerts()});
