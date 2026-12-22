@@ -1893,7 +1893,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     pick.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{sh=b.dataset.sh;place()});
   }
   // ---- placing: several shapes (Duplicate), one picked at a time ----
-  let items=[],sel=-1,panel=null,mvOpen=false;
+  let items=[],sel=-1,panel=null,mvOpen=false,pMin=false; // pMin: controls folded away so the whole board shows
   const AR=()=>ui==='ar';
   const ends=it=>[it.cx-it.s*Math.cos(it.a),it.cy-it.s*Math.sin(it.a),it.cx+it.s*Math.cos(it.a),it.cy+it.s*Math.sin(it.a)];
   const mirror=(P,it)=>{if(!it.fx&&!it.fy)return P;const Q=P.slice();for(let i=0;i<Q.length;i+=2){if(it.fx)Q[i]=2*it.cx-Q[i];if(it.fy)Q[i+1]=2*it.cy-Q[i+1]}return Q}; // flipped like a mirror
@@ -1904,7 +1904,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   const snapA=a=>{const st=Math.PI/4,n=Math.round(a/st);return Math.abs(a-n*st)<4*Math.PI/180?n*st:a};
   const clampIt=it=>{it.cx=Math.max(0,Math.min(1000,it.cx));it.cy=Math.max(0,Math.min(1000,it.cy));it.s=Math.max(15,Math.min(480,it.s))};
   const cur=()=>items[sel];
-  const closeAll=()=>{items=[];sel=-1;mvOpen=false;if(panel){panel.remove();panel=null}close()};
+  const closeAll=()=>{items=[];sel=-1;mvOpen=false;pMin=false;if(panel){panel.remove();panel=null}close()};
   function place(){
     if(pick){pick.remove();pick=null}
     const v=o.view?o.view():null,zz=v&&v.z>1?v.z:1; // zoomed in: put the shape where you're looking, at the same size on screen
@@ -1943,7 +1943,8 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     const hold=(b,fn)=>{let t=null,iv=null,n=0;const stop=()=>{clearTimeout(t);clearInterval(iv);t=iv=null};
       b.addEventListener('pointerdown',e=>{e.preventDefault();n=0;fn(1);t=setTimeout(()=>{iv=setInterval(()=>{n++;fn(Math.min(6,1+n/12))},60)},400)}); // tap = one small step; hold = starts slow and speeds up gently
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));b.onclick=e=>e.preventDefault()};
-    panel.innerHTML=`<div class="shprow"><span class="nm">${AR()?'الحجم':'Size'}</span><button type="button" class="sb" data-pzs="-1">−</button><input type="range" min="0" max="100" step="1" data-pz><button type="button" class="sb" data-pzs="1">+</button><b data-pzv></b></div>
+    panel.classList.toggle('pmin',pMin);
+    panel.innerHTML=`<button type="button" class="phide" data-phide>${pMin?(AR()?'▴ أظهر الأدوات':'▴ Show controls'):(AR()?'▾ أخفِ الأدوات':'▾ Hide controls')}</button><div class="shprow"><span class="nm">${AR()?'الحجم':'Size'}</span><button type="button" class="sb" data-pzs="-1">−</button><input type="range" min="0" max="100" step="1" data-pz><button type="button" class="sb" data-pzs="1">+</button><b data-pzv></b></div>
       <div class="shprow"><span class="nm">${AR()?'السماكة':'Thickness'}</span><button type="button" class="sb" data-pws="-1">−</button><input type="range" min="1" max="60" step="1" data-pw><button type="button" class="sb" data-pws="1">+</button><b data-pwv></b></div>
       <div class="shprow"><span class="nm">${AR()?'الدوران':'Turn'}</span><button type="button" class="sb" data-pts="-1">↺</button><input type="range" min="-180" max="180" step="1" data-pt><button type="button" class="sb" data-pts="1">↻</button><b data-ptv></b></div>
       <div class="shprow"><span class="nm">${AR()?'تحريك':'Move'}</span><button type="button" class="mvtog${mvOpen?' on':''}" data-pmv>✥ ${AR()?'تحريك دقيق':'Move exactly'}</button></div>
@@ -1960,6 +1961,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     panel.querySelectorAll('[data-pts]').forEach(b=>hold(b,m=>{if(!it())return;it().a+=(+b.dataset.pts)*m*Math.PI/180;render();syncPanel()})); // 1 degree at a time, faster if held
     panel.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{if(!it()||noFill(it().k))return;it().fill=b.dataset.pf==='1';render();syncPanel()});
     panel.querySelector('[data-pmv]').onclick=()=>{mvOpen=!mvOpen;renderPanel()};
+    panel.querySelector('[data-phide]').onclick=()=>{pMin=!pMin;renderPanel()};
     {const x=panel.querySelector('[data-mvx]');if(x)x.onclick=()=>{mvOpen=false;renderPanel()}}
     panel.querySelectorAll('[data-mvd]').forEach(b=>hold(b,m=>{if(!it())return;const [dx,dy]=b.dataset.mvd.split(',').map(Number);it().cx+=dx*1.5*m;it().cy+=dy*1.5*m;clampIt(it());render()})); // tap = tiny step, hold = keeps going (faster)
     panel.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>{const q=it();if(!q)return;
@@ -1979,7 +1981,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     ov.innerHTML=`<svg width="${w.width}" height="${w.height}">${box}${paths}${hs}</svg>
       <div class="shhint" style="top:6px">${esc(AR()?(items.length>1?'اسحب عشان تحرّك · امسك الشكل وكبّر أو لفّ بإصبع ثاني بأي مكان · إصبعين بعيد عنه للتقريب':'اسحب عشان تحرّك · امسك الشكل وكبّر أو لفّ بإصبع ثاني بأي مكان · إصبعين بعيد عنه للتقريب'):(items.length>1?'Drag to move · hold the shape and pinch or twist with a second finger anywhere · two fingers off it zoom':'Drag to move · hold the shape and pinch or twist with a second finger anywhere · two fingers off it zoom'))}</div>`;
   }
-  const _close=close;close=()=>{mvOpen=false;if(panel){panel.remove();panel=null}items=[];sel=-1;_close()};
+  const _close=close;close=()=>{mvOpen=false;pMin=false;if(panel){panel.remove();panel=null}items=[];sel=-1;_close()};
   if(o.wrap&&getComputedStyle(o.wrap).position==='static')o.wrap.style.position='relative';
   if(o.btn)o.btn.addEventListener('click',openPick);
   return {close:()=>close(),isOpen:()=>!!(pick||ov)};

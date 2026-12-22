@@ -39,6 +39,9 @@ const css=document.createElement('style');css.textContent=`
 .pl2 small{font-size:12px;font-weight:800;color:#8a86a3}.pl2 small.drw{color:#7b5cff}.pl2 small.win{color:#1f9d55}
 .pl2.off{opacity:.45}
 #game .boardwrap.gzoomed{overflow:hidden}
+/* shape panel: Hide controls folds it down to the action row */
+.shpanel .phide{display:block;margin:-4px auto 8px;border:0;background:#eef0fb;color:#3b3f8f;font:800 13px system-ui;padding:6px 16px;border-radius:999px}
+.shpanel.pmin .shprow,.shpanel.pmin .dpad{display:none!important}
 #game .gzbar{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.93);border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 #game .gzbar[hidden]{display:none}
 #game .gzbar button{width:32px;height:32px;border-radius:10px;border:1px solid #dfe1ee;background:#f4f4f8;font:800 20px system-ui;color:#1d1b2e;padding:0}
