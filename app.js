@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=29';
-import * as W from './words.js?v=29';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=30';
+import * as W from './words.js?v=30';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1049,10 +1049,16 @@ function floodFill(c,x,y,hexc){
       if(row<OFF-1){const dn=q+OFF;if(!seen[dn]&&match(dn))stack.push(dn)}
     }
   }
-  // soften the edge: also paint the 1px ring of anti-aliased pixels around the filled area
-  for(let q=0;q<OFF*OFF;q++){if(seen[q])continue;const row=(q/OFF)|0,col=q-row*OFF;
-    if((col>0&&seen[q-1]===1)||(col<OFF-1&&seen[q+1]===1)||(row>0&&seen[q-OFF]===1)||(row<OFF-1&&seen[q+OFF]===1)){
-      const i=q*4;if(Math.abs(d[i]-tr)+Math.abs(d[i+1]-tg)+Math.abs(d[i+2]-tb)<=120){d[i]=fr;d[i+1]=fg;d[i+2]=fb2;seen[q]=2}}}
+  // a pixel that is a blend of the old colour and the new fill colour (the soft edge of a line drawn in the fill colour) joins the fill
+  const vx=fr-tr,vy=fg-tg,vz=fb2-tb,vv=vx*vx+vy*vy+vz*vz||1;
+  const onTF=(R,G,B)=>{const t=((R-tr)*vx+(G-tg)*vy+(B-tb)*vz)/vv;if(t<0||t>1)return false;const ex=tr+t*vx-R,ey=tg+t*vy-G,ez=tb+t*vz-B;return ex*ex+ey*ey+ez*ez<=40*40};
+  // soften the edge: grow the fill up to 3px into left-over in-between pixels (anti-aliased edges of old lines and old fills),
+  // so no ghost outline stays behind. Real lines in a clearly different colour are never touched.
+  for(let pass=0;pass<3;pass++){const add=[];
+    for(let q=0;q<OFF*OFF;q++){if(seen[q])continue;const row=(q/OFF)|0,col=q-row*OFF;
+      if((col>0&&seen[q-1])||(col<OFF-1&&seen[q+1])||(row>0&&seen[q-OFF])||(row<OFF-1&&seen[q+OFF])){
+        const i=q*4;if(Math.abs(d[i]-tr)+Math.abs(d[i+1]-tg)+Math.abs(d[i+2]-tb)<=120||onTF(d[i],d[i+1],d[i+2]))add.push(q)}}
+    if(!add.length)break;for(const q of add){const i=q*4;d[i]=fr;d[i+1]=fg;d[i+2]=fb2;d[i+3]=255;seen[q]=2}}
   c.putImageData(img,0,0);
 }
 function paintOp(c,s){if(s.t==='f')floodFill(c,s.x*SC,s.y*SC,s.c);else if(s.t==='g')paintPoly(c,s,SC);else paintStroke(c,s,SC)}
@@ -2639,4 +2645,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=29').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=30').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
