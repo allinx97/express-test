@@ -61,7 +61,9 @@ const css=document.createElement('style');css.textContent=`
 #drawDock .szrow{display:flex;align-items:center;gap:8px}#drawDock .szrow [data-szdot],#drawDock .szrow [data-szval]{display:none}
 #drawDock .szb{width:36px;height:36px;border-radius:50%!important;background:#f3f2fa!important;border:0!important;font-size:20px;padding:0;min-height:0}
 #drawDock .bsize{flex:1;accent-color:#3b5bfd}
-#drawDock .tools2{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}
+#drawDock .tools2{display:grid!important;grid-template-columns:repeat(6,1fr);gap:5px}
+#drawDock .tools2 button,#artPg .tools2 button{font-size:12px!important}
+#redo .te,#artPg [data-at=redo] .te{transform:scaleX(-1)}
 #drawDock .tools2 button{display:flex;flex-direction:column;align-items:center;gap:0;background:#f3f2fa!important;border:0!important;border-radius:14px!important;padding:6px 2px!important;font-weight:800;font-size:13px;color:#1d1b2e!important;min-height:0}
 #drawDock .tools2 button[aria-pressed="true"]{background:#dfe5ff!important}
 #drawDock .tools2 button>svg{display:none!important}#drawDock .tools2 .te .has-svg,#drawDock .tools2 .te svg{width:22px;height:22px;display:inline-block}#drawDock .tools2 .te{font-style:normal;font-size:20px;line-height:24px}
@@ -141,7 +143,7 @@ function build(){
   [br,co,sz,t2].forEach(e=>e&&card.appendChild(e));dd.prepend(card);
   const tl=dd.querySelector('.tools:not(.tools2)');if(tl)tl.hidden=true;
   toolIcons();const sb=t2.querySelector('[data-shape]');
-  [$('bucket'),$('eraser'),sb,$('undo'),$('clear')].forEach(b=>b&&t2.appendChild(b)); // Fill · Eraser · Shapes · Undo · Clear
+  [$('bucket'),$('eraser'),sb,$('undo'),$('redo'),$('clear')].forEach(b=>b&&t2.appendChild(b)); // Fill · Eraser · Shapes · Undo · Clear
   const clr=$('clear');if(clr)clr.classList.remove('redt');
   // guessers: guess list card, reactions, guess box
   const gd=$('guessDock');const gl2=document.createElement('div');gl2.id='g2list';gd.prepend(gl2);
@@ -152,7 +154,7 @@ function build(){
 }
 
 function toolIcons(){ // emoji icons from the approved picture (other code may redraw these buttons, so this runs every render)
-  const TE={bucket:'🪣',eraser:'🧽',undo:'↩️',clear:'🗑️'};
+  const TE={bucket:'🪣',eraser:'🧽',undo:'↩️',redo:'↩️',clear:'🗑️'};
   for(const [id,e] of Object.entries(TE)){const b=$(id);if(b&&!b.querySelector('.te'))b.insertAdjacentHTML('afterbegin',`<i class="te">${e}</i>`)}
   const sb=document.querySelector('#drawDock [data-shape]');if(sb&&!sb.querySelector('.te'))sb.insertAdjacentHTML('afterbegin','<i class="te">⭐</i>');
 }
@@ -401,7 +403,7 @@ const xcss=document.createElement('style');xcss.textContent=`
 #artPg [data-brushes] button{display:flex;flex-direction:column;align-items:center;gap:1px;background:#f3f2fa!important;border:0!important;border-radius:14px!important;padding:6px 2px!important;color:#8a86a3;font-weight:800;font-size:13px;min-height:0;position:relative}
 #artPg [data-brushes] button[aria-pressed="true"]{background:#3b5bfd!important;color:#fff}
 #artPg [data-brushes] svg,#artPg .bre{width:22px;height:22px;font-size:19px;font-style:normal;line-height:22px}
-#artPg [data-brushes] .ct{position:absolute;top:2px;right:4px;font-size:10px}
+#artPg [data-brushes] button{overflow:visible}#artPg [data-brushes] .ct{position:absolute;top:-7px;right:-3px;display:flex;align-items:center;gap:2px;font-size:11px;font-weight:900;color:#7b5cff;background:#efeaff;border:1.5px solid #fff;box-shadow:0 1px 3px #0002;border-radius:8px;padding:1px 5px 1px 3px;line-height:1.3}#artPg [data-brushes] .ct[hidden]{display:none}#artPg [data-brushes] .ct i{font-style:normal;font-size:11px;line-height:1}#artPg [data-brushes] .ct i *{width:12px!important;height:12px!important;font-size:11px!important}
 #artPg #acolors{display:flex!important;gap:4px;justify-content:space-between;flex-wrap:nowrap}
 #artPg #acolors button{width:28px!important;height:28px!important;min-width:0;border-radius:50%!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #dcdae6;padding:0;flex:none}
 #artPg #acolors button[aria-pressed="true"]{box-shadow:0 0 0 3px #3b5bfd!important}
@@ -410,7 +412,7 @@ const xcss=document.createElement('style');xcss.textContent=`
 #artPg .szrow{display:flex;align-items:center;gap:8px}#artPg .szrow [data-szdot],#artPg .szrow [data-szval]{display:none}
 #artPg .szb{width:36px;height:36px;border-radius:50%!important;background:#f3f2fa!important;border:0!important;font-size:20px;padding:0;min-height:0}
 #artPg .bsize{flex:1;accent-color:#3b5bfd}
-#artPg .tools2{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}
+#artPg .tools2{display:grid!important;grid-template-columns:repeat(6,1fr);gap:5px}
 #artPg .tools2 button{display:flex;flex-direction:column;align-items:center;gap:0;background:#f3f2fa!important;border:0!important;border-radius:14px!important;padding:6px 2px!important;font-weight:800;font-size:13px;color:#1d1b2e!important;min-height:0}
 #artPg .tools2 button[aria-pressed="true"]{background:#dfe5ff!important}
 #artPg .tools2 button>svg{display:none!important}#artPg .tools2 .te{font-style:normal;font-size:20px;line-height:24px}#artPg .tools2 .te svg,#artPg .tools2 .te .has-svg{width:22px;height:22px;display:inline-block}
@@ -457,7 +459,7 @@ const xcss=document.createElement('style');xcss.textContent=`
   if(!br||!co||!sz||!t2)return;
   const anchor=$('anote');[br,co,sz,t2].forEach(e=>card.appendChild(e));anchor.after(card);
   const tl=pg.querySelector('.tools:not(.tools2)');if(tl)tl.hidden=true;
-  const ord=['bucket','eraser','shape','undo','clear'],E2={bucket:'🪣',eraser:'🧽',shape:'⭐',undo:'↩️',clear:'🗑️'};
+  const ord=['bucket','eraser','shape','undo','redo','clear'],E2={bucket:'🪣',eraser:'🧽',shape:'⭐',undo:'↩️',redo:'↩️',clear:'🗑️'};
   const get=k=>k==='shape'?t2.querySelector('[data-shape]'):t2.querySelector(`[data-at="${k}"]`);
   ord.forEach(k=>{const b=get(k);if(!b)return;b.classList.remove('redt');t2.appendChild(b)});
   const icons=()=>ord.forEach(k=>{const b=get(k);if(b&&!b.querySelector('.te'))b.insertAdjacentHTML('afterbegin',`<i class="te">${E2[k]}</i>`)});

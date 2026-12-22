@@ -32,7 +32,7 @@ voteQ:'wants to block this word:',voteNote:'Block it and it never shows up for y
 wantsJoin:'wants to join the game',accept:'Accept',decline:'Decline',askingHost:'Asking the host to let you in…',askNote:'The game already started. You\'ll join as soon as the host accepts.',declined:'The host declined your request.',kicked:'You were removed from the room by the host.',roomFull:'This room is full.',
 soonSocial:'Add friend and messages are coming in the next update.',kick:'Remove from room',close:'Close',points:'points',
 chat:'Chat',chatPh:'Type a message',chatHidden:'Message hidden: it had the answer',noLinks:'Links are not allowed in chat.',drawerMuted:'You can\'t chat while you are drawing.',hasWord:'You can\'t send the answer in chat.',
-pickColor:'Pick a color',useColor:'Use color',undo:'Undo',correct:'Correct:',tapAgain:'Tap again to accept',autoRight:'guessed the exact word!',gameOver:'Game over',wins:'wins!',tie:'It\'s a tie!',pts:'pts',rematch:'Rematch',lobby:'Back to lobby',waitNext:'Waiting for the host…'},
+pickColor:'Pick a color',useColor:'Use color',undo:'Undo',redo:'Redo',correct:'Correct:',tapAgain:'Tap again to accept',autoRight:'guessed the exact word!',gameOver:'Game over',wins:'wins!',tie:'It\'s a tie!',pts:'pts',rematch:'Rematch',lobby:'Back to lobby',waitNext:'Waiting for the host…'},
 ar:{exWait:'✨ لوحتك تنتظرك',exTitle:'عبّر بفنّك',exSub:'ارسم اللي تبيه وعلّقه في معرضك',exGo:'🖌️ ابدأ الرسم',museCap:'🏛️ المتحف',museSub:'اشترِ وبيع وقدّم عروض',enter:'ادخل ›',friendsChat:'الأصدقاء والدردشة',frSub:'أصدقاء ورسائل',feed:'الأخبار',feedSub:'منشورات جديدة من أصدقائك',workshop:'الورشة',home:'الرئيسية',profileT:'حسابي',alerts:'التنبيهات',settingsT:'الإعدادات',eyaTitle:'عبّر بفنّك',eyaTag:'هلا بالفنان. لوحتك اشتاقت لك 🎨',title:'عبّر بفنّك',tag:'ارسم كلمة، وأصدقاؤك يتسابقون لتخمينها.',login:'تسجيل الدخول',signup:'إنشاء حساب',username:'اسم المستخدم',password:'كلمة المرور',
 userRule:'اسم المستخدم: من 2 إلى 15 حرفاً أو رقماً أو _. كلمة المرور: من 6 إلى 10 أحرف. لا تستخدم كلمة مرور تستعملها في مكان آخر.',taken:'اسم المستخدم مأخوذ. جرّب اسماً آخر.',badLogin:'اسم المستخدم أو كلمة المرور غير صحيحة.',badUser:'اسم المستخدم يجب أن يكون من 2 إلى 15 حرفاً أو رقماً أو _.',badPw:'كلمة المرور يجب أن تكون من 6 إلى 10 أحرف.',
 hello:'مرحباً',logout:'تسجيل الخروج',invites:'الدعوات',invitedYou:'دعاك إلى الغرفة',dismiss:'تجاهل',join:'انضمام',quick:'لعب سريع',create:'إنشاء غرفة',code:'الرمز',rejoin:'العودة إلى الغرفة',foot:'العبوا معاً على آيفون أو أندرويد أو الكمبيوتر',
@@ -52,7 +52,7 @@ voteQ:'يريد حظر هذه الكلمة:',voteNote:'إذا حظرتها ما 
 wantsJoin:'يريد الانضمام إلى اللعبة',accept:'قبول',decline:'رفض',askingHost:'جارٍ طلب الإذن من المضيف…',askNote:'اللعبة بدأت. ستنضم فور موافقة المضيف.',declined:'المضيف رفض طلبك.',kicked:'قام المضيف بإخراجك من الغرفة.',roomFull:'هذه الغرفة ممتلئة.',
 soonSocial:'إضافة الأصدقاء والرسائل قادمة في التحديث القادم.',kick:'إخراج من الغرفة',close:'إغلاق',points:'نقطة',
 chat:'الدردشة',chatPh:'اكتب رسالة',chatHidden:'رسالة مخفية: كانت تحتوي على الإجابة',noLinks:'الروابط غير مسموحة في الدردشة.',drawerMuted:'لا يمكنك الدردشة أثناء الرسم.',hasWord:'لا يمكنك إرسال الإجابة في الدردشة.',
-pickColor:'اختر لوناً',useColor:'استخدم اللون',undo:'تراجع',correct:'صحيح:',tapAgain:'اضغط مرة أخرى للتأكيد',autoRight:'كتب الكلمة بالضبط!',gameOver:'انتهت اللعبة',wins:'فاز!',tie:'تعادل!',pts:'نقطة',rematch:'جولة جديدة',lobby:'العودة إلى الغرفة',waitNext:'بانتظار المضيف…'}};
+pickColor:'اختر لوناً',useColor:'استخدم اللون',undo:'تراجع',redo:'إعادة',correct:'صحيح:',tapAgain:'اضغط مرة أخرى للتأكيد',autoRight:'كتب الكلمة بالضبط!',gameOver:'انتهت اللعبة',wins:'فاز!',tie:'تعادل!',pts:'نقطة',rematch:'جولة جديدة',lobby:'العودة إلى الغرفة',waitNext:'بانتظار المضيف…'}};
 
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let ui=ls.get('dg_ui')||((navigator.language||'').startsWith('ar')?'ar':'en');
@@ -1026,7 +1026,7 @@ const curB=()=>tool==='brush'&&brush!=='p'?brush:null;
 const FANCY_COST={g:1,s:1,c:1,h:1};
 function renderBrushes(){
   const art=!$('artPg').hidden&&window.DGX&&DGX.expressOn&&DGX.expressOn();
-  document.querySelectorAll('[data-brushes]').forEach(box=>{box.innerHTML=BRUSHES.map(([b,n])=>`<button type="button" data-br="${b}" aria-pressed="${tool==='brush'&&brush===b}">${BR_ICON[b]}<span>${esc(T(n))}</span>${art&&FANCY_COST[b]?'<span class="ct">🎨1</span>':''}</button>`).join('')});
+  document.querySelectorAll('[data-brushes]').forEach(box=>{box.innerHTML=BRUSHES.map(([b,n])=>`<button type="button" data-br="${b}" aria-pressed="${tool==='brush'&&brush===b}">${BR_ICON[b]}<span>${esc(T(n))}</span>${art&&FANCY_COST[b]?`<span class="ct" title="uses 1 paint"${(window.D_used||new Set()).has(b)?' hidden':''}><i>🎨</i>1</span>`:''}</button>`).join('')});
   const v=curW();document.querySelectorAll('[data-bsize]').forEach(i=>i.value=szPos(v));document.querySelectorAll('[data-szval]').forEach(b=>b.textContent=v);
   document.querySelectorAll('[data-szdot]').forEach(d=>{const z=Math.max(2,Math.min(28,2+v*.26));d.innerHTML=`<i style="width:${z}px;height:${z}px;color:${tool==='eraser'?'#bbb':color}"></i>`});
 }
@@ -1084,8 +1084,9 @@ function draw(){
 (function frame(){if(dirty&&!$('game').hidden){dirty=false;draw()}requestAnimationFrame(frame)})();
 function pt(e){const b=cv.getBoundingClientRect();return [Math.max(0,Math.min(1000,Math.round((e.clientX-b.left)/b.width*1000))),Math.max(0,Math.min(1000,Math.round((e.clientY-b.top)/b.height*1000)))]}
 const canDraw=()=>amDrawer()&&live()&&!M.turn.choosing;
+let gRedo=[];window.__gRedo=()=>gRedo; // strokes you undid this turn, so Redo can put them back
 cv.addEventListener('pointerdown',e=>{
-  if(!canDraw())return;e.preventDefault();
+  if(!canDraw())return;e.preventDefault();gRedo=[];
   const [x,y]=pt(e);
   if(tool==='bucket'){const k=push(r(base()+'/board')).key;set(r(base()+'/board/'+k),{t:'f',x,y,c:color,n:M.turn.n}).catch(()=>{});return}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -1128,7 +1129,9 @@ $('colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 document.querySelectorAll('.sz').forEach(b=>b.addEventListener('click',()=>{sizeI=+b.dataset.s;tool='brush';syncTools()}));
 $('bucket').addEventListener('click',()=>{tool=tool==='bucket'?'brush':'bucket';syncTools()});
 $('eraser').addEventListener('click',()=>{tool=tool==='eraser'?'brush':'eraser';syncTools()});
-$('undo').addEventListener('click',()=>{if(!amDrawer()||!strokes.size)return;const k=[...strokes.keys()].sort().pop();strokes.delete(k);baseVer++;dirty=true;remove(r(base()+'/board/'+k)).catch(()=>{})});
+$('undo').addEventListener('click',()=>{if(!amDrawer()||!strokes.size)return;const k=[...strokes.keys()].sort().pop();{const v=strokes.get(k);if(v)gRedo.push({k,n:M.turn.n,v})}strokes.delete(k);baseVer++;dirty=true;remove(r(base()+'/board/'+k)).catch(()=>{})});
+window.__gameRedo=()=>{if(!amDrawer())return;gRedo=gRedo.filter(o=>o.n===M.turn.n);const o=gRedo.pop();if(!o)return;const v=o.v,d=v.t==='f'?{t:'f',x:v.x,y:v.y,c:v.c,n:o.n}:v.t==='g'?{t:'g',c:v.c,n:o.n,p:{0:v.p}}:{t:'s',c:v.c,w:v.w,n:o.n,p:{0:v.p}};putStroke(o.k,d);set(r(base()+'/board/'+o.k),d).catch(()=>{})};
+if($('redo'))$('redo').addEventListener('click',()=>window.__gameRedo());
 $('clear').addEventListener('click',()=>{if(!amDrawer())return;ask(T('clearBoardQ'),T('clearT'),()=>{if(!amDrawer())return;strokes=new Map();baseVer++;dirty=true;remove(r(base()+'/board')).catch(()=>{})})});
 
 const wc=$('wheel'),wctx=wc.getContext('2d');let wh=0,wsat=0,wv=1,wDrag=false;
@@ -1690,9 +1693,9 @@ $('artrep').addEventListener('click',()=>{const v=artView;if(!v)return;$('artShe
 
 // the studio: same tools as the game board, no timer, nothing sent until Save
 const artBase=document.createElement('canvas');artBase.width=artBase.height=OFF;const abctx=artBase.getContext('2d',{willReadFrequently:true});
-const acv=$('acv'),actx=acv.getContext('2d');let aS=300,aStrokes=[],aCur=null;
+const acv=$('acv'),actx=acv.getContext('2d');let aS=300,aStrokes=[],aCur=null,aRedo=[];
 const artBg=()=>{const b=window.DGX&&DGX.artBg;if(b)abctx.drawImage(b,0,0,OFF,OFF)};
-function artReset(){if(typeof aZoomReset==='function')try{aZoomReset()}catch(e){}aStrokes=[];aCur=null;abctx.fillStyle='#fff';abctx.fillRect(0,0,OFF,OFF);artBg();artDraw()}
+function artReset(){aRedo=[];if(typeof aZoomReset==='function')try{aZoomReset()}catch(e){}aStrokes=[];aCur=null;abctx.fillStyle='#fff';abctx.fillRect(0,0,OFF,OFF);artBg();artDraw()}
 function artRebuild(){abctx.fillStyle='#fff';abctx.fillRect(0,0,OFF,OFF);artBg();for(const s of aStrokes)paintOp(abctx,s);artDraw()}
 function artLayout(){
   const w=$('abw').clientWidth-8,h=$('abw').clientHeight-8,s=Math.max(120,Math.floor(Math.min(w,h))),d=Math.min(devicePixelRatio||1,2.5);
@@ -1729,7 +1732,7 @@ acv.addEventListener('pointerup',aUp,true);acv.addEventListener('pointercancel',
 acv.addEventListener('pointerdown',e=>{
   if(aPinch||aWaitAll||aPts.size>=2)return;
   e.preventDefault();const [x,y]=apt(e);$('anote').textContent='';
-  if(tool==='bucket'){const s={t:'f',x,y,c:color};aStrokes.push(s);paintOp(abctx,s);artDraw();return}
+  if(tool==='bucket'){const s={t:'f',x,y,c:color};aRedo=[];aStrokes.push(s);paintOp(abctx,s);artDraw();return}
   try{acv.setPointerCapture(e.pointerId)}catch(_){}
   aCur={t:'s',c:tool==='eraser'?'#ffffff':color,w:curW(),p:[x,y]};if(curB())aCur.b=curB();artDraw();
 });
@@ -1738,7 +1741,7 @@ acv.addEventListener('pointermove',e=>{
   for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){const [x,y]=apt(ev),p=aCur.p;if(Math.abs(x-p[p.length-2])+Math.abs(y-p[p.length-1])>=3)p.push(x,y)}
   artDraw();
 });
-function artEnd(){if(!aCur)return;aStrokes.push(aCur);paintOp(abctx,aCur);aCur=null;artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}
+function artEnd(){if(!aCur)return;aRedo=[];aStrokes.push(aCur);paintOp(abctx,aCur);aCur=null;artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}
 acv.addEventListener('pointerup',artEnd);acv.addEventListener('pointercancel',artEnd);
 function renderArtTools(){
   const one=(c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="color ${i+1}" aria-pressed="${tool!=='eraser'&&c===color}"></button>`;
@@ -1749,7 +1752,8 @@ $('acolors').addEventListener('click',e=>{const b=e.target.closest('button');if(
 document.querySelectorAll('#artPg [data-at]').forEach(b=>b.addEventListener('click',()=>{
   const a=b.dataset.at;
   if(a==='bucket'||a==='eraser'){tool=tool===a?'brush':a;syncTools()}
-  else if(a==='undo'){aStrokes.pop();artRebuild();if(window.DGX&&DGX.expressCost)DGX.expressCost()}
+  else if(a==='undo'){const s=aStrokes.pop();if(s)aRedo.push(s);artRebuild();if(window.DGX&&DGX.expressCost)DGX.expressCost()}
+  else if(a==='redo'){const s=aRedo.pop();if(!s)return;aStrokes.push(s);artRebuild();if(window.DGX&&DGX.expressCost)DGX.expressCost()}
   else if(a==='clear'){if(aStrokes.length)ask(T('clearBoardQ'),T('clearT'),()=>{artReset();if(window.DGX&&DGX.expressCost)DGX.expressCost()})}
 }));
 /* =====================================================================
@@ -1946,7 +1950,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
 }
 // game board (only the drawer, during the turn)
 const gameShapes=makeShapeTool({wrap:$('bw'),canvas:cv,btn:document.querySelector('#drawDock [data-shape]'),can:()=>canDraw(),color:()=>color,width:()=>curW(),
-  commit:ops=>{if(!canDraw())return;for(const op of ops){const k=push(r(base()+'/board')).key;const v=op.t==='f'?{t:'f',x:op.x,y:op.y,c:op.c,n:M.turn.n}:op.t==='g'?{t:'g',c:op.c,n:M.turn.n,p:{0:op.p}}:{t:'s',c:op.c,w:op.w,n:M.turn.n,p:{0:op.p}};set(r(base()+'/board/'+k),v).catch(()=>{});putStroke(k,v)}}});
+  commit:ops=>{if(!canDraw())return;gRedo=[];for(const op of ops){const k=push(r(base()+'/board')).key;const v=op.t==='f'?{t:'f',x:op.x,y:op.y,c:op.c,n:M.turn.n}:op.t==='g'?{t:'g',c:op.c,n:M.turn.n,p:{0:op.p}}:{t:'s',c:op.c,w:op.w,n:M.turn.n,p:{0:op.p}};set(r(base()+'/board/'+k),v).catch(()=>{});putStroke(k,v)}}});
 setInterval(()=>{if(gameShapes.isOpen()&&!canDraw())gameShapes.close()},1000);
 // drawing studio
 let shZ=null;
@@ -1956,7 +1960,7 @@ const artShapes=makeShapeTool({glyphs:1,wrap:$('abw'),canvas:acv,view:()=>{const
   start(P){const [a,b]=P,r=acv.getBoundingClientRect();shZ={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:aZ,L:r.left-aTx,T:r.top-aTy,ux:((a[0]+b[0])/2-r.left)/aZ,uy:((a[1]+b[1])/2-r.top)/aZ}},
   move(P){if(!shZ)return;const [a,b]=P,d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;aZ=Math.max(ZMIN,Math.min(ZMAX,shZ.z*d/shZ.d));aTx=mx-shZ.L-aZ*shZ.ux;aTy=my-shZ.T-aZ*shZ.uy;aZoomApply()},
   end(){shZ=null}},btn:document.querySelector('#artPg [data-shape]'),can:()=>true,color:()=>color,width:()=>curW(),
-  commit:ops=>{for(const s of ops){aStrokes.push(s);paintOp(abctx,s)}artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}});
+  commit:ops=>{aRedo=[];for(const s of ops){aStrokes.push(s);paintOp(abctx,s)}artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}});
 function openArtStudio(){if(!acct)return;setTimeout(()=>{try{if(!ls.get('dg_zoomTip')){ls.set('dg_zoomTip','1');const w=document.createElement('div');w.className='aztip';w.innerHTML=`<b>🔍 ${esc(ui==='ar'?'تقدر تقرّب!':'You can zoom!')}</b><span>${esc(ui==='ar'?'حط إصبعين على المكان اللي تبيه وبعّدهم عن بعض. حرّك بإصبعين. اضغط ⤢ عشان ترجع للوحة كاملة.':'Put two fingers where you want and spread them apart. Slide two fingers to move. Tap ⤢ to see the whole painting again.')}</span><button type="button">${esc(ui==='ar'?'تمام':'Got it')}</button>`;$('abw').appendChild(w);w.querySelector('button').onclick=()=>w.remove();setTimeout(()=>w.remove(),9000)}}catch(e){}},400);$('card').hidden=true;if(tool==='bucket')tool='brush';artReset();$('anote').textContent='';syncTools();openPage('artPg');setTimeout(artLayout,30)}
 $('cart').addEventListener('click',()=>{if(!acct||cardId!==me)return;if(artMode!=='avatar'&&window.DGX&&DGX.openExpress){DGX.openExpress();return}openArtStudio()});
 $('asave').addEventListener('click',async()=>{

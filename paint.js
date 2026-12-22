@@ -241,7 +241,7 @@ function openExpress(opts={}){
 X.openExpress=openExpress;
 X.exSaveAny=()=>{exOn=true;exPaintOver=null;ensureExBar();exSave()};
 X.expressCost=function(){
-  if(!exOn)return;const el=$('exCost');if(!el)return;const c=exCostNow(),a=D.isAdmin;
+  if(!exOn)return;{const used=new Set();for(const s of D.aStrokes||[])if(s.b)used.add(s.b);window.D_used=used;document.querySelectorAll('#artPg [data-br]').forEach(b=>{const c=b.querySelector('.ct');if(c&&c.hidden!==used.has(b.dataset.br))c.hidden=used.has(b.dataset.br)})} /* a brush's paint tag goes away once you've used it in this painting */const el=$('exCost');if(!el)return;const c=exCostNow(),a=D.isAdmin;
   const hc=a?'∞':S.sup.canvas|0,hp=a?'∞':S.sup.paint|0;
   el.innerHTML=`<span class="excl">${esc(tx('This painting uses','هاللوحة تستخدم'))} 🖼️ <b>${c.canvas}</b> ${esc(tx('canvas','كانفس'))} · 🎨 <b>${c.paint}</b> ${esc(tx('paint','ألوان'))}</span><span class="exch">${esc(tx('You have','عندك'))} 🖼️ ${hc} · 🎨 ${hp}</span>`;
 };
