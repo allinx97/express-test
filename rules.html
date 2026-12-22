@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draw & Guess server rules</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#16171b,#f2f3f5);--blue:#2f5bff;--panel:light-dark(#f4f5f7,#1b1d22)}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;padding:20px 16px;max-width:760px;margin-inline:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px}
+ol{padding-inline-start:22px}
+button{font:inherit;font-size:22px;font-weight:700;width:100%;min-height:72px;border:0;border-radius:16px;background:var(--blue);color:#fff;cursor:pointer;margin:12px 0}
+button.ok{background:#2fbf71}
+textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid #8884;border-radius:12px;padding:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1>Draw &amp; Guess server rules</h1>
+<ol><li>Tap the blue button.</li><li>Go to Firebase → Realtime Database → Rules.</li><li>Delete everything there, paste, and tap Publish.</li></ol>
+<button id="cp">Copy rules</button>
+<textarea id="t" readonly>{
+  "rules": {
+    "users": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "lower",
+        "xp",
+        "createdAt"
+      ],
+      "$uid": {
+        ".write": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+        ".validate": "newData.hasChildren(['name', 'lower']) &amp;&amp; newData.child('name').isString() &amp;&amp; newData.child('name').val().length &gt;= 2 &amp;&amp; newData.child('name').val().length &lt;= 15 &amp;&amp; (newData.child('lower').val() !== 'admin' || auth.token.email === 'u61646d696e@drawguess.app' || data.child('lower').val() === 'admin') &amp;&amp; newData.child('lower').isString() &amp;&amp; newData.child('lower').val().length &lt;= 30 &amp;&amp; (!data.child('lower').exists() || newData.child('lower').val() === data.child('lower').val() || newData.child('renamedAt').val() === now || auth.token.email === 'u61646d696e@drawguess.app')",
+        "xp": {
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.val() &lt;= 1300) || (data.exists() &amp;&amp; (newData.val() &lt;= data.val() || (newData.parent().child('xpAt').val() === now &amp;&amp; (newData.val() &lt;= data.val() + 300 || (newData.val() &lt;= data.val() + 1300 &amp;&amp; (!data.parent().child('xpAt').exists() || data.parent().child('xpAt').val() &lt; now - 20000)))))))"
+        },
+        "xpAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "stats": {
+          "likes": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === 1) || newData.val() === data.val() + 1)"
+          },
+          "$k": {
+            ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0"
+          }
+        },
+        "likesClaimed": {
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt;= newData.parent().child('stats').child('likes').val()"
+        },
+        "coins": {
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (data.exists() &amp;&amp; newData.val() &lt;= data.val()) || (newData.parent().child('coinsAt').val() === now &amp;&amp; newData.val() &lt;= (data.exists() ? data.val() : 0) + 2000) || (newData.parent().parent().parent().child('gifts').child($uid).child(newData.parent().child('giftKey').val()).child('claimed').val() === true &amp;&amp; !root.child('gifts').child($uid).child(newData.parent().child('giftKey').val()).child('claimed').exists() &amp;&amp; newData.val() === (data.exists() ? data.val() : 0) + root.child('gifts').child($uid).child(newData.parent().child('giftKey').val()).child('coins').val()) || (newData.parent().child('refundPid').isString() &amp;&amp; data.exists() &amp;&amp; newData.val() === data.val() + data.parent().child('bids').child(newData.parent().child('refundPid').val()).val() &amp;&amp; !newData.parent().child('bids').child(newData.parent().child('refundPid').val()).exists()) || (newData.parent().child('claimKey').isString() &amp;&amp; newData.val() === (data.exists() ? data.val() : 0) + root.child('sales').child($uid).child(newData.parent().child('claimKey').val()).child('price').val() &amp;&amp; !root.child('sales').child($uid).child(newData.parent().child('claimKey').val()).child('claimed').exists() &amp;&amp; newData.parent().parent().parent().child('sales').child($uid).child(newData.parent().child('claimKey').val()).child('claimed').val() === true))"
+        },
+        "coinsAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "daily": {
+          ".validate": "newData.isNumber()"
+        },
+        "claimKey": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 40"
+        },
+        "owned": {
+          "$k": {
+            ".validate": "newData.val() === true"
+          }
+        },
+        "prof": {
+          "bio": {
+            ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 80"
+          },
+          "bn": {
+            ".validate": "newData.hasChildren(['t'])"
+          },
+          "bg": {
+            ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 20"
+          },
+          "cc": {
+            ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "giftKey": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 40"
+        },
+        "sup": {
+          "$k": {
+            ".validate": "($k === 'paint' || $k === 'canvas' || $k === 'wood') &amp;&amp; newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; (root.child('users').child(auth.uid).child('lower').val() === 'admin' || auth.token.email === 'u61646d696e@drawguess.app' || (data.exists() &amp;&amp; newData.val() &lt;= data.val()) || (newData.parent().parent().child('supAt').val() === now &amp;&amp; newData.val() &lt;= (data.exists() ? data.val() : 0) + 400) || (newData.parent().parent().child('giftKey').val() != null &amp;&amp; newData.val() === (data.exists() ? data.val() : 0) + root.child('gifts').child($uid).child(newData.parent().parent().child('giftKey').val()).child($k).val()))"
+          }
+        },
+        "frames": {
+          "$f": {
+            ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || newData.val() &lt;= (data.exists() ? data.val() : 0) + 3)"
+          }
+        },
+        "supAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "buyAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "sellAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "craftAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "lvFrameAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "eco": {
+          ".validate": "newData.hasChildren() || !newData.exists()"
+        },
+        "favs": {
+          "$pid": {
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "bids": {
+          "$pid": {
+            ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt; 0"
+          }
+        },
+        "sugs": {
+          "$id": {
+            ".validate": "newData.val() === true"
+          }
+        },
+        "refundPid": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 40"
+        },
+        "renamedAt": {
+          ".validate": "newData.isNumber() &amp;&amp; (newData.val() === data.val() || (newData.val() === now &amp;&amp; (!data.exists() || data.val() &lt;= now - 2592000000)))"
+        }
+      }
+    },
+    "presence": {
+      "$code": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null &amp;&amp; auth.uid === $uid"
+        }
+      }
+    },
+    "invites": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; auth.uid === $uid",
+        "$code": {
+          ".write": "auth != null &amp;&amp; (newData.exists() ? (newData.child('from').val() === auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) : (auth.uid === $uid || data.child('from').val() === auth.uid))"
+        }
+      }
+    },
+    "lobbies": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "open"
+      ],
+      "$code": {
+        ".write": "auth != null &amp;&amp; (root.child('rooms').child($code).child('meta/hostId').val() === auth.uid || (!newData.exists() &amp;&amp; (!root.child('rooms').child($code).child('meta').exists() || root.child('rooms').child($code).child('meta/aliveAt').val() &lt; now - 180000)))"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null &amp;&amp; !newData.exists() &amp;&amp; (!root.child('presence').child($code).exists() || data.child('meta/aliveAt').val() &lt; now - 180000)",
+        "meta": {
+          ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('hostId').val() === auth.uid) || (data.exists() &amp;&amp; (data.child('hostId').val() === auth.uid || data.child('turn/drawer').val() === auth.uid || !root.child('presence').child($code).child(data.child('hostId').val()).exists() || data.child('aliveAt').val() &lt; now - 180000)))"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null &amp;&amp; auth.uid === $uid"
+          }
+        },
+        "requests": {
+          "$uid": {
+            ".write": "auth != null &amp;&amp; (auth.uid === $uid || data.parent().parent().child('meta/hostId').val() === auth.uid)"
+          }
+        },
+        "votes": {
+          ".write": "auth != null &amp;&amp; (data.parent().child('meta/turn/drawer').val() === auth.uid || data.parent().child('meta/hostId').val() === auth.uid)",
+          "$uid": {
+            ".write": "auth != null &amp;&amp; auth.uid === $uid"
+          }
+        },
+        "board": {
+          ".write": "auth != null &amp;&amp; (data.parent().child('meta/turn/drawer').val() === auth.uid || data.parent().child('meta/hostId').val() === auth.uid)"
+        },
+        "guesses": {
+          ".write": "auth != null &amp;&amp; (data.parent().child('meta/turn/drawer').val() === auth.uid || data.parent().child('meta/hostId').val() === auth.uid)",
+          "$g": {
+            ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; newData.child('uid').val() === auth.uid",
+            ".validate": "newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 40"
+          }
+        },
+        "chat": {
+          ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
+          "$m": {
+            ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; newData.child('uid').val() === auth.uid &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now)",
+            ".validate": "newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 150 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i)"
+          }
+        },
+        "likes": {
+          ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
+          "$n": {
+            "$uid": {
+              ".write": "auth != null &amp;&amp; auth.uid === $uid",
+              ".validate": "newData.val() === 1 || newData.val() === -1"
+            }
+          }
+        },
+        "rdone": {
+          ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
+          "$n": {
+            "$uid": {
+              ".write": "auth != null &amp;&amp; auth.uid === $uid",
+              ".validate": "newData.val() === true"
+            }
+          }
+        },
+        "emo": {
+          ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
+          "$n": {
+            "$k": {
+              ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; newData.child('u').val() === auth.uid",
+              ".validate": "newData.hasChildren(['u', 'e']) &amp;&amp; newData.child('e').isString() &amp;&amp; newData.child('e').val().length &lt;= 4"
+            }
+          }
+        }
+      }
+    },
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null &amp;&amp; auth.uid === $uid"
+      }
+    },
+    "friendReq": {
+      "$to": {
+        ".read": "auth != null &amp;&amp; auth.uid === $to",
+        "$from": {
+          ".read": "auth != null &amp;&amp; auth.uid === $from",
+          ".write": "auth != null &amp;&amp; ((auth.uid === $from &amp;&amp; $from !== $to &amp;&amp; (!newData.exists() || !root.child('blocks').child($to).child($from).exists())) || (auth.uid === $to &amp;&amp; !newData.exists()))",
+          ".validate": "newData.hasChildren(['name', 'at'])"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+        "$fid": {
+          ".write": "auth != null &amp;&amp; ((auth.uid === $uid &amp;&amp; (!newData.exists() || root.child('friendReq').child($uid).child($fid).exists())) || (auth.uid === $fid &amp;&amp; (!newData.exists() || root.child('friendReq').child($fid).child($uid).exists())))",
+          ".validate": "newData.hasChildren(['name', 'at'])"
+        }
+      }
+    },
+    "blocks": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; auth.uid === $uid",
+        ".write": "auth != null &amp;&amp; auth.uid === $uid"
+      }
+    },
+    "dms": {
+      "$cid": {
+        ".read": "auth != null &amp;&amp; (($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid)) || auth.token.email === 'u61646d696e@drawguess.app')",
+        "msgs": {
+          "$m": {
+            ".write": "auth != null &amp;&amp; ($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid)) &amp;&amp; ((!data.exists() &amp;&amp; newData.child('uid').val() === auth.uid &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now) &amp;&amp; !root.child('blocks').child($cid.replace(auth.uid, '').replace('_', '')).child(auth.uid).exists()) || (data.exists() &amp;&amp; !newData.exists() &amp;&amp; data.child('uid').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['uid', 'text', 'at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &gt;= 1 &amp;&amp; newData.child('text').val().length &lt;= 300 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i)"
+          }
+        }
+      }
+    },
+    "userChats": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+        "$cid": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $uid || (($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid)) &amp;&amp; ($cid.beginsWith($uid + '_') || $cid.endsWith('_' + $uid)) &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()))"
+        }
+      }
+    },
+    "reports": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      "$r": {
+        ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('from').val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')",
+        ".validate": "newData.hasChildren(['from', 'about', 'at']) &amp;&amp; (!newData.child('text').exists() || (newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 500))"
+      }
+    },
+    "suggestions": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      "$s": {
+        ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('from').val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')",
+        ".validate": "newData.hasChildren(['from', 'text', 'at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 2500",
+        ".read": "auth != null &amp;&amp; data.child('from').val() === auth.uid"
+      }
+    },
+    "stats": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      "$k": {
+        ".write": "auth != null &amp;&amp; (newData.exists() || auth.token.email === 'u61646d696e@drawguess.app')",
+        ".validate": "newData.isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === 1) || newData.val() === data.val() + 1)"
+      }
+    },
+    "wordStats": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      ".write": "auth.token.email === 'u61646d696e@drawguess.app'",
+      "$wk": {
+        "$f": {
+          ".write": "auth != null &amp;&amp; newData.exists()",
+          ".validate": "($f === 'g' || $f === 'n' || $f === 'b') &amp;&amp; newData.isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === 1) || newData.val() === data.val() + 1)"
+        }
+      }
+    },
+    "lb": {
+      ".read": "auth != null",
+      "$w": {
+        ".indexOn": [
+          "xp"
+        ],
+        "$uid": {
+          ".write": "auth != null &amp;&amp; auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name', 'xp']) &amp;&amp; newData.child('xp').isNumber() &amp;&amp; newData.child('xp').val() &gt;= 0 &amp;&amp; ((!data.exists() &amp;&amp; newData.child('xp').val() &lt;= 1020) || (data.exists() &amp;&amp; newData.child('xp').val() &lt;= data.child('xp').val() + 1020)) &amp;&amp; newData.parent().parent().parent().child('users').child($uid).child('xpAt').val() === now"
+        }
+      }
+    },
+    "art": {
+      ".read": "auth != null",
+      "$uid": {
+        "$id": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $uid || (auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()))",
+          ".validate": "newData.hasChildren(['img', 'at']) &amp;&amp; newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 200000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,') &amp;&amp; newData.child('at').isNumber()"
+        }
+      }
+    },
+    "posts": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "likes",
+        "uid",
+        "price",
+        "top/a",
+        "st",
+        "spot",
+        "real/u",
+        "at",
+        "listedAt",
+        "own"
+      ],
+      "$pid": {
+        ".write": "auth != null &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.child('uid').val() === auth.uid) || (data.exists() &amp;&amp; (data.child('own').val() === auth.uid || (!data.child('own').exists() &amp;&amp; data.child('uid').val() === auth.uid))) || (data.exists() &amp;&amp; newData.exists() &amp;&amp; newData.child('own').val() === auth.uid &amp;&amp; (data.child('price').val() &gt; 0 || data.child('st').val() === 'c')))",
+        ".validate": "newData.hasChildren(['uid','name','word','img','at','likes'])",
+        "img": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 200000 &amp;&amp; newData.val().beginsWith('data:image/jpeg;base64,')"
+        },
+        "word": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 40"
+        },
+        "price": {
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt;= 100000"
+        },
+        "top": {
+          ".write": "auth != null &amp;&amp; (newData.child('u').val() === auth.uid || data.child('u').val() === auth.uid) &amp;&amp; (!root.child('mod').child(auth.uid).child('ban').exists() || root.child('mod').child(auth.uid).child('ban').val() &lt; now)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['u','n','a']) &amp;&amp; newData.child('a').isNumber())"
+        },
+        "likes": {
+          ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists()",
+          ".validate": "newData.isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt;= 10) || (data.exists() &amp;&amp; newData.val() === data.val()) || (data.exists() &amp;&amp; newData.val() === data.val() + 1 &amp;&amp; newData.parent().child('likers').child(auth.uid).exists() &amp;&amp; !data.parent().child('likers').child(auth.uid).exists()))"
+        },
+        "likers": {
+          "$u": {
+            ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists() &amp;&amp; auth.uid === $u &amp;&amp; !data.exists() &amp;&amp; root.child('posts').child($pid).child('uid').val() !== auth.uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "comments": {
+          "$u": {
+            ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists() &amp;&amp; auth.uid === $u &amp;&amp; !data.exists() &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now)",
+            ".validate": "newData.hasChildren(['name','text','at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &gt;= 1 &amp;&amp; newData.child('text').val().length &lt;= 60 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\\\.)/i)"
+          }
+        },
+        "react": {
+          "$u": {
+            ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists() &amp;&amp; auth.uid === $u &amp;&amp; root.child('posts').child($pid).child('uid').val() !== auth.uid",
+            ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 4"
+          }
+        },
+        "real": {
+          ".read": "auth.token.email === 'u61646d696e@drawguess.app'"
+        }
+      }
+    },
+    "postStrokes": {
+      ".read": "auth != null",
+      "$pid": {
+        ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.parent().parent().child('posts').child($pid).child('uid').val() === auth.uid) || (!newData.exists() &amp;&amp; data.exists() &amp;&amp; (root.child('posts').child($pid).child('uid').val() === auth.uid || !root.child('posts').child($pid).exists())))",
+        ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 80000"
+      }
+    },
+    "drafts": {
+      "$uid": {
+        ".read": "auth != null",
+        "$pid": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app' || (!newData.exists() &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('own').val() !== $uid) || (newData.exists() &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('own').val() === $uid))",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "lbArt": {
+      ".read": "auth != null",
+      "$w": {
+        ".indexOn": ".value",
+        "$pid": {
+          ".write": "auth != null &amp;&amp; newData.exists()",
+          ".validate": "newData.isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.val() &gt;= 1 &amp;&amp; newData.val() &lt;= 10 &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('uid').val() === auth.uid &amp;&amp; !root.child('posts').child($pid).exists()) || (((!data.exists() &amp;&amp; newData.val() === 1) || (data.exists() &amp;&amp; newData.val() === data.val() + 1)) &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('likers').child(auth.uid).exists() &amp;&amp; !root.child('posts').child($pid).child('likers').child(auth.uid).exists()))"
+        }
+      }
+    },
+    "notifs": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('from').val() === auth.uid &amp;&amp; $uid !== auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) || auth.uid === $uid)",
+          ".validate": "newData.hasChildren(['type', 'from', 'at'])"
+        }
+      }
+    },
+    "avatars": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null &amp;&amp; (auth.uid === $uid || (auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()))",
+        "a": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 60000 &amp;&amp; (newData.val().beginsWith('p:') || newData.val().beginsWith('d:') || newData.val().beginsWith('data:image/jpeg;base64,'))"
+        },
+        "f": {
+          ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 12"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "buys": {
+      ".read": "auth != null",
+      "$pid": {
+        "$u": {
+          ".write": "auth != null &amp;&amp; auth.uid === $u &amp;&amp; !data.exists() &amp;&amp; root.child('posts').child($pid).child('uid').val() !== auth.uid",
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() === root.child('posts').child($pid).child('price').val() &amp;&amp; newData.parent().parent().parent().child('users').child($u).child('coins').val() === root.child('users').child($u).child('coins').val() - newData.val()"
+        }
+      }
+    },
+    "sales": {
+      "$a": {
+        ".read": "auth != null &amp;&amp; auth.uid === $a",
+        "$sid": {
+          ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('buyer').val() === auth.uid &amp;&amp; $a !== auth.uid) || (auth.uid === $a &amp;&amp; data.exists() &amp;&amp; newData.exists()))",
+          ".validate": "newData.hasChildren(['pid', 'buyer', 'price', 'at']) &amp;&amp; (data.exists() ? (newData.child('price').val() === data.child('price').val() &amp;&amp; newData.child('pid').val() === data.child('pid').val() &amp;&amp; newData.child('buyer').val() === data.child('buyer').val() &amp;&amp; newData.child('claimed').val() === true) : (root.child('posts').child(newData.child('pid').val()).child('uid').val() === $a &amp;&amp; newData.child('price').val() === root.child('posts').child(newData.child('pid').val()).child('price').val() &amp;&amp; newData.parent().parent().parent().child('buys').child(newData.child('pid').val()).child(newData.child('buyer').val()).exists() &amp;&amp; !root.child('buys').child(newData.child('pid').val()).child(newData.child('buyer').val()).exists()))"
+        }
+      }
+    },
+    "gifts": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+        "$id": {
+          ".write": "auth != null &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.child('from').val() === auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) || (auth.uid === $uid &amp;&amp; data.exists() &amp;&amp; newData.exists()))",
+          ".validate": "newData.hasChildren(['from','at']) &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (data.exists() &amp;&amp; newData.child('coins').val() === data.child('coins').val() &amp;&amp; newData.child('paint').val() === data.child('paint').val() &amp;&amp; newData.child('canvas').val() === data.child('canvas').val() &amp;&amp; newData.child('wood').val() === data.child('wood').val() &amp;&amp; newData.child('frame').val() === data.child('frame').val()) || (!data.exists() &amp;&amp; ((newData.child('kind').val() === 'sale' &amp;&amp; newData.child('coins').val() &lt;= 6000 &amp;&amp; !newData.child('paint').exists() &amp;&amp; !newData.child('canvas').exists() &amp;&amp; !newData.child('wood').exists() &amp;&amp; !newData.child('frame').exists()) || (newData.child('kind').val() === 'tip' &amp;&amp; newData.child('coins').val() &lt;= 20 &amp;&amp; !newData.child('frame').exists()) || (newData.child('kind').val() === 'welcome' &amp;&amp; $uid === auth.uid &amp;&amp; $id === 'welcome' &amp;&amp; newData.child('coins').val() &lt;= 100 &amp;&amp; newData.child('paint').val() &lt;= 5 &amp;&amp; newData.child('canvas').val() &lt;= 5 &amp;&amp; newData.child('wood').val() &lt;= 10) || (newData.child('kind').val() === 'gift' &amp;&amp; $uid !== auth.uid &amp;&amp; root.child('users').child(auth.uid).child('xp').val() &gt;= 12635 &amp;&amp; !(newData.child('coins').val() &gt; 200) &amp;&amp; !(newData.child('paint').val() &gt; 20) &amp;&amp; !(newData.child('canvas').val() &gt; 20) &amp;&amp; !(newData.child('wood').val() &gt; 20) &amp;&amp; !newData.child('frame').exists()))))"
+        }
+      }
+    },
+    "bids": {
+      ".read": "auth != null",
+      "$pid": {
+        ".write": "auth != null &amp;&amp; !newData.exists() &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || root.child('posts').child($pid).child('own').val() === auth.uid || (!root.child('posts').child($pid).child('own').exists() &amp;&amp; root.child('posts').child($pid).child('uid').val() === auth.uid) || newData.parent().parent().child('posts').child($pid).child('own').val() === auth.uid)",
+        "$uid": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+          ".validate": "newData.hasChildren(['a','n','at']) &amp;&amp; newData.child('a').isNumber() &amp;&amp; newData.child('a').val() &gt; 0"
+        }
+      }
+    },
+    "hof": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "a",
+        "at",
+        "own",
+        "sel"
+      ],
+      "$id": {
+        ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; (newData.child('own').val() === auth.uid || newData.child('sel').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['pid','a','at'])"
+      }
+    },
+    "follows": {
+      "$uid": {
+        ".read": "auth != null",
+        "$x": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $uid || (auth.uid === $x &amp;&amp; !newData.exists()))",
+          ".validate": "newData.hasChildren(['name','at'])"
+        }
+      }
+    },
+    "followers": {
+      "$uid": {
+        ".read": "auth != null",
+        "$x": {
+          ".write": "auth != null &amp;&amp; (auth.uid === $x || (auth.uid === $uid &amp;&amp; !newData.exists()))",
+          ".validate": "newData.hasChildren(['name','at'])"
+        }
+      }
+    },
+    "wall": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'u61646d696e@drawguess.app'"
+    },
+    "mod": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'u61646d696e@drawguess.app'"
+    },
+    "config": {
+      ".read": true,
+      ".write": "auth.token.email === 'u61646d696e@drawguess.app'"
+    },
+    "adminLog": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      ".write": "auth.token.email === 'u61646d696e@drawguess.app'"
+    },
+    "names": {
+      ".read": true,
+      "$n": {
+        ".write": "auth != null &amp;&amp; ((data.exists() &amp;&amp; !newData.exists() &amp;&amp; data.child('u').val() === auth.uid) || (!data.exists() &amp;&amp; newData.child('u').val() === auth.uid &amp;&amp; (root.child('users').child(auth.uid).child('lower').val() === $n || newData.parent().parent().child('users').child(auth.uid).child('lower').val() === $n)) || (data.exists() &amp;&amp; data.child('u').val() === auth.uid &amp;&amp; newData.child('u').val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')",
+        ".validate": "newData.hasChildren(['u','k']) &amp;&amp; newData.child('k').isString() &amp;&amp; newData.child('k').val().length &lt;= 30"
+      }
+    },
+    "excl": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')"
+      }
+    }
+  }
+}</textarea>
+<script>{
+const b=document.getElementById('cp'),t=document.getElementById('t');
+b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(t.value);b.textContent='Copied ✓';b.className='ok'}
+  catch(e){t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy');b.textContent='Copied ✓';b.className='ok'}catch(x){b.textContent='Text selected: tap Copy'}}
+});
+}</script>
+</body></html>

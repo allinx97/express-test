@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Draw & Guess</title>
+<meta name="description" content="Draw and Guess: an online drawing and guessing party game in Arabic and English.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f5bff">
+<meta name="apple-mobile-web-app-title" content="Draw & Guess">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#16171b;--mute:#6b6e76;--line:#e6e7eb;--panel:#f4f5f7;--blue:#2f5bff;--blue2:#e8edff;--yel:#ffcc00;--red:#e5484d;--green:#2fbf71}
+@media (prefers-color-scheme:dark){:root:not([data-th=light]){--bg:#121316;--ink:#f2f3f5;--mute:#9a9ea8;--line:#2a2c32;--panel:#1b1d22;--blue2:#1d2546}}
+:root[data-th=dark]{--bg:#121316;--ink:#f2f3f5;--mute:#9a9ea8;--line:#2a2c32;--panel:#1b1d22;--blue2:#1d2546}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16171b,#f2f3f5);--mute:light-dark(#6b6e76,#9a9ea8);--line:light-dark(#e6e7eb,#2a2c32);--panel:light-dark(#f4f5f7,#1b1d22);--blue:#2f5bff;--blue2:light-dark(#e8edff,#1d2546);--yel:#ffcc00;--red:#e5484d;--green:#2fbf71}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable],.linktxt{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+input,textarea{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 14px;width:100%}
+[hidden]{display:none!important}
+h2{font-size:18px;margin:0 0 8px;font-weight:700}
+.note{font-size:14px;color:var(--mute);margin:0}
+.err{color:var(--red)}
+.mini{min-height:40px;padding:0 12px;font-size:14px}
+.icon{min-height:40px;width:40px;padding:0;display:inline-grid;place-items:center;position:relative}
+.icon svg{width:20px;height:20px}
+.lang{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar .grp{display:flex;gap:6px;align-items:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button,.chips button{background:var(--bg)}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:999px;min-height:40px}
+.chips .all{font-weight:700}
+.badge{font-size:12px;color:var(--mute);display:inline-flex;align-items:center;gap:4px}
+.dotn{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;font-size:16px}
+.plist{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--panel);border-radius:12px}
+.plist li.tap{cursor:pointer}
+.plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist li button{min-height:38px;padding:0 12px;font-size:14px}
+.off{opacity:.55}
+.crown{color:#d9a400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.authwait{display:grid;place-items:center;padding:60px 0}.authwait[hidden]{display:none}.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--blue);animation:spin 0.9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Major update: brushes and tools */
+.brushes{display:flex;gap:6px;justify-content:space-between;padding:4px 0}
+.brushes button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:700;border-radius:12px}
+.brushes button[aria-pressed="true"]{background:#2f5bff;color:#fff;border-color:#2f5bff}
+.brushes svg{width:24px;height:24px}.brushes .ct{font-size:10px;opacity:.85}
+.shpanel{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg,#fff);color:var(--ink,#16171b);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0003;padding:10px 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:auto}
+.shprow{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:800;font-size:14px}.shprow .nm{width:74px;flex:none;font-size:13px}.shprow input{flex:1;accent-color:#2f5bff;min-width:0}.shprow b{min-width:38px;text-align:center;font-size:13px}
+.shprow .sb{width:36px;height:36px;border-radius:50%;border:0;background:#2f5bff1f;color:inherit;font-size:19px;font-weight:900;padding:0;flex:none}
+.shprow .two{flex:1;display:flex;gap:6px}.shprow .two button{flex:1;border:1.5px solid #2f5bff55;background:transparent;color:inherit;border-radius:12px;padding:8px;font-weight:800}.shprow .two button.on{background:#2f5bff;color:#fff;border-color:#2f5bff}.shprow .two button:disabled{opacity:.35}
+.mvtog{flex:1;border:1.5px solid #2f5bff55;background:transparent;color:inherit;border-radius:12px;padding:8px;font-weight:800}.mvtog.on{background:#2f5bff;color:#fff}
+.dpad{display:grid;grid-template-columns:repeat(4,1fr) .8fr;grid-template-rows:44px;gap:6px;margin:2px 0 6px}.dpad button{border:0;border-radius:12px;background:#2f5bff1f;color:inherit;font-size:18px;font-weight:900;touch-action:none;-webkit-user-select:none;user-select:none}.dpad .dpc{background:#ffe3e3!important;color:#c92a2a;font-size:16px}
+.shpacts{display:grid;grid-template-columns:1.2fr 1.2fr .8fr .8fr;gap:8px;margin-top:8px}.shpacts button{border:0;border-radius:14px;padding:12px 0;font-size:16px;font-weight:900}
+.shpacts .newsh{background:#2f5bff1f;color:inherit;font-size:14px}.shpacts .dup{font-size:14px;background:#ffd34d;color:#3a2a00}.shpacts .no{background:#ffe3e3;color:#c92a2a}.shpacts .ok{background:#2f5bff;color:#fff}
+.szrow{display:flex;align-items:center;gap:10px;padding:2px 4px}
+.szrow input{flex:1;accent-color:#2f5bff}.szrow .szb{width:30px;height:30px;border-radius:50%;border:0;background:#2f5bff1f;color:inherit;font-size:18px;font-weight:900;line-height:1;padding:0;flex:none}.szrow b{min-width:22px;text-align:center;font-size:13px}
+.szdot{width:28px;height:28px;display:flex;align-items:center;justify-content:center}.szdot i{display:block;border-radius:50%;background:currentColor}
+.tools2{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}
+.tools2 button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:700;min-height:52px}
+.tools2 button svg{width:22px;height:22px}.tools2 .redt{color:#e03131}
+.tools .tl{display:block;font-size:11px;font-weight:700}
+
+/* Major update: Create room green, Join red, Join text centred */
+body.in #create{background:#2fbf71;border-color:#2fbf71;color:#fff;font-weight:800}
+body.in #join{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:800;flex:none;min-width:76px;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center}
+body.in .crrow .joinrow input{flex:1;width:0}
+
+/* light boxes keep dark text, also in the Dark look */
+.wallet,.wallet *,.dailybar,.dailybar span,.dailybar b,.dailybar small,.mjwal,.mjwal *,.artbar,.artbar b,.mt.sug b{color:#1b1d24}
+.artbar small,.mt.sug small{color:#6b5a1e}
+.artbar small{color:#6b6f7b}
+
+#ftoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:1000;max-width:min(92vw,520px);background:#16171b;color:#fff;border-radius:14px;padding:11px 16px;font-weight:700;font-size:15px;box-shadow:0 8px 24px #0005;opacity:0;transition:opacity .2s,transform .2s;text-align:center}
+#ftoast.on{opacity:1;transform:translate(-50%,0)}#ftoast.bad{background:#e5484d}
+
+.tdesc{display:inline-flex;align-items:center;gap:6px;margin-top:4px;max-width:100%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px 12px 12px 4px;padding:4px 10px;font-size:12.5px;font-style:italic;line-height:1.35;color:#fff}
+[dir=rtl] .tdesc{border-radius:12px 12px 4px 12px;font-style:normal}.tdesc i{font-style:normal}.tdesc[hidden]{display:none}
+
+.shscroll{max-height:52vh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 2px 6px;margin:0 -2px;border-radius:12px;background:linear-gradient(#0000 calc(100% - 18px),#0001)}
+.shscroll .shrow:not(.shnum) button{font-size:12px;line-height:1.15;white-space:normal;word-break:break-word}
+.shar{direction:rtl}
+.shnum{grid-template-columns:repeat(5,1fr)!important;margin-top:6px}.shnum button{font-size:0!important;padding:4px!important}.shnum svg{width:30px;height:30px}
+.shpick{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;z-index:60;max-height:78vh;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto auto;border-radius:20px 20px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;box-shadow:0 6px 20px #0003}
+.shpick .shrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.shpick .shrow button{min-height:56px;display:grid;place-items:center;gap:2px;font-size:12px;font-weight:700;padding:4px 2px;border-radius:12px;white-space:nowrap}
+.shpick .shrow button.on{border:2px solid var(--blue);background:var(--blue2)}
+.shpick .shrow svg{width:26px;height:26px}
+.shpick .two{display:flex;gap:6px;justify-content:center}.shpick .two button{min-height:36px;padding:0 14px;border-radius:10px;font-weight:700}.shpick .two .on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.shpick .shsz{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}.shpick .shsz input{flex:1}
+.shpick .shtop{display:flex;justify-content:space-between;align-items:center;font-weight:800}.shpick .shtop button{min-height:32px;padding:0 10px}
+.shov{position:absolute;inset:0;z-index:15;touch-action:none}
+.shov svg{position:absolute;left:0;top:0;overflow:visible}
+.shacts{position:absolute;display:flex;gap:10px;z-index:16}
+.shacts button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:22px;font-weight:900;border:0;box-shadow:0 4px 12px #0003;display:grid;place-items:center}
+.shacts .ok{background:#2fbf71;color:#fff}.shacts .no{background:#fff;color:#e5484d}
+.shhint{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:700;color:#6b6e76;pointer-events:none;z-index:16}
+[data-shape].on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Express your art 2.0 — login screen */
+body:not(.in) #home{background:linear-gradient(180deg,#fdf8ec 0%,#f6f2ff 100%);color:#24203a}
+body:not(.in) #home .lang{background:#fff;color:#24203a;box-shadow:0 2px 8px #0001;border:0}
+.eyalogo{display:flex;justify-content:center}.eyalogo svg{width:100%;max-width:350px;height:auto}
+.eyah1{text-align:center;font-size:38px;font-weight:900;letter-spacing:-1px;background:linear-gradient(90deg,#3b5bff,#c45ce0,#ff6fa8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyatag{text-align:center;color:#6b6688!important;font-weight:700;font-size:15px;max-width:260px;margin-left:auto!important;margin-right:auto!important}
+body:not(.in) #auth{background:#fff;border-radius:26px;padding:16px;box-shadow:0 10px 30px #24203a1a;border:1px solid #eee9f7}
+body:not(.in) #auth input{background:#fff;color:#24203a;border:2px solid #e4e2ee}
+body:not(.in) #auth #asub{background:linear-gradient(90deg,#3b5bff,#7c5cff);color:#fff;border:0}
+body:not(.in) #home .foot{color:#8a85a5;text-align:center}
+.eyaver{display:block;font-size:11px;opacity:.85;margin-top:3px}
+body.in #home .hero>.eyalogo{display:none}
+
+/* Express your art 2.0 — main menu */
+#menu .playcard,#menu .excard,#menu .mucard,#menu .twocards,#menu .dchal{margin-top:10px;margin-bottom:6px}
+#menu .mtop .hrow,#wallet,#dailyBar,#menu .legacy{display:none!important}
+#pcard{position:relative;padding-bottom:16px}#pcard .meav{margin-bottom:34px}
+.cbell{position:absolute;top:12px;inset-inline-end:12px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:#00000040;border:0;display:grid;place-items:center;z-index:5}
+.cbell .dotn,.cgift .gex{position:absolute;top:-5px;inset-inline-end:-5px}
+.cgift{position:absolute;top:10px;inset-inline-end:60px;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:linear-gradient(135deg,#ffb020,#ff6a3d);display:grid;place-items:center;z-index:5;border:2px solid #fff;box-shadow:0 0 0 5px #ffb02066,0 0 18px #ffb020;animation:giftglow 1.6s ease-in-out infinite}
+.cgift[hidden]{display:none}.gex{background:#ff3b5c;color:#fff;font-size:11px;font-weight:900;border-radius:9px;padding:1px 6px;border:2px solid #fff}
+@keyframes giftglow{50%{box-shadow:0 0 0 8px #ffb02044,0 0 26px #ffb020}}
+.ccoin{position:absolute;inset-inline-start:14px;bottom:12px;background:#fff;border-radius:16px;padding:5px 11px;min-height:0;border:0;display:flex;gap:6px;align-items:center;font-size:15px;color:#24203a;z-index:5;box-shadow:0 2px 6px #0003;font-weight:800}.ccoin .coin{width:18px;height:18px}
+.playcard{background:linear-gradient(135deg,#7b5cff,#ff5fa2);border-radius:24px;padding:16px;box-shadow:0 10px 22px #7b5cff55}
+.playcard #quick,#menu .playcard #quick{background:#fff!important;color:#6a4cff!important;font-weight:800;font-size:20px;border:0;width:100%;min-height:56px;border-radius:16px;box-shadow:none}
+.playcard .crrow{margin-top:10px;display:flex;gap:8px;flex-direction:column}
+.playcard #create,#menu .playcard #create{background:#ffffff33!important;color:#fff!important;border:0;font-weight:800;min-height:50px;border-radius:14px;box-shadow:none}
+.playcard .jkey{align-self:center;font-size:22px;padding-inline-start:16px}.qic{font-size:22px}.playcard .joinrow{display:flex;min-height:54px;background:#ffffff33;border-radius:14px;overflow:hidden}
+.playcard #jcode{background:transparent;border:0;color:#fff;flex:1;width:auto;font-size:20px;letter-spacing:6px;min-width:0;text-align:center;font-weight:800}.playcard #jcode::placeholder{color:#ffffffcc;letter-spacing:2px}
+.playcard #join,#menu .playcard #join{background:#fff!important;color:#e0457b!important;border:0;font-weight:800;border-radius:12px;margin:4px;flex:0 0 36%;box-shadow:none}
+.excard{display:block;width:100%;text-align:start;font:inherit;position:relative;overflow:hidden;border-radius:26px;background:#fffaf2;border:3px solid #24203a;box-shadow:6px 6px 0 #24203a;min-height:190px;padding:0;color:#24203a}
+.excard .sp{position:absolute;border-radius:50%;opacity:.9}
+.excard .s1{width:120px;height:120px;background:#ff5fa2;top:-40px;inset-inline-end:-30px}.excard .s2{width:70px;height:70px;background:#ffd23f;bottom:-20px;inset-inline-end:60px}.excard .s3{width:46px;height:46px;background:#3bc4ff;top:30px;inset-inline-end:110px}.excard .s4{width:90px;height:90px;background:#7b5cff;bottom:-40px;inset-inline-start:-30px;opacity:.5}.excard .s5{width:22px;height:22px;background:#2fd07a;bottom:70px;inset-inline-end:14px}
+.exin{position:relative;display:flex;align-items:center;padding:18px 18px 18px 20px;gap:6px}.exl{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.exl small{font-weight:800;font-size:12px;color:#e0457b}.exh{font-size:32px;line-height:1.02;margin:6px 0;font-weight:900;letter-spacing:-.5px;max-width:170px}
+.exp{font-size:13px;opacity:.75;margin:0 0 12px;max-width:190px}.exgo{display:inline-block;background:#24203a;color:#fff;font-weight:800;border-radius:14px;padding:10px 16px;font-size:15px}
+.exr{font-size:78px;transform:rotate(8deg);filter:drop-shadow(4px 6px 0 #0002)}
+.dchal{display:flex;gap:12px;align-items:center;background:#fff8e6;border:2px solid #ffe2a0;border-radius:18px;padding:12px;width:100%;font:inherit;text-align:start;color:#24203a}.dchal[hidden]{display:none}
+.mucard{display:block;width:100%;text-align:start;font:inherit;position:relative;overflow:hidden;border-radius:24px;padding:18px;min-height:170px;background:linear-gradient(160deg,#2a2440,#463a6b);color:#fff;border:0;box-shadow:0 10px 22px #2a244055}
+.mucard:before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#e8c36a 0 14px,#c99a3a 14px 28px)}
+.mut{display:flex;flex-direction:column;position:relative}.mut small{font-weight:800;font-size:11px;letter-spacing:2px;color:#e8c36a}.muh{font-size:30px;margin:4px 0;font-weight:900}.mup{font-size:13px;opacity:.8;max-width:170px}
+.mucard .frames{position:absolute;inset-inline-end:16px;top:28px;display:flex;gap:6px}.mucard .fr{width:50px;height:60px;display:grid;place-items:center;font-size:26px;background:#fff8ea;border:5px solid #e8c36a;border-radius:4px;box-shadow:0 6px 10px #0005}.mucard .f1{transform:rotate(-6deg)}.mucard .f2{transform:translateY(10px)}.mucard .f3{transform:rotate(6deg)}
+.mugo{position:absolute;inset-inline-end:16px;bottom:16px;background:#e8c36a;color:#2a2440;font-weight:800;border-radius:14px;padding:9px 16px}
+.mubadge{position:absolute;inset-inline-start:18px;bottom:18px;background:#ff3b5c;color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:3px 9px}.mubadge[hidden]{display:none}
+.twocards{display:flex;gap:10px}.sc{position:relative;flex:1;border-radius:20px;padding:54px 14px 14px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:start;color:#24203a;border:0;font:inherit}
+.sc b{font-size:19px}.sc>span:not(.sci):not(.dotn){font-size:12px;opacity:.75}.sci{position:absolute;top:12px;inset-inline-start:14px;font-size:30px}.sc .dotn{position:absolute;top:10px;inset-inline-end:12px}
+.fr2{background:linear-gradient(150deg,#d9f1ff,#bfe3ff)}.ms2{background:linear-gradient(150deg,#ffe6f0,#ffd0e3)}
+#menu .mgrid6{grid-template-columns:repeat(4,1fr);gap:8px}#menu .mgrid6 .mt{min-height:84px;padding:8px 2px}#menu .mgrid6 .mt b{font-size:12px}#menu .mgrid6 .mt small{display:none}
+body.in #home{padding-bottom:84px}
+.xbar{position:fixed;left:0;right:0;bottom:0;z-index:900;height:calc(70px + env(safe-area-inset-bottom));padding:6px 4px env(safe-area-inset-bottom);background:var(--panel,#fff);display:flex;justify-content:space-around;box-shadow:0 -4px 14px #0002;border-radius:22px 22px 0 0}
+.xbar[hidden]{display:none}
+.xbar button{position:relative;flex:1;background:none;border:0;min-height:0;padding:4px 0;font-size:11px;font-weight:700;color:var(--ink,#24203a);opacity:.55;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:none}
+.xbar button i{font-style:normal;font-size:22px;position:relative;z-index:2}.xbar .on{opacity:1;color:#3b5bff}
+.xbar .dotn,.xbar .xdot{position:absolute;z-index:3;top:0;inset-inline-end:calc(50% - 24px)}
+.xbar .xdot{background:#ff3b5c;color:#fff;font-size:10px;border-radius:9px;padding:1px 5px}.xbar .xdot[hidden]{display:none}
+.xbar .fl{display:none;position:absolute;left:50%;top:-22px;transform:translateX(-50%);z-index:1;filter:drop-shadow(0 0 6px #ff8a1f);animation:flick .5s ease-in-out infinite alternate}
+.xbar .hot{opacity:1;color:#ff5a1f}.xbar .hot .fl{display:block}.xbar .hot i{filter:drop-shadow(0 0 6px #ff8a1f) drop-shadow(0 0 12px #ffb020)}
+@keyframes flick{to{transform:translateX(-50%) scale(1.08,.94)}}
+body.xb .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+body.xb .mjpage,body.xb section.page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+</style>
+<script>try{var t=localStorage.getItem('dg_theme');if(t==='light'||t==='dark'){document.documentElement.style.colorScheme=t;document.documentElement.dataset.th=t}}catch(e){}</script>
+</head>
+<body>
+
+<style>
+#home{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;justify-content:flex-end;padding:12px 16px}
+.hero{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8px 22px 28px;max-width:460px;width:100%;margin:0 auto}
+.art{aspect-ratio:16/10;border-radius:22px;background:var(--blue);position:relative;overflow:hidden}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+h1{font-size:44px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+.tag{margin:-10px 0 0;color:var(--mute);font-size:17px}
+.stack{display:grid;gap:10px}
+.joinrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#jcode{text-transform:uppercase;letter-spacing:.2em;font-weight:700;text-align:center}
+.hello{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
+#quick{min-height:58px;font-size:19px}
+.foot{padding:0 22px 18px;text-align:center;font-size:13px;color:var(--mute)}
+
+/* ---------- Major update: main menu ---------- */
+body.in #home .hero>.art,body.in #home .hero>h1,body.in #home .hero>.tag,body.in #home .top,body.in #home .foot{display:none}
+.mtop{display:flex;justify-content:space-between;align-items:center}
+.ttlbadge{display:inline-flex;flex-direction:column;line-height:1.1;background:linear-gradient(135deg,var(--blue),#6c4bff);color:#fff;border-radius:14px;padding:6px 14px}
+.ttlbadge small{font-size:11px;opacity:.85}.ttlbadge b{font-size:18px}
+.pcard{position:relative;border-radius:22px;overflow:hidden;min-height:150px;color:#fff;background:var(--blue)}
+.pcban{position:absolute;inset:0;background-size:cover;background-position:center}
+.pcban svg{width:100%;height:100%;display:block}
+.pcshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.25) 70%,rgba(0,0,0,.05))}
+.pcin{position:relative;display:flex;gap:14px;align-items:center;padding:18px 14px 34px}
+.pcin .meav .av{width:74px;height:74px;font-size:30px;box-shadow:0 0 0 4px #ffd34d}
+.pcinfo{flex:1;min-width:0;display:grid;gap:3px}
+.pcinfo .uname{font-size:20px;color:#fff;text-decoration:none}
+.pcinfo .lvn{font-size:13px;opacity:.9}
+.pcinfo .lvlcard{background:none;border:0;padding:0;min-height:0;color:#fff;text-align:start;display:grid;gap:4px;width:100%}
+.pcinfo .xpbar{height:8px;background:rgba(255,255,255,.3);border-radius:6px;overflow:hidden;display:block}
+.pcinfo .xpbar i{display:block;height:100%;background:#ffd34d}
+.pcinfo .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap}
+.roadtag{background:#ffd34d;color:#3a2600;border-radius:8px;padding:1px 7px;font-weight:700;font-size:11px}
+.myp{position:absolute;bottom:8px;inset-inline-end:10px;background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:12px;min-height:0;padding:4px 10px;font-size:13px}
+.wallet{color:#1b1d24;display:flex;justify-content:space-around;align-items:center;background:#fff8e6;border:1px solid #f4dfae;border-radius:16px;padding:9px 6px;font-size:17px}
+.wallet span{display:inline-flex;align-items:center;gap:5px}
+.dailybar{color:#1b1d24;display:flex;justify-content:space-between;align-items:center;background:#e9f9ef;border:1px solid #bfe9cd;border-radius:16px;padding:8px 10px 8px 14px}
+.dailybar button{background:#2bb673;color:#fff;border:0;min-height:38px}
+.annbar{color:#1b1d24;background:#fff3cd;border:1px solid #ffd98a;border-radius:14px;padding:10px 12px;font-size:14px}
+.crrow{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+.crrow .joinrow{display:flex;gap:8px}.crrow .joinrow input{min-width:0}
+.artbar{color:#1b1d24;display:flex;align-items:center;gap:12px;text-align:start;background:linear-gradient(135deg,#fff0f6,#f3ebff);border:1px solid #ead7f5;border-radius:18px;padding:12px 14px;min-height:0}
+.artbar .ab-ic{font-size:30px}.artbar small{display:block;color:var(--mute);font-weight:400;font-size:13px}.artbar .ab-go{margin-inline-start:auto;font-size:22px;color:#a07ab8}
+.mgrid6{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mgrid6 .mt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--panel);border:0;border-radius:18px;min-height:96px;padding:10px 4px}
+.mgrid6 .mi{font-size:30px}.mgrid6 b{font-size:14px}
+.mgrid6 .mt .dotn{position:absolute;top:8px;inset-inline-end:10px}
+.mgrid6 .sug{color:#1b1d24;background:linear-gradient(135deg,#fff8d6,#fff1b8);box-shadow:0 0 0 2px #ffd34d inset}
+.mgrid6 .sug small{font-size:11px;color:#7a5600;font-weight:700}
+.mgrid6 .sug .hint{position:absolute;bottom:calc(100% + 6px)}
+.adminbar{display:flex;justify-content:space-between;align-items:center;background:#f0eafd;border:1px solid #d8cdf5;color:#5b2a86;border-radius:16px}
+.mfoot{display:flex;justify-content:center;gap:22px}
+.link{background:none;border:0;color:var(--mute);min-height:0;padding:6px;font-weight:500}
+</style>
+<section id="home">
+  <div class="top"><button class="lang" data-lang>العربية</button></div>
+  <div class="hero">
+    <div class="eyalogo" aria-hidden="true"><svg viewBox="-10 0 350 210" role="img" aria-label="Express your art">
+<ellipse cx="165" cy="200" rx="165" ry="10" fill="#00000012"/>
+
+<g transform="translate(50 40)">
+<path d="M0 55 L-22 12" stroke="#f2c6a0" stroke-width="4" stroke-linecap="round"/><path d="M20 55 L38 14" stroke="#f2c6a0" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-23" cy="9" r="5" fill="#f2c6a0"/><circle cx="39" cy="11" r="5" fill="#f2c6a0"/>
+<rect x="1" y="48" width="18" height="66" rx="8" fill="#ffd23f"/>
+<ellipse cx="10" cy="32" rx="13" ry="18" fill="#f2c6a0"/><path d="M-3 26 Q-2 10 12 12 Q22 12 24 22 Q18 16 8 18 Q0 19 -3 26Z" fill="#3a2414"/><path d="M-3 25 Q2 13 14 13 Q24 14 23 24" fill="none" stroke="#5a3a22" stroke-width="2" opacity=".7"/>
+<path d="M3 36 q7 7 14 0" stroke="#24203a" stroke-width="2.5" fill="#fff" stroke-linecap="round"/><circle cx="4" cy="29" r="2" fill="#24203a"/><circle cx="16" cy="29" r="2" fill="#24203a"/>
+<rect x="3" y="112" width="6" height="38" rx="3" fill="#3b5bff"/><rect x="11" y="112" width="6" height="38" rx="3" fill="#3b5bff"/>
+</g>
+
+<g transform="translate(290 34)">
+<path d="M-5 58 L-24 14" stroke="#c98b5a" stroke-width="8" stroke-linecap="round"/><path d="M25 58 L40 12" stroke="#c98b5a" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-25" cy="11" r="7" fill="#c98b5a"/><circle cx="41" cy="9" r="7" fill="#c98b5a"/>
+<rect x="-9" y="50" width="38" height="64" rx="15" fill="#2fbf71"/>
+<circle cx="10" cy="34" r="18" fill="#c98b5a"/><path d="M-7 28 Q-6 14 10 15 Q26 15 27 27 Q22 20 12 21 Q0 21 -7 28Z" fill="#1a1a1a"/><path d="M-4 24 Q4 16 16 17" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round"/>
+<path d="M-1 26 Q4 22 10 25 Q16 22 21 26" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/><ellipse cx="10" cy="40" rx="6" ry="5" fill="#7a2a2a"/><circle cx="4" cy="31" r="2" fill="#24203a"/><circle cx="16" cy="31" r="2" fill="#24203a"/>
+<rect x="-6" y="112" width="12" height="38" rx="5" fill="#24203a"/><rect x="14" y="112" width="12" height="38" rx="5" fill="#24203a"/>
+<text x="-50" y="2" font-size="20">🎉</text>
+</g>
+<text x="6" y="40" font-size="20">✨</text>
+
+<g transform="translate(168 66)">
+<line x1="10" y1="40" x2="-6" y2="134" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><line x1="54" y1="40" x2="70" y2="134" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><line x1="32" y1="40" x2="32" y2="134" stroke="#6d4520" stroke-width="6" stroke-linecap="round"/>
+<rect x="-8" y="-4" width="80" height="74" rx="4" fill="#fffdf5" stroke="#24203a" stroke-width="4"/>
+<rect x="-6" y="-2" width="76" height="70" fill="#1d2550"/><circle cx="6" cy="8" r="1.3" fill="#fff"/><circle cx="60" cy="6" r="1.3" fill="#fff"/><circle cx="64" cy="40" r="1" fill="#fff"/><circle cx="2" cy="50" r="1" fill="#fff"/>
+<path d="M14 66 Q16 48 30 48 Q44 48 46 66Z" fill="#6fdc6f"/>
+<path d="M30 8 Q10 8 12 30 Q14 48 30 50 Q46 48 48 30 Q50 8 30 8Z" fill="#7cf07c" stroke="#2f9e44" stroke-width="1.5"/>
+<line x1="22" y1="10" x2="16" y2="0" stroke="#2f9e44" stroke-width="2"/><circle cx="16" cy="0" r="3" fill="#ffd23f"/><line x1="38" y1="10" x2="44" y2="0" stroke="#2f9e44" stroke-width="2"/><circle cx="44" cy="0" r="3" fill="#ffd23f"/>
+<ellipse cx="22" cy="28" rx="7" ry="9" fill="#111" transform="rotate(-20 22 28)"/><ellipse cx="38" cy="28" rx="7" ry="9" fill="#111" transform="rotate(20 38 28)"/><circle cx="20" cy="25" r="1.8" fill="#fff"/><circle cx="36" cy="25" r="1.8" fill="#fff"/>
+<path d="M26 41 Q30 43 34 41" stroke="#1a5c1a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<rect x="34" y="40" width="16" height="3.5" rx="1" fill="#fff" transform="rotate(-12 34 40)"/><rect x="47" y="36.6" width="3.5" height="3.5" fill="#ff7a1a" transform="rotate(-12 47 36.6)"/>
+<path d="M52 34 q4 -5 0 -10 q-4 -5 1 -10" fill="none" stroke="#cfd3e6" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+<rect x="-12" y="68" width="88" height="7" rx="3" fill="#8a5a2b"/>
+</g>
+
+<g transform="translate(112 70)">
+<rect x="-2" y="78" width="13" height="52" rx="6" fill="#24203a"/><rect x="18" y="78" width="13" height="52" rx="6" fill="#24203a"/>
+<ellipse cx="2" cy="130" rx="10" ry="5" fill="#111"/><ellipse cx="27" cy="130" rx="10" ry="5" fill="#111"/>
+<path d="M-14 36 Q15 24 44 36 L36 88 Q15 92 -6 88 Z" fill="#ff8a3d"/>
+<path d="M30 44 L58 28" stroke="#b5794a" stroke-width="13" stroke-linecap="round"/><circle cx="60" cy="27" r="7" fill="#b5794a"/>
+<line x1="60" y1="27" x2="76" y2="8" stroke="#24203a" stroke-width="4" stroke-linecap="round"/><circle cx="77" cy="7" r="4" fill="#3b5bff"/>
+<path d="M-2 46 L-14 68" stroke="#b5794a" stroke-width="13" stroke-linecap="round"/>
+<ellipse cx="-20" cy="74" rx="16" ry="10" fill="#f2d29b" stroke="#b8894a" stroke-width="2"/><circle cx="-26" cy="72" r="3" fill="#e5484d"/><circle cx="-18" cy="70" r="3" fill="#3b5bff"/><circle cx="-12" cy="75" r="3" fill="#2fbf71"/>
+<circle cx="15" cy="12" r="21" fill="#b5794a"/>
+<path d="M-5 6 q4-22 22-22 q18 0 20 20 q-10-8-22-8 q-12 0-20 10z" fill="#1a1a1a"/>
+<path d="M-8 -2 q22-14 46 -2 l-2 -8 q-22-12 -42 0z" fill="#e5484d"/>
+<circle cx="22" cy="12" r="2.5" fill="#1a1a1a"/><path d="M18 22 q6 4 12 0" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</g>
+</svg></div>
+    <h1 class="eyah1" data-t="eyaTitle">Express your art</h1>
+    <p class="tag eyatag" data-t="eyaTag">Welcome back, artist. Your canvas missed you 🎨</p>
+    <div id="authWait" class="authwait"><div class="spin"></div></div>
+    <form class="stack" id="auth" autocomplete="on">
+      <div class="seg" id="authTabs"><button type="button" data-m="in" data-t="login">Log in</button><button type="button" data-m="up" data-t="signup">Create account</button></div>
+      <input id="auser" maxlength="15" autocomplete="username" autocapitalize="off" spellcheck="false" data-ph="username" placeholder="Username">
+      <input id="apass" type="password" maxlength="10" autocomplete="current-password" data-ph="password" placeholder="Password">
+      <p class="note" id="arule"></p>
+      <button id="asub" class="pri" type="submit">Log in</button>
+    </form>
+    <div class="stack" id="menu" hidden>
+      <div class="mtop"><span class="ttlbadge" id="mTitle"><small data-t="titleL">Title</small><b id="mTitleN"></b></span><span class="hrow"><button class="mini" data-lang>ع</button><button class="icon" data-bell aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="icon" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span></div>
+      <div class="pcard" id="pcard"><div class="pcban" id="pcBan"></div><div class="pcshade"></div>
+        <div class="pcin"><button class="meav" id="meAv" aria-label="Profile"><span class="av" id="meAvIn"></span></button>
+          <div class="pcinfo"><b id="uname" class="uname"></b><span id="lvname" class="lvn"></span>
+            <button class="lvlcard" id="lvlcard"><span class="xpbar"><i id="lvbar"></i></span><span class="row"><span id="lvxp" dir="ltr"></span><span class="roadtag" data-t="levelRoadTag">🗺️ Level road ›</span></span></button></div></div>
+        <button class="myp" id="myProfBtn" data-t="myProfile">My profile ›</button><button class="cbell" data-bell aria-label="Alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="dotn" hidden></span></button><button class="cgift" id="cGift" hidden aria-label="Daily reward"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="10" width="18" height="11" rx="2" fill="#fff"/><rect x="2" y="7" width="20" height="5" rx="1.5" fill="#fff"/><rect x="10.5" y="7" width="3" height="14" fill="#ff3b5c"/><path d="M12 7C10 3 6 3 7 6c.6 1.6 3 1 5 1zM12 7c2-4 6-4 5-1-.6 1.6-3 1-5 1z" fill="#ff3b5c"/></svg><span class="gex">!</span></button><button class="ccoin" id="cCoin"><span class="coin"></span><b data-coins>0</b></button></div>
+      <div class="wallet" id="wallet"><span><span class="coin"></span><b data-coins>0</b></span><span>🎨<b data-sup="paint">0</b></span><span>🖼️<b data-sup="canvas">0</b></span><span>🪵<b data-sup="wood">0</b></span></div>
+      <div class="dailybar" id="dailyBar" hidden><span>🎁 <b data-t="dailyReady">Daily reward ready!</b></span><button id="dailyClaim" data-t="claim">Claim</button></div>
+      <div id="annBar" class="annbar" hidden></div>
+      <div id="invbox" hidden><h2 data-t="invites">Invites</h2><ul class="plist" id="invlist"></ul></div>
+      <button id="rejoin" class="pri" hidden></button>
+      <div class="playcard"><button id="quick" class="pri"><span class="qic">▶</span> <span data-t="quick">Quick play</span></button>
+      <div class="crrow"><button id="create">➕ <span data-t="create">Create room</span></button><div class="joinrow"><span class="jkey">🔑</span><input id="jcode" maxlength="4" autocomplete="off" data-ph="code" placeholder="Code"><button id="join" data-t="join">Join</button></div></div></div>
+      <button class="excard" id="artBar"><span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span><span class="sp s5"></span><span class="exin"><span class="exl"><small data-t="exWait">✨ Your canvas is waiting</small><span class="exh" data-t="exTitle">Express your art</span><span class="exp" data-t="exSub">Draw anything you want and hang it in your Showroom</span><span class="exgo" data-t="exGo">🖌️ Start drawing</span></span><span class="exr">🖼️</span></span></button><button class="dchal" id="dchalCard" hidden></button><button class="mucard" id="museCard"><span class="mubadge" id="museNew" hidden></span><span class="frames"><span class="fr f1">🌅</span><span class="fr f2">🐱</span><span class="fr f3">🌵</span></span><span class="mut"><small data-t="museCap">🏛️ THE MUSEUM</small><span class="muh" data-t="museum">Museum</span><span class="mup" data-t="museSub">Buy, sell and make offers</span></span><span class="mugo" data-t="enter">Enter ›</span></button><div class="twocards"><button class="sc fr2" id="frCard"><span class="sci">💬</span><b data-t="friendsChat">Friends &amp; chat</b><span id="frSub">Friends and messages</span><span class="dotn" hidden></span></button><button class="sc ms2" id="feedCard"><span class="sci">📰</span><b data-t="feed">Feed</b><span data-t="feedSub">New posts from friends</span><span class="dotn" hidden></span></button></div>
+      <div class="mgrid6">
+        <button id="museBtn" class="mt legacy" data-musebadge><span class="mi">🏛️</span><b data-t="museum">Museum</b><span class="dotn" hidden></span></button>
+        <button id="friendsBtn" class="mt legacy" data-friends><span class="mi">👥</span><b data-t="friends">Friends</b><span class="dotn" hidden></span></button>
+        <button id="inboxBtn" class="mt legacy" data-inbox><span class="mi">💬</span><b data-t="messages">Messages</b><span class="dotn" hidden></span></button>
+        <button id="wsBtn" class="mt"><span class="mi">🔨</span><b data-t="workshop">Workshop</b></button><button id="shopBtn" class="mt"><span class="mi">🛍️</span><b data-t="shop">Shop</b></button><button id="lbBtn" class="mt"><span class="mi">🏆</span><b data-t="leaderboard">Leaderboard</b></button>
+        
+        <button id="sugBtn" class="mt sug"><span class="mi">💡</span><b data-t="suggest">Suggestions</b><small data-t="talkAdmin">Talk to admin</small><span class="hint" id="sugHint" data-t="sugHint" hidden></span></button>
+      </div>
+      <button id="adminBtn" class="adminbar" hidden><span>🛡️ <b data-t="admin">Admin</b></span><span class="dotn" hidden></span></button>
+      <div class="mfoot"><button class="link" id="rulesBtn" data-t="rulesHow">Rules & how to play</button><button class="link" id="logout" data-t="logout">Log out</button></div><nav class="xbar" id="xbar" hidden><button data-x="home" class="on"><i>🏠</i><span data-t="home">Home</span></button><button data-x="museum" id="xMuse"><svg class="fl" viewBox="0 0 24 30" width="30" height="38"><path d="M12 1c1 5 7 8 7 15a7 7 0 0 1-14 0c0-4 2-6 3-8 0 3 1 4 2 4 0-4 0-8 2-11z" fill="#ff6a1a"/><path d="M12 12c.5 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5.6 2 1.2 2 0-2 .2-4 .8-6z" fill="#ffd23f"/></svg><i>🏛️</i><span data-t="museum">Museum</span><span class="xdot" hidden></span></button><button data-x="profile"><i>👤</i><span data-t="profileT">Profile</span></button><button data-x="alerts" data-bell><i>🔔</i><span data-t="alerts">Alerts</span><span class="dotn" hidden></span></button><button data-x="settings"><i>⚙️</i><span data-t="settingsT">Settings</span></button></nav><p id="homeVer" style="text-align:center;opacity:.55;font-size:12px;margin:6px 0 0"></p>
+    </div>
+    <p class="note" id="hmsg"></p>
+  </div>
+  <div class="foot"><span data-t="foot">Play together on iPhone, Android or computer</span><b id="loginVer" class="eyaver"></b></div>
+</section>
+
+<style>
+.scr{min-height:100dvh;max-width:640px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.codebox{background:var(--blue);color:#fff;border-radius:20px;padding:18px;display:grid;gap:8px}
+.codebox small{opacity:.85;font-size:14px}
+.coderow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.code{font-size:46px;font-weight:700;letter-spacing:.18em;line-height:1}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap}
+.codebox button{background:#fff;color:var(--blue);border:0}
+.linktxt{font-size:13px;background:rgba(255,255,255,.15);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere;user-select:all}
+.set{display:grid;gap:18px;background:var(--panel);border-radius:18px;padding:16px}
+.set .t{font-weight:500;display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.set .t span{color:var(--mute);font-weight:400}
+.desc{font-size:13px;color:var(--mute);margin:6px 0 0}
+input[type=range]{padding:0;border:0;accent-color:var(--blue);height:32px}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px}
+.sw input{width:22px;height:22px;accent-color:var(--blue)}
+.step{display:flex;align-items:center;gap:12px}
+.step b{font-size:22px;min-width:2ch;text-align:center}
+.step button{width:44px;padding:0;font-size:22px}
+.locked .set button,.locked .set input{pointer-events:none}
+.cgroup{margin-top:12px}
+.ghead{background:none;border:0;padding:0;min-height:32px;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin-bottom:6px}
+.ghead span{color:var(--mute);font-weight:400;font-size:13px}
+.ghead:disabled{opacity:1}
+#startBtn{min-height:54px;font-size:18px}
+</style>
+<section id="lobby" class="scr" hidden>
+  <div class="bar"><button class="mini" id="leave1" data-t="leave">Leave</button><div class="grp"><button class="icon" data-bell aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="icon" data-inbox aria-label="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="icon" data-chat aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="lang" data-lang>العربية</button></div></div>
+  <div class="codebox"><small data-t="roomCode">Room code</small><div class="coderow"><div class="code" id="lcode">----</div><div class="cbtns"><button id="copyLink" data-t="copyLink">Copy link</button><button id="copyCode" data-t="copyCode">Copy code</button></div></div><div id="linktxt" class="linktxt" hidden></div></div>
+  <div><h2><span data-t="players">Players</span> <span id="pcount" class="badge"></span></h2><ul class="plist" id="plist"></ul></div>
+  <div><h2 data-t="findPlayers">Invite players</h2><input id="psearch" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph="searchPh" placeholder="Search by username"><ul class="plist" id="presults" style="margin-top:8px"></ul></div>
+  <div id="setwrap">
+    <h2 data-t="settings">Game settings</h2>
+    <div class="set" id="setlist"></div>
+  </div>
+  <button id="startBtn" class="pri" data-t="start">Start game</button>
+  <p class="note" id="lmsg"></p>
+</section>
+
+<style>
+#game{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column}
+.bhint{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);z-index:3;background:var(--yel);color:#16171b;font-size:13px;font-weight:500;padding:6px 12px;border-radius:12px;width:max-content;max-width:80vw;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.bhint::before{content:"";position:absolute;bottom:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom-color:var(--yel)}
+.bhint.go{animation:bh 3.2s ease forwards}
+@keyframes bh{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.gtop{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px}
+.timer{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:var(--panel)}
+.timer.low{background:var(--red);color:#fff}
+.wordbox{text-align:center;overflow:hidden;background:none;border:0;padding:0;min-height:0;font-weight:400}
+.wordbox.tapw{cursor:pointer}
+.wordbox.tapw .word{text-decoration:underline dotted;text-underline-offset:5px}
+.cat{display:inline-block;font-size:12px;font-weight:500;background:var(--blue2);color:var(--blue);padding:2px 10px;border-radius:999px}
+.word{font-size:23px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.word.blank{letter-spacing:.04em;font-size:20px;direction:ltr}
+.sub{font-size:12px;color:var(--mute)}
+.gbtns{display:flex;gap:6px;align-items:center}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:2px 12px 8px;scrollbar-width:none}
+.pchip{flex:none;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:0;min-height:0;width:58px;position:relative;font-weight:400}
+.pchip .av{width:40px;height:40px;box-shadow:0 0 0 2px var(--bg)}
+.pchip.dr .av{box-shadow:0 0 0 3px var(--yel)}
+.pchip .pn{font-size:11px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip .ps{position:absolute;top:-4px;inset-inline-end:2px;background:var(--ink);color:var(--bg);font-size:10px;font-weight:700;border-radius:8px;padding:1px 5px}
+.pchip .pen{position:absolute;top:24px;inset-inline-start:2px;background:var(--yel);color:#16171b;border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
+.boardwrap{flex:1;min-height:0;display:grid;place-items:center;padding:0 12px;position:relative}
+#cv{color:#1b1d24;background:#fff;border-radius:16px;box-shadow:0 0 0 1px var(--line);touch-action:none;display:block}
+.over{position:absolute;inset:0 12px;display:grid;place-items:center;text-align:center;pointer-events:none}
+.over div{background:rgba(22,23,27,.92);color:#fff;border-radius:18px;padding:18px 22px;max-width:86%;display:grid;gap:4px}
+.over .w{font-size:28px;font-weight:700;color:var(--yel)}
+.over .recap{color:#1b1d24;width:min(62vw,36dvh,300px);aspect-ratio:1;border-radius:12px;background:#fff;margin:6px auto;display:block}
+.over .likes{background:none;padding:0;max-width:none;display:flex;gap:10px;justify-content:center;pointer-events:auto;margin:4px 0}
+.over .likes button,.over .likes span{display:inline-flex;align-items:center;gap:6px;min-height:40px;border-radius:999px;padding:0 14px;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:16px}
+.over .likes button[aria-pressed=true]{background:#fff;color:#16171b}
+.over .pt{font-weight:700;color:#7ee2a8}.over .ng{font-weight:700;color:#ff9a9d}
+.votebar{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(22,23,27,.92);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;pointer-events:none}
+.pops{position:absolute;left:20px;right:20px;bottom:10px;display:flex;flex-wrap:wrap-reverse;gap:6px;justify-content:center;pointer-events:none}
+.pops button{pointer-events:auto;background:#16171b;color:#fff;border:0;border-radius:999px;min-height:40px;animation:pop .25s ease-out,fade .6s ease-in 2.4s forwards;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pops button small{opacity:.65;margin-inline-start:6px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{to{opacity:0;transform:translateY(6px)}}
+.dock{padding:8px 12px 12px;display:grid;gap:8px}
+.colors{display:flex;gap:5px;padding:3px;justify-content:space-between}
+.colors button{flex:1 1 0;max-width:36px;aspect-ratio:1;min-height:0;height:auto;border-radius:50%;padding:0;border:2px solid var(--line)}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--blue)}
+.colors .wheel{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.tools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.tools button{padding:0;display:grid;place-items:center}
+.tools button svg{width:22px;height:22px}
+.tools button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sz i{display:block;border-radius:50%;background:currentColor}
+.glist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:40px;align-items:center}
+.glist button{flex:none;border-radius:999px;min-height:36px;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glist button small{color:#fff;opacity:.8;margin-inline-start:4px}
+.glist .note{white-space:nowrap}
+.glist button.armed,.pops button.armed{box-shadow:0 0 0 3px var(--green);animation:none!important;opacity:1!important}
+.glist button.ok,.pops button.ok{background:var(--green)!important;border-color:var(--green)!important;color:#fff!important;animation:none!important;opacity:1!important}
+.glist button.ok small,.pops button.ok small{color:#fff;opacity:.85}
+.undobar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--green);color:#fff;border-radius:999px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;font-weight:700;max-width:92%;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:pop .25s ease-out}
+.undobar .ck{font-size:20px}
+.undobar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undobar button{background:#fff;color:#16171b;border:0;border-radius:999px;min-height:36px;padding:0 14px;flex:none}
+.undobar i{position:absolute;left:0;bottom:0;height:3px;background:rgba(255,255,255,.8);width:100%;transform-origin:left;animation:shrink 3s linear forwards}
+@keyframes shrink{to{transform:scaleX(0)}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative}
+.cool{position:absolute;left:0;bottom:-4px;height:3px;background:var(--blue);border-radius:3px;width:0}
+.mine{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:28px}
+.mine span{flex:none;font-size:14px;color:var(--mute);background:var(--panel);border-radius:999px;padding:3px 10px}
+</style>
+<section id="game" hidden>
+  <div class="gtop">
+    <div class="timer" id="timer">–</div>
+    <span class="bhint" id="bhint" hidden></span><button class="wordbox" id="wordbox"><span class="cat" id="gcat"></span><div class="word" id="gword"></div><div class="sub" id="gsub"></div></button>
+    <div class="gbtns"><button class="icon" data-chat aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="lang mini" data-lang>ع</button><button class="mini" id="leave2" data-t="leave">Leave</button></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="boardwrap" id="bw">
+    <canvas id="cv"></canvas>
+    <div class="pops" id="pops"></div>
+    <div class="votebar" id="votebar" hidden></div>
+    <div class="undobar" id="undobar" hidden><span class="ck">✓</span><span id="undotxt"></span><button id="undoBtn" data-t="undo">Undo</button><i id="undoprog"></i></div>
+    <div class="over" id="over" hidden><div id="overin"></div></div>
+  </div>
+  <div class="dock" id="drawDock" hidden>
+    <div class="colors" id="colors"></div>
+    <div class="tools">
+      <span hidden><button class="sz" data-s="0"></button><button class="sz" data-s="1"></button><button class="sz" data-s="2"></button></span>
+    </div>
+    <div class="brushes" data-brushes></div>
+    <div class="szrow"><span class="szdot" data-szdot></span><button type="button" class="szb" data-szstep="-1" aria-label="Smaller">−</button><input type="range" class="bsize" data-bsize min="0" max="100" step="1" aria-label="Brush size"><button type="button" class="szb" data-szstep="1" aria-label="Bigger">+</button><b data-szval></b></div>
+    <div class="tools tools2">
+      <button id="bucket" aria-label="Fill"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14" stroke="currentColor" stroke-width="2"/><path d="M20 15c1 1.6 1.5 2.6 1.5 3.3a1.5 1.5 0 0 1-3 0c0-.7.5-1.7 1.5-3.3z" fill="currentColor"/></svg><span class="tl" data-t="fill"></span></button>
+      <button id="eraser" aria-label="Eraser"><svg viewBox="0 0 24 24"><path d="M15 4l6 6-9 9H6l-3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10l6 6M12 19h9" stroke="currentColor" stroke-width="2"/></svg><span class="tl" data-t="eraser"></span></button>
+      <button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="translate(0 -4)"/></svg><span class="tl" data-t="undo"></span></button>
+      <button id="clear" class="redt" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tl" data-t="clearT"></span></button>
+      <button data-shape aria-label="Shapes"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.6-4.6 4.1 1.4 6-5.5-3.2-5.5 3.2 1.4-6L3.3 9l6.1-.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tl" data-t="shapesT">Shapes</span></button>
+    </div>
+    <div class="bar"><div class="glist" id="glist"></div><button class="mini" id="skip" data-t="skip">Skip</button></div>
+  </div>
+  <div class="dock" id="guessDock" hidden>
+    <form class="grow" id="gform"><input id="ginp" maxlength="40" autocomplete="off" enterkeyhint="send" data-ph="guessPh"><button class="pri" data-t="send">Send</button><div class="cool" id="cool"></div></form>
+    <div class="mine" id="mine"></div>
+  </div>
+</section>
+
+<style>
+.endtop{background:var(--blue);color:#fff;border-radius:22px;padding:24px 20px;display:grid;gap:4px;text-align:center}
+.endtop .w{font-size:36px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.rank li b{font-size:20px;color:var(--blue)}
+.rank li .n{width:22px;color:var(--mute);font-weight:700}
+.endbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.endbtns .wide{grid-column:1/-1;min-height:52px;font-size:18px}
+.wait{flex:1;display:grid;place-items:center;text-align:center;align-content:center;gap:10px}
+.wait .code{color:var(--blue)}
+</style>
+<section id="end" class="scr" hidden>
+  <div class="bar"><button class="icon" data-chat aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="dotn" hidden></span></button><button class="lang" data-lang>العربية</button></div>
+  <div class="endtop"><div data-t="gameOver">Game over</div><div class="w" id="ewin"></div><div id="epts"></div></div>
+  <p class="xpmsg" id="exp"></p>
+  <div id="bestBox" class="best" hidden><div class="q" data-t="bestDrawing">Best drawing</div><span class="cat" id="bestword"></span><img id="bestimg" alt=""><div><b id="bestby"></b> · <span id="bestn"></span></div></div>
+  <div id="myLiked" hidden><h2 data-t="yourLiked">Your liked drawings</h2><p class="note" data-t="yourLikedNote"></p><div class="dlist" id="mylist"></div></div>
+  <ul class="plist rank" id="rank"></ul>
+  <div class="endbtns">
+    <button id="rematch" class="pri wide" data-t="rematch">Rematch</button>
+    <button id="toLobby" data-t="lobby">Back to lobby</button>
+    <button id="endPlayers" data-t="players">Players</button>
+    <button id="leave3" class="wide" style="min-height:44px;font-size:16px" data-t="leaveHome">Leave</button>
+  </div>
+  <p class="note" id="emsg"></p>
+</section>
+
+<section id="waitScr" class="scr" hidden>
+  <div class="bar"><button class="mini" id="leave4" data-t="leave">Leave</button><button class="lang" data-lang>العربية</button></div>
+  <div class="wait"><div class="code" id="wcode"></div><p id="wmsg"></p><p class="note" id="wnote"></p></div>
+</section>
+
+<style>
+.sheetwrap{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;align-items:end;z-index:5}
+.sheetwrap>.panel{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;max-width:640px;width:100%;margin:0 auto;max-height:88dvh;overflow:auto}
+.sheetwrap .q{font-size:15px;color:var(--mute)}
+.sheetwrap .g{font-size:26px;font-weight:700;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cardhead{display:flex;align-items:center;gap:14px}
+.cardhead .av{width:60px;height:60px;font-size:26px}
+.cardhead b{font-size:22px}
+.vcount{font-size:40px;font-weight:700;text-align:center;color:var(--blue)}
+#chatSheet>.panel{height:80dvh;grid-template-rows:auto minmax(0,1fr) auto auto}
+.msgs{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.msg{max-width:82%;background:var(--panel);border-radius:14px;padding:6px 10px;align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
+.msg small{display:block;font-size:11px;opacity:.7}
+.msg.hid{font-style:italic;color:var(--mute)}
+.wheelbox{display:grid;justify-items:center;gap:12px}
+#wheel{width:240px;height:240px;touch-action:none;border-radius:50%}
+.prev{width:64px;height:64px;border-radius:50%;border:2px solid var(--line)}
+</style>
+<div id="sheet" class="sheetwrap" hidden><div class="panel">
+  <div class="q" id="sq"></div><div class="g" id="sg"></div><div class="q" id="sw"></div>
+  <div class="two"><button id="sno" data-t="cancel">Cancel</button><button id="syes" class="pri" data-t="confirm">Yes, correct</button></div>
+</div></div>
+
+<div id="choose" class="sheetwrap" hidden><form class="panel" id="chform">
+  <span class="cat" data-cat="custom" style="justify-self:start">Custom</span>
+  <div class="g" data-t="chooseTitle">Type the word you will draw</div>
+  <input id="chinp" maxlength="30" autocomplete="off" enterkeyhint="done" data-ph="wordPh">
+  <button class="pri" data-t="useWord">Draw this</button>
+  <div class="q" data-t="chooseHint" style="text-align:center">Nothing in mind? Change the category.</div>
+  <button type="button" id="chcat" data-t="changeCat">Change category</button>
+</form></div>
+
+<div id="wordSheet" class="sheetwrap wpop" hidden><div class="panel">
+  <div class="q wsq"><span data-t="wsWhat">What do you want to do with</span> <b id="wsword"></b>?</div>
+  <button id="wsSkip" class="wsbig dark"><b>⏭ <span data-t="skipWord">Skip word</span></b><small data-t="skipWordSub">You lose 20 points · next player draws</small></button>
+  <button id="blockBtn" class="wsbig pink"><b>🚫 <span data-t="blockWordT">Block word</span></b><small id="blocknote" data-t="blockWordSub">Players vote to keep or block it</small></button>
+  <button id="wsclose" class="wscancel" data-t="cancel">Cancel</button>
+</div></div>
+
+<div id="skipSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="g" data-t="skipQ">Skip this word?</div>
+  <p class="note" data-t="skipNote"></p>
+  <div class="two"><button id="skipNo" data-t="cancel">Cancel</button><button id="skipYes" class="danger" data-t="skipYes">Skip (−20)</button></div>
+</div></div>
+
+<div id="voteSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="q" id="vq"></div><div class="g" id="vword"></div>
+  <div class="vcount" id="vcount">10</div>
+  <p class="note" data-t="voteNote"></p>
+  <div class="two"><button id="vkeep" data-t="keep">Keep it</button><button id="vblock" class="danger" data-t="block">Block it</button></div>
+</div></div>
+
+<div id="reqSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="cardhead"><span class="av" id="rqav"></span><div><b id="rqname"></b><div class="q" data-t="wantsJoin">wants to join the game</div></div></div>
+  <div class="two"><button id="rqno" data-t="decline">Decline</button><button id="rqyes" class="pri" data-t="accept">Accept</button></div>
+</div></div>
+
+<div id="card" class="sheetwrap" hidden><div class="panel">
+  <div class="cardhead"><span class="av" id="cav"></span><div><b id="cname"></b><div class="q" id="clvl"></div><div class="q" id="cinfo"></div></div></div>
+  <div id="cpapersBox" class="cpapers"><div class="papers" id="cpapers"></div>
+    <button id="cart" class="pri" data-t="expressArt" hidden>Express your art</button><p class="note" id="cartnote"></p></div>
+  <div class="stack" id="csocial">
+    <div class="two"><button id="cfriend" class="pri" data-t="addFriend">Add friend</button><button id="cmsg" data-t="message">Message</button></div>
+    <div class="two"><button id="cblock" data-t="blockUser">Block</button><button id="creport" data-t="report">Report</button></div>
+  </div>
+  <button id="cprof" data-t="viewProfile">View profile</button>
+  <button id="kickBtn" class="danger" data-t="kick">Remove from room</button>
+  <button id="cclose" data-t="close">Close</button>
+</div></div>
+
+<div id="playersSheet" class="sheetwrap" hidden><div class="panel">
+  <h2 data-t="players">Players</h2><ul class="plist" id="plist2"></ul>
+  <button id="psclose" data-t="close">Close</button>
+</div></div>
+
+<div id="chatSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="bar"><h2 data-t="chat" style="margin:0">Chat</h2><button class="mini" id="chclose" data-t="close">Close</button></div>
+  <div class="msgs" id="msgs"></div>
+  <p class="note" id="chnote"></p>
+  <form class="grow" id="chform2"><input id="chinp2" maxlength="150" autocomplete="off" enterkeyhint="send" data-ph="chatPh"><button class="pri" data-t="send">Send</button></form>
+</div></div>
+
+<div id="wheelSheet" class="sheetwrap" hidden><div class="panel">
+  <h2 data-t="pickColor">Pick a color</h2>
+  <div class="wheelbox">
+    <canvas id="wheel" width="480" height="480"></canvas>
+    <input type="range" id="wval" min="0" max="100" value="100" aria-label="brightness" dir="ltr" style="width:240px">
+    <div class="prev" id="wprev"></div>
+  </div>
+  <div class="two"><button id="wno" data-t="cancel">Cancel</button><button id="wyes" class="pri" data-t="useColor">Use color</button></div>
+</div></div>
+
+
+<style>
+.sheetwrap{z-index:7}
+body.pg{overflow:hidden}
+.page{position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.page>.scr{min-height:100%}
+.ptitle{font-size:20px;font-weight:700;flex:1;text-align:center}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mgrid button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px}
+.mgrid svg{width:20px;height:20px;flex:none}
+.mgrid .wide{grid-column:1/-1}
+.hint{position:absolute;bottom:calc(100% + 10px);inset-inline-end:0;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:8px 12px;border-radius:12px;width:210px;transition:opacity .6s;pointer-events:none;font-weight:400;text-align:start;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.hint::after{content:"";position:absolute;top:100%;inset-inline-end:24px;border:7px solid transparent;border-top-color:var(--ink)}
+.hint.fade{opacity:0}
+.lvlcard{display:grid;gap:7px;text-align:start;padding:12px 14px;min-height:0;background:var(--blue2);border-color:transparent}
+.lvlcard .row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.lvlcard .row span{color:var(--mute)}
+.xpbar{display:block;height:8px;border-radius:4px;background:light-dark(#fff,#0e1224);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px;transition:width .6s}
+.xpmsg{margin:0;text-align:center;font-weight:700;color:var(--blue)}
+.xpmsg:empty{display:none}
+.st{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block;opacity:.6}
+.st.on{background:var(--green);opacity:1}.st.pl{background:var(--yel);opacity:1}
+.plist .nm small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .row1{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.plist .tm{font-size:12px;color:var(--mute);flex:none}
+.cnt{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px;flex:none}
+.plist .sub2{background:none;padding:2px 2px 0;font-size:13px;color:var(--mute);font-weight:500}
+.lv{font-size:11px;font-weight:700;background:var(--blue2);color:var(--blue);border-radius:8px;padding:1px 6px;flex:none}
+.rank li.meRow{box-shadow:inset 0 0 0 2px var(--blue)}
+.dmwrap{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:10px 14px 12px;gap:6px}
+.dmhead{display:flex;align-items:center;gap:8px}
+.dmhead .who{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;background:none;border:0;padding:0;overflow:hidden;white-space:nowrap}
+#dmmsgs{flex:1;min-height:0}
+.msg time{display:block;font-size:10px;opacity:.6;text-align:end;margin-top:2px}
+.msg[data-dmk]{cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tile{background:var(--panel);border-radius:14px;padding:12px}
+.tile b{display:block;font-size:26px;line-height:1.1}
+.tile span{font-size:13px;color:var(--mute)}
+.scrollbox{max-height:320px;overflow-y:auto}
+.item{background:var(--panel);border-radius:14px;padding:12px;display:grid;gap:6px;overflow-wrap:anywhere}
+.item .meta{font-size:12px;color:var(--mute)}
+.item .btns{display:flex;gap:8px;flex-wrap:wrap}
+.item .btns button{min-height:38px;font-size:14px}
+.item.rep{border-inline-start:4px solid var(--red)}
+.tap{cursor:pointer}
+.av.big{width:60px;height:60px;font-size:26px}
+#admTabs{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}
+#admTabs button{padding:0 6px;font-size:14px}
+textarea{min-height:130px;resize:vertical}
+</style>
+
+<section id="friendsPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="friends">Friends</b><button class="lang" data-lang>العربية</button></div>
+  <div id="freqBox" hidden><h2 data-t="friendReqs">Friend requests</h2><ul class="plist" id="freqList"></ul></div>
+  <div><h2 data-t="addFriend">Add friend</h2><input id="fsearch" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph="searchPh" placeholder="Search by username"><ul class="plist" id="fresults" style="margin-top:8px"></ul></div>
+  <div><h2><span data-t="yourFriends">Your friends</span> <span class="badge" id="fcount"></span></h2><ul class="plist" id="flist"></ul><p class="note" id="fempty"></p></div>
+  <div id="fblockBox" hidden><h2 data-t="blockedList">Blocked players</h2><ul class="plist" id="fblocked"></ul></div>
+</div></section>
+
+<section id="inboxPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="messages">Messages</b><button class="lang" data-lang>العربية</button></div>
+  <ul class="plist" id="ilist"></ul><p class="note" id="iempty"></p>
+</div></section>
+
+<section id="dmPg" class="page" hidden><div class="dmwrap">
+  <div class="dmhead"><button class="mini" data-back data-t="back">Back</button><button class="who" id="dmwho"><span class="av" id="dmav"></span><span id="dmname"></span></button><button class="icon" id="dmmenu" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button></div>
+  <p class="note" data-t="dmNote" style="font-size:12px;text-align:center"></p>
+  <div class="msgs" id="dmmsgs"></div>
+  <p class="note" id="dmnote2"></p>
+  <form class="grow" id="dmform"><input id="dminp" maxlength="300" autocomplete="off" enterkeyhint="send" data-ph="chatPh"><button class="pri" data-t="send">Send</button></form>
+</div></section>
+
+<section id="lbPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="leaderboard">Leaderboard</b><button class="lang" data-lang>العربية</button></div>
+  <div class="seg" id="lbTabs"><button data-l="w" data-t="lbWeekly">This week</button><button data-l="a" data-t="lbAll">All time</button></div>
+  <p class="note" id="lbnote"></p>
+  <ul class="plist rank" id="lblist"></ul>
+</div></section>
+
+<section id="adminPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="admin">Admin</b><button class="lang" data-lang>العربية</button></div>
+  <div class="seg" id="admTabs"><button data-a="ov" data-t="aOverview">Overview</button><button data-a="in" data-t="aInbox">Inbox</button><button data-a="pl" data-t="players">Players</button><button data-a="wd" data-t="aWords">Words</button></div>
+  <div class="stack" id="adm"></div>
+</div></section>
+
+<div id="confirmSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="g" id="cfq" style="font-size:20px"></div>
+  <div class="two"><button id="cfno" data-t="cancel">Cancel</button><button id="cfok" class="danger">OK</button></div>
+</div></div>
+
+<div id="reportSheet" class="sheetwrap" hidden><div class="panel">
+  <h2 id="rptitle"></h2>
+  <div class="chips" id="rpreasons"></div>
+  <textarea id="rptext" maxlength="500" data-ph="reportPh"></textarea>
+  <p class="note err" id="rpnote"></p>
+  <div class="two"><button id="rpno" data-t="cancel">Cancel</button><button id="rpyes" class="danger" data-t="report">Report</button></div>
+</div></div>
+
+<div id="sugSheet" class="sheetwrap" hidden><div class="panel">
+  <h2 data-t="sugTitle">Send a suggestion</h2>
+  <textarea id="sugtext" maxlength="2500" data-ph="sugPh"></textarea>
+  <p class="note" id="sugcount"></p><p class="note err" id="sugnote"></p>
+  <div class="two"><button id="sugno" data-t="cancel">Cancel</button><button id="sugyes" class="pri" data-t="send">Send</button></div>
+</div></div>
+
+<div id="dmMenuSheet" class="sheetwrap" hidden><div class="panel">
+  <button id="dmprof" data-t="viewProfile">View profile</button>
+  <button id="dmclear" data-t="clearChat">Clear chat</button>
+  <div class="two"><button id="dmblock" data-t="blockUser">Block</button><button id="dmreport" class="danger" data-t="report">Report</button></div>
+  <button id="dmcancel" data-t="cancel">Cancel</button>
+</div></div>
+
+<style>
+#lvSheet .panel{text-align:center;justify-items:center;gap:10px}
+.lpbadge{width:96px;height:96px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:42px;font-weight:700;box-shadow:0 0 0 6px var(--blue2)}
+.lpnew{background:var(--yel);color:#16171b;font-weight:700;border-radius:999px;padding:3px 14px;font-size:14px}
+.lptitle{font-size:28px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.lpdesc{margin:0;font-size:16px;max-width:34ch}
+#lpok{width:100%;min-height:52px;font-size:18px}
+</style>
+<style>
+.uname{text-decoration:underline dotted;text-underline-offset:4px}
+.cpapers{display:grid;gap:8px}
+.papers{display:flex;gap:12px;flex-wrap:wrap;padding:4px 2px}
+.papers:empty{display:none}
+.paper{color:#1b1d24;width:58px;height:66px;min-height:0;padding:0;border:0;border-radius:3px;background:#fff;position:relative;transform:rotate(var(--r));box-shadow:0 3px 8px rgba(0,0,0,.22);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);transition:transform .15s}
+.paper:hover,.paper:focus-visible{transform:rotate(0) scale(1.08)}
+.paper i{color:#1b1d24;position:absolute;inset:5px;background:#fff center/cover no-repeat;border-radius:2px}
+.paper::after{content:"";position:absolute;top:0;right:0;width:16px;height:16px;background:linear-gradient(225deg,transparent 50%,#d9dbe1 50%);box-shadow:-1px 1px 2px rgba(0,0,0,.15)}
+#artSheet .panel{justify-items:center;text-align:center}
+#artimg{color:#1b1d24;width:min(100%,420px);aspect-ratio:1;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.rimg{color:#1b1d24;width:140px;height:140px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.artwrap{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:10px 12px 12px;gap:8px}
+#abw{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;position:relative}
+.azbar{position:relative;margin:6px auto 0;width:max-content;z-index:5;display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;box-shadow:0 2px 8px #0002}
+.azbar button{min-height:34px;min-width:34px;padding:0 8px;font-size:18px;font-weight:800;border-radius:10px}
+.azbar span{font-size:12px;font-weight:700;min-width:40px;text-align:center}
+.azbar .azfit{background:var(--blue);color:#fff;border-color:var(--blue);font-size:14px;padding:0 12px}.azbar .azfit b{font-weight:800}
+.aztip{position:absolute;left:10px;right:10px;top:10px;z-index:6;background:#16171b;color:#fff;border-radius:14px;padding:10px 12px;display:grid;gap:4px;box-shadow:0 6px 20px #0004;font-size:14px}.aztip button{justify-self:end;min-height:32px;background:#fff;color:#16171b;border:0;font-weight:800}
+#acv{color:#1b1d24;background:#fff;border-radius:16px;box-shadow:0 0 0 1px var(--line);touch-action:none;display:block}
+#artPg .tools button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+</style>
+<section id="artPg" class="page" hidden><div class="artwrap">
+  <div class="bar"><button class="mini" data-back data-t="cancel">Cancel</button><b class="ptitle" data-t="expressArt">Express your art</b><button class="mini pri" id="asave" data-t="artSave">Save</button></div>
+  <div id="abw"><canvas id="acv"></canvas></div>
+  <p class="note err" id="anote"></p>
+  <div class="colors" id="acolors"></div>
+  <div class="tools">
+      <span hidden><button class="sz" data-s="0"></button><button class="sz" data-s="1"></button><button class="sz" data-s="2"></button></span>
+    </div>
+    <div class="brushes" data-brushes></div>
+    <div class="szrow"><span class="szdot" data-szdot></span><button type="button" class="szb" data-szstep="-1" aria-label="Smaller">−</button><input type="range" class="bsize" data-bsize min="0" max="100" step="1" aria-label="Brush size"><button type="button" class="szb" data-szstep="1" aria-label="Bigger">+</button><b data-szval></b></div>
+    <div class="tools tools2">
+      <button data-at="bucket" aria-label="Fill"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 11h14" stroke="currentColor" stroke-width="2"/><path d="M20 15c1 1.6 1.5 2.6 1.5 3.3a1.5 1.5 0 0 1-3 0c0-.7.5-1.7 1.5-3.3z" fill="currentColor"/></svg><span class="tl" data-t="fill"></span></button>
+      <button data-at="eraser" aria-label="Eraser"><svg viewBox="0 0 24 24"><path d="M15 4l6 6-9 9H6l-3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10l6 6M12 19h9" stroke="currentColor" stroke-width="2"/></svg><span class="tl" data-t="eraser"></span></button>
+      <button data-at="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="translate(0 -4)"/></svg><span class="tl" data-t="undo"></span></button>
+      <button data-at="clear" class="redt" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tl" data-t="clearT"></span></button>
+      <button data-shape aria-label="Shapes"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.6-4.6 4.1 1.4 6-5.5-3.2-5.5 3.2 1.4-6L3.3 9l6.1-.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tl" data-t="shapesT">Shapes</span></button>
+  </div>
+</div></section>
+
+<div id="artSheet" class="sheetwrap" hidden><div class="panel">
+  <img id="artimg" alt="">
+  <div class="q" id="artcap"></div>
+  <div class="two"><button id="artrep" data-t="report">Report</button><button id="artdel" class="danger" data-t="del">Delete</button></div>
+  <button id="artclose" data-t="close">Close</button>
+</div></div>
+
+<style>
+.invpop{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;width:min(94vw,520px);background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.invpop.in{animation:drop .35s ease-out}
+@keyframes drop{from{transform:translate(-50%,-140%)}to{transform:translate(-50%,0)}}
+.invpop span#iptxt{flex:1;font-weight:500;font-size:15px}
+.invpop button{min-height:40px}
+.invpop #ipno{background:transparent;color:var(--bg);border-color:transparent;padding:0 10px}
+</style>
+<div id="invPop" class="invpop" hidden role="alert"><span class="av" id="ipav"></span><span id="iptxt"></span><button class="pri" id="ipjoin">Join</button><button id="ipno" aria-label="Dismiss">✕</button></div>
+
+<style>
+.hrow{display:flex;align-items:center;gap:8px}
+.meav{min-height:0;padding:0;border:0;background:none;border-radius:50%}
+.meav .av{width:40px;height:40px;box-shadow:0 0 0 2px var(--blue2)}
+.museum{min-height:66px;background:linear-gradient(135deg,#1d2546,#2f5bff);color:#fff;border:0;justify-content:flex-start!important;padding:0 18px;text-align:start}
+.museum svg{width:30px!important;height:30px!important}
+.museum span{display:grid}.museum small{font-weight:400;opacity:.85;font-size:13px}
+.best{background:var(--panel);border-radius:18px;padding:14px;display:grid;justify-items:center;gap:8px;text-align:center}
+.best img{color:#1b1d24;width:min(100%,280px);aspect-ratio:1;border-radius:12px;background:#fff}
+.dlist{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.dcard{flex:none;width:170px;background:var(--panel);border-radius:14px;padding:10px;display:grid;gap:6px;justify-items:center}
+.dcard img{color:#1b1d24;width:150px;height:150px;border-radius:10px;background:#fff}
+.dcard button{width:100%;min-height:38px;font-size:14px;padding:0 6px}
+.lk{display:inline-flex;align-items:center;gap:4px;color:var(--red);font-weight:700}
+.postmsg{display:grid;gap:6px;max-width:92%}
+.postmsg .pword{font-weight:700;font-size:18px;text-align:center}
+.postmsg .pimg{color:#1b1d24;width:100%;max-width:260px;aspect-ratio:1;border-radius:10px;background:#fff;cursor:pointer;justify-self:center}
+.postmsg .prow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.postmsg button{min-height:34px;font-size:13px;padding:0 10px;color:var(--ink)}
+.postmsg .lkb{display:inline-flex;gap:4px;align-items:center;color:var(--red);font-weight:700}
+.reacts{display:flex;gap:6px;flex-wrap:wrap}
+.reacts button,.reacts span{min-height:32px;border-radius:999px;padding:0 10px;font-size:15px;background:var(--bg);display:inline-flex;align-items:center}
+.reacts button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
+.comments{display:grid;gap:3px;font-size:14px;background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 8px}
+.msg.me .comments{color:var(--ink)}
+.nicepop{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);z-index:9;background:var(--yel);color:#16171b;font-weight:700;font-size:18px;padding:14px 20px;border-radius:18px;max-width:86vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none}
+.nicepop.go{animation:nice 2.8s ease forwards}
+@keyframes nice{0%{opacity:0;transform:translate(-50%,-40%) scale(.9)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+#postSheet .panel{justify-items:center;text-align:center}
+#pvimg,#pvcv{color:#1b1d24;width:min(100%,420px);aspect-ratio:1;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#pvword{font-size:16px;padding:4px 14px}
+#postSheet .two,#postSheet .comments{width:100%}
+.comments:empty,.reacts:empty{display:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile2{min-height:0;padding:8px;display:grid;gap:4px;text-align:start;background:var(--panel)}
+.tile2 img{color:#1b1d24;width:100%;aspect-ratio:1;border-radius:10px;background:#fff}
+.tile2 .tw{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile2 .tb{display:flex;justify-content:space-between;gap:6px;font-size:13px;align-items:center}
+.tile2 .tb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.prhead{display:flex;gap:14px;align-items:center}
+.prhead .av{width:72px;height:72px;font-size:30px}
+.prhead b{font-size:24px}
+#nlist li.new{box-shadow:inset 3px 0 0 var(--blue)}
+</style>
+<div id="nicePop" class="nicepop" hidden></div>
+
+<section id="profPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="myProfileT">Profile</b><button class="lang" data-lang>العربية</button></div>
+  <div class="prtop"><div class="prbanner" id="prbanner"><span class="prcredit tap" id="prcredit" hidden></span></div><span class="av prav" id="prav"></span></div>
+  <div class="prname"><b id="prname"></b> <span id="prbadge"></span></div>
+  <div class="q" id="prlvl"></div><p class="prbio" id="prbio"></p>
+  <div class="prstats" id="prstats"></div><div class="lk" id="prlikes" hidden></div>
+  <p class="note" id="prdesc"></p>
+  <div class="stack" id="practs" hidden><div class="two"><button id="pfriend" class="pri" data-t="addFriend">Add friend</button><button id="pmsg" data-t="message">Message</button></div>
+    <div class="two"><button id="pblock" data-t="blockUser">Block</button><button id="preport" data-t="report">Report</button></div><button id="pkick" class="danger" data-t="kick" hidden>Remove from room</button></div>
+  <div class="stack" id="prown" hidden><button id="predit" class="pri" data-t="editProfile">Edit profile</button></div>
+  <div id="prpapersBox" class="cpapers"><h2 data-t="paintings">Paintings</h2><div class="papers" id="prpapers"></div><button id="prart" class="pri" data-t="expressArt" hidden>Express your art</button></div>
+  <div><h2 data-t="drafts">Drafts</h2><div class="grid2" id="prdrafts"></div><p class="note" id="prdempty"></p></div>
+</div></section>
+
+<section id="musePg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="museum">Museum</b><button class="lang" data-lang>العربية</button></div>
+  <div class="seg" id="museTabs"><button data-m="fr" data-t="mFriends">Friends</button><button data-m="wk" data-t="mWeek">This week</button><button data-m="all" data-t="mAll">All time</button><button data-m="sale" data-t="forSale">For sale</button></div>
+  <p class="note" id="musenote"></p>
+  <div class="grid2" id="musegrid"></div>
+</div></section>
+
+<section id="notifPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="notifs">Notifications</b><button class="lang" data-lang>العربية</button></div>
+  <ul class="plist" id="nlist"></ul><p class="note" id="nempty"></p>
+</div></section>
+
+<div id="postSheet" class="sheetwrap" hidden><div class="panel">
+  <span class="cat" id="pvword"></span>
+  <img id="pvimg" alt=""><canvas id="pvcv" hidden></canvas>
+  <div><b id="pvby" class="tap"></b> · <span class="lk" id="pvlikes"></span></div>
+  <div class="two"><button id="pvlike" class="pri" data-t="like">Like</button><button id="pvreplay" data-t="replay">Replay</button></div>
+  <div class="two" id="pvown"><button id="pvdraft" data-t="saveDraft">Save to drafts</button><button id="pvpin" data-t="pinProfile">Pin to profile</button></div>
+  <button id="pvsell" hidden>Sell as banner</button><button id="pvbuy" class="pri" hidden>Buy</button>
+  <div class="reacts" id="pvreacts"></div>
+  <div class="comments" id="pvcomments"></div>
+  <div class="two"><button id="pvrep" data-t="report">Report</button><button id="pvdel" class="danger" data-t="del">Delete</button></div>
+  <button id="pvclose" data-t="close">Close</button>
+</div></div>
+
+<div id="cmSheet" class="sheetwrap" hidden><form class="panel" id="cmform">
+  <h2 id="cmtitle"></h2>
+  <input id="cminp" maxlength="60" autocomplete="off" enterkeyhint="send" data-ph="commentPh">
+  <p class="note err" id="cmnote"></p>
+  <div class="two"><button type="button" id="cmno" data-t="cancel">Cancel</button><button class="pri" data-t="send">Send</button></div>
+</form></div>
+
+<style>
+/* update 10 */
+#confirmSheet,#priceSheet,#reportSheet,#cmSheet{z-index:8}
+.paper{color:#1b1d24;width:96px;height:110px;border-radius:4px;background:#fffdf5;box-shadow:0 4px 12px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.08);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+.paper i{inset:7px}.paper::after{width:22px;height:22px}
+.papers{gap:16px;padding:8px 4px}
+.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffcc00 45%,#d49b00);box-shadow:inset 0 0 0 1.5px #b07f00;vertical-align:-3px;margin-inline-end:4px}
+.coinchip{display:inline-flex;align-items:center;background:var(--panel);border-radius:999px;padding:4px 10px;font-size:15px}
+.meav{position:relative}.meav .av{width:46px;height:46px;font-size:20px}
+.av.emo{font-size:1.25em}
+.av.fr-bronze{box-shadow:0 0 0 3px #cd7f32}.av.fr-silver{box-shadow:0 0 0 3px #c0c0c0,0 0 0 5px #8a8a8a}.av.fr-gold{box-shadow:0 0 0 3px #ffd700,0 0 10px 2px #ffcc0099}
+.av.fr-rainbow{box-shadow:0 0 0 3px #ff4d4d,0 0 0 6px #ffcc00,0 0 0 9px #2fbf71}.av.fr-neon{box-shadow:0 0 0 3px #39ff14,0 0 12px 3px #39ff14aa}
+.av.fr-fire{box-shadow:0 0 0 3px #ff5e00,0 0 14px 4px #ff3d00aa}.av.fr-stars{box-shadow:0 0 0 3px #a35ce0,0 0 0 6px #ffe680}.av.fr-ice{box-shadow:0 0 0 3px #9be7ff,0 0 12px 3px #6fd3ffaa}
+.tbadge{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 6px;border-radius:7px;font-size:11px;font-weight:700;color:#fff;background:#8a8f9c;vertical-align:1px}
+.tbadge.t1{background:#2fbf71}.tbadge.t2{background:#20b2aa}.tbadge.t3{background:#2f5bff}.tbadge.t4{background:#7b5cff}.tbadge.t5{background:#e8457a}.tbadge.t6{background:#ff8b1f}.tbadge.t7{background:#16171b}.tbadge.t8{background:linear-gradient(135deg,#bf953f,#fcf6ba,#aa771c);color:#16171b}.tbadge.t9{background:linear-gradient(135deg,#ff4d4d,#ffcc00,#2fbf71,#2f5bff)}.tbadge.t10{background:linear-gradient(135deg,#0b0f2e,#ff006e);box-shadow:0 0 6px #ff006e}
+.prtop{position:relative;padding-bottom:42px}
+.prbanner{width:100%;max-width:440px;margin:0 auto;aspect-ratio:1;border-radius:20px;background:var(--blue2) center/cover no-repeat;position:relative}
+.prcredit{position:absolute;bottom:10px;inset-inline-end:10px;background:#0009;color:#fff;font-size:12px;padding:3px 10px;border-radius:999px}
+.prav{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:88px;height:88px;font-size:38px;border:4px solid var(--bg)}
+.prname{text-align:center;font-size:24px}.prname b{font-weight:700}
+#profPg .q,#prdesc{text-align:center}
+.prbio{text-align:center;margin:0;font-size:16px}.prbio:empty{display:none}
+.prstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.prstats div{background:var(--panel);border-radius:14px;padding:10px;text-align:center;display:grid}.prstats b{font-size:22px}.prstats span{font-size:13px;color:var(--mute)}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.avgrid button{aspect-ratio:1;min-height:0;border-radius:50%;font-size:30px;padding:0;border:0}
+.avgrid button[aria-pressed=true],.frgrid button[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:3px}
+.frgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}.frgrid button{min-height:110px;display:grid;place-items:center;gap:4px;position:relative}.frgrid .av{width:54px;height:54px}
+.bngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.bngrid button{aspect-ratio:1;min-height:0;border-radius:14px;position:relative;border:0;background-size:cover!important;background-position:center!important}
+.bnimg{color:#1b1d24;background:#fff center/cover no-repeat}
+.lock{position:absolute;bottom:6px;left:6px;right:6px;background:#000a;color:#fff;font-style:normal;font-size:12px;border-radius:8px;padding:2px 4px;text-align:center}
+.by{position:absolute;bottom:6px;left:6px;right:6px;background:#0009;color:#fff;font-style:normal;font-size:11px;border-radius:8px;padding:2px 4px}
+.price{display:inline-flex;align-items:center;background:var(--yel);color:#16171b;font-size:12px;font-weight:700;border-radius:8px;padding:1px 6px;width:max-content}
+#museTabs{grid-template-columns:repeat(4,1fr)}#museTabs button{font-size:14px;padding:0 4px}
+.over.act{pointer-events:auto;cursor:pointer}.over.act #overin{cursor:default}
+.over .emorow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;background:none!important;padding:0!important;max-width:none!important;margin-top:4px}
+.over .emorow button{min-height:40px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;padding:0 12px}
+.over .emorow .skipb{font-size:15px;font-weight:700;background:#fff;color:#16171b;padding:0 18px}
+.over .whol{display:grid;gap:2px;font-size:14px;background:none!important;padding:0!important}
+.flyemo{position:absolute;bottom:18%;font-size:34px;pointer-events:none;animation:fly 1.8s ease-out forwards;z-index:3}
+@keyframes fly{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.15)}100%{transform:translateY(-220px) scale(1);opacity:0}}
+.reactpop{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);z-index:9;font-size:46px;font-weight:700;pointer-events:none;text-shadow:0 4px 0 #0003;white-space:nowrap}
+.reactpop.good{color:#ffcc00;-webkit-text-stroke:2px #16171b}.reactpop.bad{color:#fff;-webkit-text-stroke:2px #2f5bff}
+.reactpop.go{animation:rp 1.9s ease forwards}
+@keyframes rp{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+.langpick{position:fixed;inset:0;z-index:12;background:var(--blue);display:grid;place-items:center;padding:24px}
+.langpick .box{display:grid;gap:14px;width:min(100%,360px);text-align:center;color:#fff}
+.langpick h2{color:#fff;font-size:24px;margin:0 0 6px}
+.langpick button{min-height:64px;font-size:22px;font-weight:700;border-radius:18px;border:0;background:#fff;color:#16171b}
+#editPg textarea,#editPg input{width:100%}
+</style>
+<div id="langPick" class="langpick" hidden><div class="box"><h2>اختار لغتك · Choose your language</h2><button data-pl="ar">العربية</button><button data-pl="en">English</button></div></div>
+<div id="reactPop" class="reactpop" hidden></div>
+
+<section id="editPg" class="page" hidden><div class="scr">
+  <div class="bar"><button class="mini" data-back data-t="back">Back</button><b class="ptitle" data-t="editProfile">Edit profile</b><span class="coinchip"><span class="coin"></span><b data-coins>0</b></span></div>
+  <div class="seg" id="edtabs"><button data-e="av" data-t="avatar">Avatar</button><button data-e="fr" data-t="frame">Frame</button><button data-e="bn" data-t="banner">Banner</button></div>
+  <div class="stack" id="edbox"></div>
+  <h2 data-t="bio">Bio</h2>
+  <textarea id="edbio" maxlength="80" data-ph="bioPh" style="min-height:70px"></textarea>
+  <p class="note err" id="ednote"></p>
+  <button id="edbiosave" class="pri" data-t="save">Save</button>
+</div></section>
+
+<div id="priceSheet" class="sheetwrap" hidden><div class="panel">
+  <h2 data-t="priceQ">Price in coins (10–500)</h2>
+  <input id="prcinp" type="number" min="10" max="500" step="10" inputmode="numeric">
+  <p class="note err" id="prcnote"></p>
+  <div class="two"><button id="prcno" data-t="cancel">Cancel</button><button id="prcyes" class="pri" data-t="sellBanner">Sell as banner</button></div>
+</div></div>
+
+<div id="lvSheet" class="sheetwrap" hidden><div class="panel">
+  <div class="q" id="lpkind"></div>
+  <div class="lpbadge" id="lpnum"></div>
+  <div class="q" id="lplv"></div>
+  <span class="lpnew" id="lpnew" hidden></span>
+  <div class="lptitle" id="lptitle"></div>
+  <p class="lpdesc" id="lpdesc"></p>
+  <p class="note" id="lpnext"></p>
+  <button id="lpok" class="pri">Nice!</button>
+</div></div>
+
+<canvas id="confetti"></canvas>
+<script type="module" src="app.js?v=28"></script>
+</body>
+</html>
