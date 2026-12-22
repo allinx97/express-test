@@ -1718,7 +1718,7 @@ function aZoomReset(){aZ=1;aTx=0;aTy=0;aZoomApply()}
   $('abw').after(zb);zb.addEventListener('click',e=>{const b=e.target.closest('[data-az]');if(!b)return;const k=b.dataset.az;if(k==='in')aZoomBy(1.5);else if(k==='out')aZoomBy(1/1.5);else aZoomReset()});}
 acv.addEventListener('pointerdown',e=>{aPts.set(e.pointerId,[e.clientX,e.clientY]);
   if(aPts.size>=2){ // second finger: stop drawing, start pinch
-    e.preventDefault();aCur=null;artDraw();const [a,b]=[...aPts.values()];const r=acv.getBoundingClientRect();
+    e.preventDefault();aCur=null;aFill=null;artDraw();const [a,b]=[...aPts.values()];const r=acv.getBoundingClientRect();
     aPinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:aZ,L:r.left-aTx,T:r.top-aTy,ux:((a[0]+b[0])/2-r.left)/aZ,uy:((a[1]+b[1])/2-r.top)/aZ};
     try{acv.setPointerCapture(e.pointerId)}catch(_){}return}
 },true);
@@ -1726,13 +1726,14 @@ acv.addEventListener('pointermove',e=>{if(!aPts.has(e.pointerId))return;aPts.set
   if(aPinch&&aPts.size>=2){e.preventDefault();e.stopImmediatePropagation();const [a,b]=[...aPts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
     aZ=Math.max(ZMIN,Math.min(ZMAX,aPinch.z*d/aPinch.d));aTx=mx-aPinch.L-aZ*aPinch.ux;aTy=my-aPinch.T-aZ*aPinch.uy;aZoomApply()}
 },true);
-const aUp=e=>{aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
+let aFill=null; // Fill waits for the finger to lift, so a two-finger zoom never fills
+const aUp=e=>{if(aFill&&aFill.id===e.pointerId){const f=aFill;aFill=null;if(e.type==='pointerup'&&!aPinch&&aPts.size<=1&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){const s={t:'f',x:f.x,y:f.y,c:color};aRedo=[];aStrokes.push(s);paintOp(abctx,s);artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}}aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
 let aWaitAll=false;
 acv.addEventListener('pointerup',aUp,true);acv.addEventListener('pointercancel',aUp,true);
 acv.addEventListener('pointerdown',e=>{
   if(aPinch||aWaitAll||aPts.size>=2)return;
   e.preventDefault();const [x,y]=apt(e);$('anote').textContent='';
-  if(tool==='bucket'){const s={t:'f',x,y,c:color};aRedo=[];aStrokes.push(s);paintOp(abctx,s);artDraw();return}
+  if(tool==='bucket'){aFill={id:e.pointerId,x,y,cx:e.clientX,cy:e.clientY};return}
   try{acv.setPointerCapture(e.pointerId)}catch(_){}
   aCur={t:'s',c:tool==='eraser'?'#ffffff':color,w:curW(),p:[x,y]};if(curB())aCur.b=curB();artDraw();
 });
