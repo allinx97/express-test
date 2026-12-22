@@ -124,7 +124,7 @@ setInterval(()=>{const p=$('feedPg');if(p&&!p.hidden)drawFeed()},2000);
 
 /* =================== ALERTS =================== */
 const KIND={offer:'off',bid:'off',counter:'off',outbid:'off',sold:'off',sale:'off',won:'off',declined:'off',ended:'off',coll:'off',bidno:'off',
-  like:'soc',comment:'soc',reply:'soc',follow:'soc',gift:'soc',hang:'game',mp:'game',excl:'game',ann:'game',forged:'game',chal:'game',chal1h:'game'};
+  like:'soc',comment:'soc',reply:'soc',follow:'soc',gift:'soc',hang:'game',mp:'game',excl:'game',ann:'game',forged:'game',chal:'game',chal1h:'game',chalchg:'game',feedrm:'soc'};
 const ICON={offer:'🤝',bid:'🤝',counter:'↔️',outbid:'⬆️',sold:'💸',sale:'💸',won:'✅',declined:'✕',ended:'⌛',coll:'🏛️',bidno:'✕',like:'❤️',comment:'💬',reply:'↩️',follow:'➕',hang:'⭐',mp:'👑',excl:'🎁',ann:'📣',gift:'🎁',forged:'🥷',chal:'🏆',chal1h:'⏳'};
 let alTab='all',alPrevSeen=0;
 function alItems(){
@@ -136,9 +136,13 @@ function alItems(){
   for(const g of Object.values(likes))out.push(g);
   return out.sort((a,b)=>b.at-a.at);
 }
+// everything up to the newest alert counts as seen (also if the phone's clock is a little behind the server)
+function markAlerts(){let t=D.now();for(const [k,x] of Object.entries(D.notifs||{}))if(k!=='_loaded'&&x&&+x.at>t)t=+x.at;try{localStorage.setItem('dg_nseen_'+D.me,String(t))}catch(e){}D.renderBell&&D.renderBell()}
+const alOnTop=()=>{const p=$('alertsPg');if(!p||p.hidden||document.hidden)return false;const v=[...document.querySelectorAll('.mjpage,section.page')].filter(x=>!x.hidden);return v[v.length-1]===p};
+const alNew=()=>{const t=D.seenAt?D.seenAt():0;return Object.entries(D.notifs||{}).some(([k,x])=>k!=='_loaded'&&x&&+x.at>t)};
 function openAlerts(){
   alPrevSeen=D.seenAt?D.seenAt():0;
-  try{localStorage.setItem('dg_nseen_'+D.me,String(D.now()))}catch(e){}D.renderBell&&D.renderBell();
+  markAlerts();
   drawAlerts(true);
 }
 X.openAlerts=openAlerts;
@@ -158,7 +162,7 @@ async function drawAlerts(first){
   if(!L2.length)h+=`<p class="s2empty">${esc(tx('No alerts yet.','ما في تنبيهات للحين.'))}</p>`;
   const el=page('alertsPg','🔔 '+tx('Alerts','التنبيهات'),h);el.classList.add('s2pg');
   el.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{alTab=b.dataset.alt;drawAlerts()});
-  el.querySelector('[data-alall]').onclick=()=>{alPrevSeen=D.now();try{localStorage.setItem('dg_nseen_'+D.me,String(D.now()))}catch(e){}D.renderBell&&D.renderBell();drawAlerts()};
+  el.querySelector('[data-alall]').onclick=()=>{markAlerts();alPrevSeen=D.seenAt?D.seenAt():D.now();drawAlerts()};
   wireAlerts(el);liveButtons(el);
 }
 function alRow(x,isNew){
@@ -218,7 +222,7 @@ async function liveButtons(el){
   }
 }
 // new alerts arrive live while the page is open
-let alSig='';setInterval(()=>{const p=$('alertsPg');if(!p||p.hidden)return;const s=Object.keys(D.notifs||{}).join(',');if(s!==alSig){const first=!alSig;alSig=s;if(!first)drawAlerts()}},800);
+let alSig='';setInterval(()=>{const p=$('alertsPg');if(!p||p.hidden)return;if(D.me&&alOnTop()&&alNew())markAlerts(); /* an alert that lands while you're reading Alerts is seen: the red number goes away */const s=Object.keys(D.notifs||{}).join(',');if(s!==alSig){const first=!alSig;alSig=s;if(!first)drawAlerts()}},800);
 
 /* =================== FRIENDS & CHAT =================== */
 let ONL={},onlOff=null;

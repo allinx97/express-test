@@ -2308,14 +2308,14 @@ function watchNotifs(){
   if(notifUnsub){notifUnsub();notifUnsub=null}notifs={};
   if(!db||!acct)return;const u=acct.uid;
   notifUnsub=onValue(query(r('notifs/'+u),limitToLast(60)),s=>{const v=s.val()||{},old=notifs;notifs=v;
-    if((Object.keys(old).length||notifs._loaded)&&!(window.DGX&&DGX.notifOn&&!DGX.notifOn()))for(const k of Object.keys(v))if(!old[k]&&v[k]&&v[k].type)toast(n15(v[k].fromName)+' '+(window.DGX&&DGX.notifText?DGX.notifText(v[k]):T(v[k].type==='like'?'nLike':v[k].type==='sale'?'nSale':'nComment')));
+    if((Object.keys(old).length||notifs._loaded)&&!(window.DGX&&DGX.notifOn&&!DGX.notifOn()))for(const k of Object.keys(v))if(!old[k]&&v[k]&&v[k].type)toast((v[k].from===u&&v[k].type!=='chal'?'':n15(v[k].fromName)+' ')+(window.DGX&&DGX.notifText?DGX.notifText(v[k]):T(v[k].type==='like'?'nLike':v[k].type==='sale'?'nSale':'nComment')));
     notifs._loaded=1;renderBell();if(!$('notifPg').hidden)renderNotifs()},()=>{});
 }
 const seenAt=()=>+ls.get('dg_nseen_'+(acct&&acct.uid))||0;
 function renderBell(){
   if(!acct)return;const t=seenAt();
   const n=Object.entries(notifs).filter(([k,x])=>k!=='_loaded'&&x&&x.at>t&&!myBlocks[x.from]).length
-    +Object.values(chats).reduce((a,x)=>a+(x&&!myBlocks[x.with]&&x.unread?1:0),0)
+    +(window.DGX?0:Object.values(chats).reduce((a,x)=>a+(x&&!myBlocks[x.with]&&x.unread?1:0),0)) // 2.0: chats have their own badge on Friends & chat; the Alerts page doesn't list them
     +(window.DGX?0:Object.keys(freqs).filter(id=>!myBlocks[id]&&!friends[id]).length);
   document.querySelectorAll('[data-bell] .dotn').forEach(d=>{d.hidden=!n;d.textContent=n>9?'9+':n});
 }
