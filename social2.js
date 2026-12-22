@@ -241,7 +241,7 @@ function drawFc(first){
   const el=page('fcPg','💬 '+tx('Friends & chat','الأصدقاء والشات'),h);el.classList.add('s2pg');wireBack(el,'fcPg');
   const q=el.querySelector('[data-fcq]');let t=0;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{fcQ=q.value.trim();search(el)},300)};if(fcQ)search(el);
   el.querySelectorAll('[data-fco]').forEach(b=>b.onclick=()=>personSheet(b.dataset.fco,(fol[b.dataset.fco]||{}).name));
-  el.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>D.openDm(b.dataset.dm,b.dataset.n));
+  el.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>openChat(b.dataset.dm,b.dataset.n));
   const sa=el.querySelector('[data-fcall]');if(sa)sa.onclick=()=>{const L=el.querySelector('.fcon');L.style.flexWrap='wrap'};
   if(first)setTimeout(()=>{},0);
 }
@@ -259,7 +259,7 @@ async function personSheet(u,n){
   const st=status(u);
   const {el,close}=popup(`<div class="fcsheet"><div class="who">${av(u,n)}<div><b>${esc(D.n15(n))}</b><small style="${st?'':'color:#8a86a3'}">${st?'🟢 '+esc(st[0].toUpperCase()+st.slice(1)):esc(tx('Offline','غير متصل'))}${lv?` · ${esc(tx('Level','مستوى'))} ${lv} · ${esc(D.titleOf(lv))}`:''}</small></div></div>
     <button class="inv" data-inv>🎮 ${esc(tx('Invite to my game','ادعُه للعبتي'))}</button><button data-msg>💬 ${esc(tx('Message','رسالة'))}</button><button data-pr>👤 ${esc(tx('Open profile','افتح الملف'))}</button></div>`,[],{sheet:1,cls:'fcpop'});
-  el.querySelector('[data-msg]').onclick=()=>{close();D.openDm(u,n)};
+  el.querySelector('[data-msg]').onclick=()=>{close();openChat(u,n)};
   el.querySelector('[data-pr]').onclick=()=>{close();D.openProfile(u,n)};
   el.querySelector('[data-inv]').onclick=async()=>{close();await invite(u,n)};
 }
@@ -274,4 +274,7 @@ new MutationObserver(()=>{if(!D.me||!D.connected)return;const on=!$('artPg').hid
 // live chats list
 let fcSig='';setInterval(()=>{const p=$('fcPg');if(!p||p.hidden)return;const s=JSON.stringify(D.chats||{}).length+'|'+Object.keys(X.following?X.following():{}).length;if(s!==fcSig){const f=!fcSig;fcSig=s;if(!f&&document.activeElement!==p.querySelector('[data-fcq]'))drawFc()}},1000);
 
+// the chat must open on top: hide the Friends page under it (it comes back when the chat closes)
+function openChat(u,n){const fp=$('fcPg');if(fp&&!fp.hidden){fp.hidden=true;let seen=false,n=0;const t=setInterval(()=>{const dm=$('dmPg'),open=dm&&!dm.hidden;if(open)seen=true;if((seen&&!open)||(!seen&&++n>15)){clearInterval(t);if(D.me&&$('home')&&!$('home').hidden&&!document.querySelector('.mjpage:not([hidden]):not(#fcPg)'))openFriendsBack()}},300)}D.openDm(u,n)}
+function openFriendsBack(){const fp=$('fcPg');if(fp)fp.hidden=false}
 export function init(){}

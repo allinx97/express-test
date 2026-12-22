@@ -1796,7 +1796,7 @@ const GLYPHS=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=16)=>{const o=[];for
    '٤':[[.32,-1,-.22,-.62,.22,-.32,-.3,.08,-.25,.6,.32,1]],'٥':[arc(0,.3,.34,.55,0,P*2,20)],'٦':[[-.38,-.92,.25,-.62,.25,1]],'٧':[[-.45,-1,0,1,.45,-1]],'٨':[[-.45,1,0,-1,.45,1]],
    '٩':[[...arc(-.05,-.5,.3,.36,0,P*2,16),.25,-.5,.25,1]]};
   const out={};for(const [c,v] of Object.entries(G))out['g'+c]=v;for(const [c,v] of Object.entries(A))out['g'+c]=v;for(const [c,v] of Object.entries(N))out['g'+c]=v;return out})();
-function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(Math.round(Math.max(-600,Math.min(1600,cx+seg[i]*s))),Math.round(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
+window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(Math.round(Math.max(-600,Math.min(1600,cx+seg[i]*s))),Math.round(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
 function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
   const P=[],add=(x,y)=>P.push(Math.round(Math.max(-600,Math.min(1600,x))),Math.round(Math.max(-600,Math.min(1600,y))));
   if(k==='line'){add(cx,cy);add(ex,ey);return P}
@@ -1818,7 +1818,10 @@ function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
   else if(k==='arrow'){[[-1,-.25],[.2,-.25],[.2,-.62],[1,0],[.2,.62],[.2,.25],[-1,.25],[-1,-.25]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='moon'){for(let i=0;i<=30;i++){const a=Math.PI*.32+i/30*Math.PI*1.36;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}for(let i=0;i<=30;i++){const a=Math.PI*1.62-i/30*Math.PI*1.24;add(cx+.42*s+.82*s*Math.cos(a),cy+.95*s*Math.sin(a))}}
   else if(k==='cloud'){for(let i=0;i<=72;i++){const t=i/72*Math.PI*2,top=Math.sin(t)<0,R=1+(top?.13*Math.abs(Math.sin(3*t)):0);let y=.62*R*Math.sin(t);if(y>.42)y=.42;add(cx+s*R*Math.cos(t),cy+s*(y+.05))}}
-  else if(k==='speech'){const Q=[];for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;Q.push([Math.cos(t),.68*Math.sin(t)-.18]);if(i===30)Q.push([-.62,.95])}Q.forEach(([a,b])=>add(cx+a*s,cy+b*s))}
+  else if(k==='speech'){ /* a rounded bubble with a clean little tail at the bottom-left */
+    const L=-1,R=1,T=-.72,B=.38,rr=.34,Q=[],arcq=(x,y,a0,a1)=>{for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;Q.push([x+rr*Math.cos(a),y+rr*Math.sin(a)])}};
+    arcq(L+rr,T+rr,Math.PI,Math.PI*1.5);arcq(R-rr,T+rr,-Math.PI/2,0);arcq(R-rr,B-rr,0,Math.PI/2);
+    Q.push([-.12,B],[-.52,.92],[-.48,B]);arcq(L+rr,B-rr,Math.PI/2,Math.PI);Q.push(Q[0]);Q.forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='hexagon'){for(let i=0;i<=6;i++){const a=i*Math.PI/3;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
   else if(k==='diamond'){[[0,-1],[.7,0],[0,1],[-.7,0],[0,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='bolt'){[[.2,-1],[-.5,.15],[-.02,.15],[-.25,1],[.55,-.25],[.08,-.25],[.2,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
