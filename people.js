@@ -173,7 +173,7 @@ async function openProfile(id,name){
    ${adm?`<div class="pbio">${esc(tx("The game's maker 🎨","صانع اللعبة 🎨"))}</div>`:''}${prof.bio?`<div class="pbio">${esc(D.maskBad(prof.bio))}</div>`:''}
    <div class="mjstats thin"${adm&&!me?' hidden':''}>${adm?'':`<div><b>${fmt(st.games|0)}</b><small>${esc(tx('Games','ألعاب'))}</small></div><div><b>${fmt(st.wins|0)}</b><small>${esc(tx('Wins','فوز'))}</small></div>`}
      <div class="fl" data-fl="followers"><b>${fmt(Object.keys(fr).length)}</b><small>${esc(tx('Followers','متابعين'))} ›</small></div><div class="fl" data-fl="following"><b>${fmt(Object.keys(fo).length)}</b><small>${esc(tx('Following','يتابع'))} ›</small></div></div>`;
-  if(me&&!D.isAdmin)h+=`<div class="mywal"><span class="lk" title="${esc(tx('Only you can see this','بس إنت تشوف هذا'))}">🔒</span><span>${D.COIN}<b data-coins>${fmt(D.myCoins)}</b></span><span>🎨<b data-sup="paint">0</b></span><span>🖼️<b data-sup="canvas">0</b></span><span>🪵<b data-sup="wood">0</b></span><button class="wsmini" data-ws>🔨 ${esc(tx('Workshop','الورشة'))}</button></div>`;
+  if(me&&!D.isAdmin)h+=`<div class="mywal"><span class="lk" title="${esc(tx('Only you can see this','بس إنت تشوف هذا'))}">🔒</span><span>${D.COIN}<b data-coins>${fmt(D.myCoins)}</b></span><span>🎨<b data-sup="paint">${fmt(+((X.S&&X.S.sup)||{})["paint"]||0)}</b></span><span>🖼️<b data-sup="canvas">${fmt(+((X.S&&X.S.sup)||{})["canvas"]||0)}</b></span><span>🪵<b data-sup="wood">${fmt(+((X.S&&X.S.sup)||{})["wood"]||0)}</b></span><button class="wsmini" data-ws>🔨 ${esc(tx('Workshop','الورشة'))}</button></div>`;
   if(me&&D.isAdmin)h+=`<div class="prbtns"><button class="big" data-edit>✏️ ${esc(tx('Edit profile','عدّل الملف'))}</button></div>`;
   if(!me){
     const giftOn=lvl()>=20||D.isAdmin;

@@ -116,7 +116,7 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         },
         "favs": {
           "$pid": {
-            ".validate": "newData.isNumber()"
+            ".validate": "newData.isNumber() || (newData.hasChildren(['at']) &amp;&amp; newData.child('at').isNumber() &amp;&amp; (!newData.child('own').exists() || newData.child('own').isString()))"
           }
         },
         "bids": {
@@ -134,6 +134,35 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         },
         "renamedAt": {
           ".validate": "newData.isNumber() &amp;&amp; (newData.val() === data.val() || (newData.val() === now &amp;&amp; (!data.exists() || data.val() &lt;= now - 2592000000)))"
+        },
+        "lastCm": {
+          ".validate": "newData.isNumber() &amp;&amp; newData.val() === now"
+        },
+        "ohist": {
+          "$k": {
+            ".validate": "newData.hasChildren(['pid','a','t','at']) &amp;&amp; newData.child('t').isString() &amp;&amp; newData.child('t').val().length &lt;= 4 &amp;&amp; newData.child('a').isNumber() &amp;&amp; (!newData.child('w').exists() || (newData.child('w').isString() &amp;&amp; newData.child('w').val().length &lt;= 40)) &amp;&amp; (!newData.child('o').exists() || (newData.child('o').isString() &amp;&amp; newData.child('o').val().length &lt;= 20))"
+          }
+        },
+        "unfin": {
+          ".validate": "newData.hasChildren(['s','at']) &amp;&amp; newData.child('s').isString() &amp;&amp; newData.child('s').val().length &lt;= 500000 &amp;&amp; (!newData.child('n').exists() || (newData.child('n').isString() &amp;&amp; newData.child('n').val().length &lt;= 30)) &amp;&amp; (!newData.child('fr').exists() || (newData.child('fr').isString() &amp;&amp; newData.child('fr').val().length &lt;= 24)) &amp;&amp; (!newData.child('img').exists() || (newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 60000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,')))"
+        },
+        "cunfin": {
+          ".validate": "newData.hasChildren(['s','at']) &amp;&amp; newData.child('s').isString() &amp;&amp; newData.child('s').val().length &lt;= 500000 &amp;&amp; (!newData.child('n').exists() || (newData.child('n').isString() &amp;&amp; newData.child('n').val().length &lt;= 30)) &amp;&amp; (!newData.child('fr').exists() || (newData.child('fr').isString() &amp;&amp; newData.child('fr').val().length &lt;= 24)) &amp;&amp; (!newData.child('img').exists() || (newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 60000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,')))"
+        },
+        "chalClaim": {
+          "$day": {
+            ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 8"
+          }
+        },
+        "chalIn": {
+          "$day": {
+            ".validate": "newData.val() === true"
+          }
+        },
+        "chalWin": {
+          "$day": {
+            ".validate": "newData.hasChildren(['place','img']) &amp;&amp; newData.child('img').val().length &lt;= 200000"
+          }
         }
       }
     },
@@ -150,7 +179,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         ".read": "auth != null &amp;&amp; auth.uid === $uid",
         "$code": {
           ".write": "auth != null &amp;&amp; (newData.exists() ? (newData.child('from').val() === auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) : (auth.uid === $uid || data.child('from').val() === auth.uid))"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "lobbies": {
@@ -199,7 +229,7 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
           ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
           "$m": {
             ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; newData.child('uid').val() === auth.uid &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now)",
-            ".validate": "newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 150 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i)"
+            ".validate": "newData.child('text').isString() &amp;&amp; newData.child('text').val().length &lt;= 150 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i) &amp;&amp; (!newData.child('share').exists() || (newData.child('share').isString() &amp;&amp; newData.child('share').val() === auth.uid)) &amp;&amp; (!newData.child('re').exists() || (newData.child('re').child('u').isString() &amp;&amp; newData.child('re').child('w').isString() &amp;&amp; newData.child('re').child('w').val().length &lt;= 40))"
           }
         },
         "likes": {
@@ -228,13 +258,26 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
               ".validate": "newData.hasChildren(['u', 'e']) &amp;&amp; newData.child('e').isString() &amp;&amp; newData.child('e').val().length &lt;= 4"
             }
           }
+        },
+        "shared": {
+          ".write": "auth != null &amp;&amp; data.parent().child('meta/hostId').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null &amp;&amp; auth.uid === $uid &amp;&amp; root.child('rooms').child($code).child('players').child(auth.uid).exists()",
+            ".validate": "!newData.exists() || (newData.hasChildren(['img','word','at']) &amp;&amp; newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 200000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,') &amp;&amp; newData.child('word').isString() &amp;&amp; newData.child('word').val().length &lt;= 40)",
+            "h": {
+              "$u": {
+                ".write": "auth != null &amp;&amp; auth.uid === $u &amp;&amp; root.child('rooms').child($code).child('players').child(auth.uid).exists()",
+                ".validate": "newData.val() === true"
+              }
+            }
+          }
         }
       }
     },
     "online": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null &amp;&amp; auth.uid === $uid"
+        ".write": "(auth != null &amp;&amp; auth.uid === $uid) || (auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists())"
       }
     },
     "friendReq": {
@@ -244,7 +287,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
           ".read": "auth != null &amp;&amp; auth.uid === $from",
           ".write": "auth != null &amp;&amp; ((auth.uid === $from &amp;&amp; $from !== $to &amp;&amp; (!newData.exists() || !root.child('blocks').child($to).child($from).exists())) || (auth.uid === $to &amp;&amp; !newData.exists()))",
           ".validate": "newData.hasChildren(['name', 'at'])"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "friends": {
@@ -253,13 +297,14 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$fid": {
           ".write": "auth != null &amp;&amp; ((auth.uid === $uid &amp;&amp; (!newData.exists() || root.child('friendReq').child($uid).child($fid).exists())) || (auth.uid === $fid &amp;&amp; (!newData.exists() || root.child('friendReq').child($fid).child($uid).exists())))",
           ".validate": "newData.hasChildren(['name', 'at'])"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "blocks": {
       "$uid": {
         ".read": "auth != null &amp;&amp; auth.uid === $uid",
-        ".write": "auth != null &amp;&amp; auth.uid === $uid"
+        ".write": "(auth != null &amp;&amp; auth.uid === $uid) || (auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists())"
       }
     },
     "dms": {
@@ -270,7 +315,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
             ".write": "auth != null &amp;&amp; ($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid)) &amp;&amp; ((!data.exists() &amp;&amp; newData.child('uid').val() === auth.uid &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now) &amp;&amp; !root.child('blocks').child($cid.replace(auth.uid, '').replace('_', '')).child(auth.uid).exists()) || (data.exists() &amp;&amp; !newData.exists() &amp;&amp; data.child('uid').val() === auth.uid))",
             ".validate": "newData.hasChildren(['uid', 'text', 'at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &gt;= 1 &amp;&amp; newData.child('text').val().length &lt;= 300 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i)"
           }
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "userChats": {
@@ -278,7 +324,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         ".read": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
         "$cid": {
           ".write": "auth != null &amp;&amp; (auth.uid === $uid || (($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid)) &amp;&amp; ($cid.beginsWith($uid + '_') || $cid.endsWith('_' + $uid)) &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()))"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "reports": {
@@ -331,7 +378,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$id": {
           ".write": "auth != null &amp;&amp; (auth.uid === $uid || (auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()))",
           ".validate": "newData.hasChildren(['img', 'at']) &amp;&amp; newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 200000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,') &amp;&amp; newData.child('at').isNumber()"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "posts": {
@@ -349,7 +397,7 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "own"
       ],
       "$pid": {
-        ".write": "auth != null &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.child('uid').val() === auth.uid) || (data.exists() &amp;&amp; (data.child('own').val() === auth.uid || (!data.child('own').exists() &amp;&amp; data.child('uid').val() === auth.uid))) || (data.exists() &amp;&amp; newData.exists() &amp;&amp; newData.child('own').val() === auth.uid &amp;&amp; (data.child('price').val() &gt; 0 || data.child('st').val() === 'c')))",
+        ".write": "auth != null &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.child('uid').val() === auth.uid) || (data.exists() &amp;&amp; (data.child('own').val() === auth.uid || (!data.child('own').exists() &amp;&amp; data.child('uid').val() === auth.uid))) || (data.exists() &amp;&amp; newData.exists() &amp;&amp; newData.child('own').val() === auth.uid &amp;&amp; (data.child('price').val() &gt; 0 || data.child('st').val() === 'c' || (data.child('ctr').child(auth.uid).child('a').exists() &amp;&amp; newData.child('lastSold').val() === data.child('ctr').child(auth.uid).child('a').val()))))",
         ".validate": "newData.hasChildren(['uid','name','word','img','at','likes'])",
         "img": {
           ".validate": "newData.isString() &amp;&amp; newData.val().length &lt;= 200000 &amp;&amp; newData.val().beginsWith('data:image/jpeg;base64,')"
@@ -375,9 +423,15 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
           }
         },
         "comments": {
-          "$u": {
-            ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists() &amp;&amp; auth.uid === $u &amp;&amp; !data.exists() &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now)",
-            ".validate": "newData.hasChildren(['name','text','at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &gt;= 1 &amp;&amp; newData.child('text').val().length &lt;= 60 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\\\.)/i)"
+          "$c": {
+            ".write": "auth != null &amp;&amp; root.child('posts').child($pid).child('uid').exists() &amp;&amp; ((!data.exists() &amp;&amp; newData.exists() &amp;&amp; (newData.child('u').val() === auth.uid || (!newData.child('u').exists() &amp;&amp; $c === auth.uid)) &amp;&amp; (!root.child('mod').child(auth.uid).child('mute').exists() || root.child('mod').child(auth.uid).child('mute').val() &lt; now) &amp;&amp; (!root.child('users').child(auth.uid).child('lastCm').exists() || root.child('users').child(auth.uid).child('lastCm').val() &lt; now - 4000)) || (!newData.exists() &amp;&amp; (data.child('u').val() === auth.uid || $c === auth.uid || (root.child('posts').child($pid).child('own').exists() ? root.child('posts').child($pid).child('own').val() === auth.uid : root.child('posts').child($pid).child('uid').val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')))",
+            ".validate": "newData.hasChildren(['name','text','at']) &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length &gt;= 1 &amp;&amp; newData.child('text').val().length &lt;= 60 &amp;&amp; !newData.child('text').val().matches(/(https?:|www\\.)/i) &amp;&amp; (!newData.child('re').exists() || (newData.child('re').isString() &amp;&amp; newData.child('re').val().length &lt;= 20))",
+            "lk": {
+              "$u": {
+                ".write": "auth != null &amp;&amp; auth.uid === $u &amp;&amp; data.parent().parent().exists() &amp;&amp; data.parent().parent().child('u').val() !== auth.uid &amp;&amp; $c !== auth.uid",
+                ".validate": "newData.val() === true"
+              }
+            }
           }
         },
         "react": {
@@ -388,6 +442,11 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         },
         "real": {
           ".read": "auth.token.email === 'u61646d696e@drawguess.app'"
+        },
+        "hist": {
+          "$h": {
+            ".validate": "newData.hasChildren(['t','at']) &amp;&amp; newData.child('t').isString() &amp;&amp; newData.child('t').val().length &lt;= 8 &amp;&amp; (!newData.child('a').exists() || (newData.child('a').isNumber() &amp;&amp; newData.child('a').val() &gt;= 0 &amp;&amp; newData.child('a').val() &lt;= 10000000)) &amp;&amp; (!newData.child('n').exists() || (newData.child('n').isString() &amp;&amp; newData.child('n').val().length &lt;= 20)) &amp;&amp; (!newData.child('fn').exists() || (newData.child('fn').isString() &amp;&amp; newData.child('fn').val().length &lt;= 30)) &amp;&amp; (!data.exists() || auth.token.email === 'u61646d696e@drawguess.app')"
+          }
         }
       }
     },
@@ -404,7 +463,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$pid": {
           ".write": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app' || (!newData.exists() &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('own').val() !== $uid) || (newData.exists() &amp;&amp; newData.parent().parent().parent().child('posts').child($pid).child('own').val() === $uid))",
           ".validate": "newData.isNumber()"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "lbArt": {
@@ -423,7 +483,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$id": {
           ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('from').val() === auth.uid &amp;&amp; $uid !== auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) || auth.uid === $uid)",
           ".validate": "newData.hasChildren(['type', 'from', 'at'])"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "avatars": {
@@ -465,7 +526,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$id": {
           ".write": "auth != null &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (!data.exists() &amp;&amp; newData.child('from').val() === auth.uid &amp;&amp; !root.child('blocks').child($uid).child(auth.uid).exists()) || (auth.uid === $uid &amp;&amp; data.exists() &amp;&amp; newData.exists()))",
           ".validate": "newData.hasChildren(['from','at']) &amp;&amp; (auth.token.email === 'u61646d696e@drawguess.app' || (data.exists() &amp;&amp; newData.child('coins').val() === data.child('coins').val() &amp;&amp; newData.child('paint').val() === data.child('paint').val() &amp;&amp; newData.child('canvas').val() === data.child('canvas').val() &amp;&amp; newData.child('wood').val() === data.child('wood').val() &amp;&amp; newData.child('frame').val() === data.child('frame').val()) || (!data.exists() &amp;&amp; ((newData.child('kind').val() === 'sale' &amp;&amp; newData.child('coins').val() &lt;= 6000 &amp;&amp; !newData.child('paint').exists() &amp;&amp; !newData.child('canvas').exists() &amp;&amp; !newData.child('wood').exists() &amp;&amp; !newData.child('frame').exists()) || (newData.child('kind').val() === 'tip' &amp;&amp; newData.child('coins').val() &lt;= 20 &amp;&amp; !newData.child('frame').exists()) || (newData.child('kind').val() === 'welcome' &amp;&amp; $uid === auth.uid &amp;&amp; $id === 'welcome' &amp;&amp; newData.child('coins').val() &lt;= 100 &amp;&amp; newData.child('paint').val() &lt;= 5 &amp;&amp; newData.child('canvas').val() &lt;= 5 &amp;&amp; newData.child('wood').val() &lt;= 10) || (newData.child('kind').val() === 'gift' &amp;&amp; $uid !== auth.uid &amp;&amp; root.child('users').child(auth.uid).child('xp').val() &gt;= 12635 &amp;&amp; !(newData.child('coins').val() &gt; 200) &amp;&amp; !(newData.child('paint').val() &gt; 20) &amp;&amp; !(newData.child('canvas').val() &gt; 20) &amp;&amp; !(newData.child('wood').val() &gt; 20) &amp;&amp; !newData.child('frame').exists()))))"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "bids": {
@@ -497,7 +559,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$x": {
           ".write": "auth != null &amp;&amp; (auth.uid === $uid || (auth.uid === $x &amp;&amp; !newData.exists()))",
           ".validate": "newData.hasChildren(['name','at'])"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "followers": {
@@ -506,7 +569,8 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
         "$x": {
           ".write": "auth != null &amp;&amp; (auth.uid === $x || (auth.uid === $uid &amp;&amp; !newData.exists()))",
           ".validate": "newData.hasChildren(['name','at'])"
-        }
+        },
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app' &amp;&amp; !newData.exists()"
       }
     },
     "wall": {
@@ -536,6 +600,69 @@ textarea{width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;background:
       ".read": "auth != null",
       "$id": {
         ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === auth.uid) || auth.token.email === 'u61646d696e@drawguess.app')"
+      }
+    },
+    "feed": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at",
+        "u"
+      ],
+      "$id": {
+        ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.child('by').val() === auth.uid) || (!newData.exists() &amp;&amp; (data.child('at').val() &lt; now - 604800000 || data.child('by').val() === auth.uid || auth.token.email === 'u61646d696e@drawguess.app')))",
+        ".validate": "newData.hasChildren(['t','by','u','at']) &amp;&amp; newData.child('t').isString() &amp;&amp; newData.child('t').val().length &lt;= 8 &amp;&amp; newData.child('u').isString() &amp;&amp; newData.child('u').val().length &lt;= 40 &amp;&amp; (!newData.child('n').exists() || (newData.child('n').isString() &amp;&amp; newData.child('n').val().length &lt;= 20)) &amp;&amp; (!newData.child('to').exists() || (newData.child('to').isString() &amp;&amp; newData.child('to').val().length &lt;= 20)) &amp;&amp; (!newData.child('w').exists() || (newData.child('w').isString() &amp;&amp; newData.child('w').val().length &lt;= 40)) &amp;&amp; (!newData.child('a').exists() || newData.child('a').isNumber()) &amp;&amp; (!newData.child('lvl').exists() || newData.child('lvl').isNumber())"
+      }
+    },
+    "chal": {
+      ".read": "auth != null",
+      "days": {
+        "$day": {
+          ".write": "auth != null &amp;&amp; (!data.exists() || auth.token.email === 'u61646d696e@drawguess.app')",
+          ".validate": "newData.child('theme').child('en').isString() &amp;&amp; newData.child('theme').child('en').val().length &lt;= 60"
+        }
+      },
+      "ent": {
+        "$day": {
+          "$uid": {
+            ".write": "auth != null &amp;&amp; ((auth.uid === $uid &amp;&amp; !data.exists() &amp;&amp; newData.exists()) || auth.token.email === 'u61646d696e@drawguess.app')",
+            ".validate": "newData.hasChildren(['img','n','at']) &amp;&amp; newData.child('img').isString() &amp;&amp; newData.child('img').val().length &lt;= 200000 &amp;&amp; newData.child('img').val().beginsWith('data:image/jpeg;base64,') &amp;&amp; newData.child('n').isString() &amp;&amp; newData.child('n').val().length &lt;= 20 &amp;&amp; (!newData.child('w').exists() || (newData.child('w').isString() &amp;&amp; newData.child('w').val().length &lt;= 30))"
+          }
+        }
+      },
+      "votes": {
+        "$day": {
+          "$uid": {
+            ".write": "auth != null &amp;&amp; (auth.uid === $uid || auth.token.email === 'u61646d696e@drawguess.app')",
+            ".validate": "newData.isString() &amp;&amp; newData.val() !== $uid &amp;&amp; root.child('chal').child('ent').child($day).child(newData.val()).exists()"
+          }
+        }
+      },
+      "res": {
+        "$day": {
+          ".write": "auth != null &amp;&amp; (!data.exists() || data.child('by').val() === auth.uid || auth.token.email === 'u61646d696e@drawguess.app')"
+        }
+      }
+    },
+    "cheat": {
+      ".read": "auth.token.email === 'u61646d696e@drawguess.app'",
+      "$wk": {
+        ".write": "auth.token.email === 'u61646d696e@drawguess.app'",
+        "at": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        },
+        "fast": {
+          "$uid": {
+            ".write": "auth != null &amp;&amp; auth.uid === $uid",
+            ".validate": "newData.hasChildren(['n']) &amp;&amp; newData.child('n').isNumber()"
+          }
+        },
+        "farm": {
+          "$pair": {
+            ".write": "auth != null &amp;&amp; (newData.child('a').val() === auth.uid || newData.child('b').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['a','b','n']) &amp;&amp; $pair === newData.child('a').val() + '_' + newData.child('b').val() &amp;&amp; newData.child('n').isNumber() &amp;&amp; ((!data.exists() &amp;&amp; newData.child('n').val() === 1) || newData.child('n').val() === data.child('n').val() + 1)"
+          }
+        }
       }
     }
   }
