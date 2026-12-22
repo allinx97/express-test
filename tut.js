@@ -48,7 +48,7 @@ function mark(k){if(!D.me)return;H=H||{};H[k]=true;update(r(`users/${D.me}/hints
 function closeHint(){if(!cur)return;cur.w.remove();if(cur.t)cur.t.classList.remove('tglow');cur=null}
 function showHint(k,t,title,sub,place){
   if(cur&&cur.k===k){position();return}closeHint();
-  const w=document.createElement('div');w.className='thint';w.innerHTML=`<i class="tarr"></i><b>💡 ${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}<button data-ok>${esc(tx('Got it','فهمت'))}</button>`;
+  const w=document.createElement('div');w.className='thint';w.innerHTML=`<i class="tarr"></i>${title.includes('\n')?`<span class="tlines">${title.split('\n').map(l=>`<b>${esc(l)}</b>`).join('')}</span>`:`<b>💡 ${esc(title)}</b>`}${sub?`<small>${esc(sub)}</small>`:''}<button data-ok>${esc(tx('Got it','فهمت'))}</button>`;
   document.body.appendChild(w);t.classList.add('tglow');cur={k,t,w,place};
   w.querySelector('[data-ok]').onclick=e=>{e.stopPropagation();mark(k);closeHint();setTimeout(tick,50)};position();
 }
@@ -73,7 +73,7 @@ function want(){ // which hint should show right now (only one)
     return null}
   const pr=$('prPg2');
   if(pr&&!pr.hidden&&[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden).pop()===pr){
-    const sw=pr.querySelector('.prsw .swi');if(!seen('show')&&vis(sw))return ['show',sw,tx('🖼️ Your Showroom = paintings you own. ⭐ Favorites = paintings you love (only you see them).','🖼️ معرضك = اللوحات اللي تملكها. ⭐ المفضلة = اللوحات اللي تحبها (بس إنت تشوفها).'),'','below'];
+    const sw=pr.querySelector('.prsw .swi');if(!seen('show')&&vis(sw))return ['show',sw,tx('🖼️ Showroom = paintings you own\n⭐ Favorites = paintings you love (for your eyes only)','🖼️ المعرض = اللوحات اللي تملكها\n⭐ المفضلة = اللوحات اللي تحبها (لعيونك بس)'),'','below'];
     const wl=pr.querySelector('.mywal');if(!seen('coins')&&seen('show')&&vis(wl))return ['coins',wl,tx('🔒 Only you can see your coins & supplies.','🔒 بس إنت تشوف عملاتك وأدواتك.'),'','below']}
   return null}
 function tick(){if(!D.me||D.isAdmin||H===null){closeHint();return}const w=want();if(!w){closeHint();return}showHint(...w)}
@@ -98,7 +98,7 @@ const css=document.createElement('style');css.textContent=`
 .tbt{display:flex;justify-content:space-between;align-items:center}.tbt button{border:0;background:none;font-weight:900;color:#8a86a3;font-size:16px}.tbt .go{background:#3b5bfd;color:#fff;border-radius:16px;padding:12px 20px;font-size:17px}
 .tglow{outline:4px solid #ffd60a!important;outline-offset:3px;box-shadow:0 0 18px 4px #ffd60a99!important;border-radius:18px}
 .thint{position:fixed;z-index:9400;background:#25213b;color:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 8px 24px #0005;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.thint b{font-size:16px;line-height:1.35}.thint small{color:#c9c5e6;font-weight:700}.thint button{border:0;background:#ffd60a;color:#2a2000;font-weight:900;border-radius:12px;padding:6px 14px;margin-top:4px}
+.thint b{font-size:16px;line-height:1.35}.thint .tlines{display:flex;flex-direction:column;gap:6px}.thint .tlines b{display:block;background:#ffffff14;border-radius:10px;padding:6px 10px}.thint small{color:#c9c5e6;font-weight:700}.thint button{border:0;background:#ffd60a;color:#2a2000;font-weight:900;border-radius:12px;padding:6px 14px;margin-top:4px}
 .thint.up .tarr{bottom:-24px;border-top-color:#25213b}.thint.dn .tarr{top:-24px;border-bottom-color:#25213b}
 `;document.head.appendChild(css);
 export function init(){}
