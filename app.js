@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=38';
-import * as W from './words.js?v=38';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=49';
+import * as W from './words.js?v=49';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -130,7 +130,7 @@ function msg(el,t,bad){el.textContent=t||'';el.classList.toggle('err',!!bad)}
 // a short message that floats on top, so it's seen even when a page or pop-up covers the main menu
 function floatToast(t,bad){if(!t)return;let el=$('ftoast');if(!el){el=document.createElement('div');el.id='ftoast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.textContent=t;el.className=bad?'bad':'';el.hidden=false;void el.offsetWidth;el.classList.add('on');clearTimeout(floatToast.t);floatToast.t=setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{el.hidden=true},250)},3800)}
-function toast(t,bad){let ps=0;try{ps=pageStack.length}catch(e){}if(t&&(document.querySelector('.mjpage:not([hidden]),.mjwrap')||ps)){floatToast(t,bad);return}
+function toast(t,bad){if(t&&code&&M&&(M.phase==='lobby'||!$('lobby').hidden)){floatToast(t,bad);return}let ps=0;try{ps=pageStack.length}catch(e){}if(t&&(document.querySelector('.mjpage:not([hidden]),.mjwrap')||ps)){floatToast(t,bad);return}
   const el=!code?$('hmsg'):M&&M.phase==='lobby'?$('lmsg'):M&&M.phase==='end'?$('emsg'):null;
   if(el){msg(el,t,bad);clearTimeout(toastT);toastT=setTimeout(()=>{msg(el,'');if(code)render()},4500)}else flash(t)}
 function flash(t){const v=$('votebar');v.textContent=t;v.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>{v.hidden=true},3500)}
@@ -142,7 +142,7 @@ const amDrawer=()=>M&&M.phase==='play'&&M.turn&&M.turn.drawer===me;
 const live=()=>M&&M.turn&&now()>=M.turn.start;
 const base=()=>'rooms/'+code;
 const kickedSet=()=>M&&M.kicked||{};
-const gone=id=>!players[id]||players[id].left||!!kickedSet()[id];
+const gone=id=>!players[id]||players[id].left||!!kickedSet()[id]||!!(M&&M.off&&M.off[id]&&!online.has(id)&&id!==me); // off: lost signal for too long (the host's phone marks it)
 const activeIds=()=>Object.keys(players).filter(id=>!gone(id)&&online.has(id)).sort((a,b)=>(players[a].joinedAt||0)-(players[b].joinedAt||0));
 
 /* ---------- avatars ---------- */
@@ -399,7 +399,7 @@ function exitRoom(note,bad){
   if(c&&me){const p=r(`presence/${c}/${me}`);onDisconnect(p).cancel().catch(()=>{});remove(p).catch(()=>{});remove(r(`rooms/${c}/requests/${me}`)).catch(()=>{})}
   code=null;M=null;players={};strokes=new Map();guesses=[];chat=[];
   ls.set('dg_last',null);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  closeSheets();$('chatSheet').hidden=true;show('home');renderHome();setOnlineRoom();if(note)msg($('hmsg'),note,bad);
+  closeSheets();$('chatSheet').hidden=true;if(window.DGX&&DGX.roomLeft)DGX.roomLeft();show('home');renderHome();setOnlineRoom();if(note)msg($('hmsg'),note,bad);
 }
 async function leaveRoom(){
   if(!code)return;const c=code;
@@ -445,6 +445,7 @@ function render(){
       return;
     }
   }
+  if(window.DGX&&DGX.roomPhase&&M.phase!=='lobby'&&!(lobbyGid&&lobbyGid===M.gid&&M.phase==='end'))DGX.roomPhase(M.phase);
   if(M.phase==='lobby')renderLobby();
   else if(M.phase==='play')renderGame();
   else if(lobbyGid&&lobbyGid===M.gid)renderLobby(); // 2.0: a player tapped Lobby after the game: they wait in the room
@@ -458,7 +459,7 @@ function plistHTML(ids){
 const CROWN='<svg class="crown" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z" fill="currentColor"/></svg>';
 const PEN='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11L3 21zM16 5.5l2.5 2.5 2-2-2.5-2.5z" fill="currentColor"/></svg>';
 function renderLobby(){
-  show('lobby');
+  if(!(window.DGX&&DGX.roomPeek))show('lobby');
   $('lcode').textContent=code;
   const ids=Object.keys(players).filter(id=>!gone(id)).sort((a,b)=>(players[a].joinedAt||0)-(players[b].joinedAt||0));
   $('plist').innerHTML=plistHTML(ids);
@@ -2705,6 +2706,7 @@ window.DG={setBadLive,BAD_BASE,normW,
   get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
   FRAMES,AVATARS,ownedItem,buyItem:(k,it)=>buyItem(k,it),drawAvatar:()=>{artMode='avatar';cardId=me;openArtStudio()},openReport:(...a)=>openReport(...a),blockUser:(...a)=>blockUser(...a),
   get friendsMap(){return friends},get chats(){return chats},seenAt:()=>seenAt(),isHost:()=>isHost(),nameOf:id=>nameOf(id),get online(){return online},catName,isCustom,
+  get presenceReady(){return presenceReady},leaveRoom:()=>leaveRoom(),saveSet:(p,w)=>saveSet(p,w),CATS,GROUPS,
   goLobbyLocal:()=>{if(M){lobbyGid=M.gid;render()}},
   curGuesses:()=>curGuesses(),get likes(){return likes},get rdone(){return rdone},myDraws,turnPics,turnLikes:n=>turnLikes(n),closeRecap:()=>closeRecap(),amDrawer:()=>amDrawer(),live:()=>live(),
   ensurePost:d=>ensurePost(d),draftFull:()=>draftFull(),myName:()=>myName(),get chat(){return chat},renderChat:()=>renderChat(),kickedSet:()=>kickedSet(),gone:id=>gone(id),get armedKey(){return armed.key},
@@ -2720,4 +2722,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=38').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=49').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

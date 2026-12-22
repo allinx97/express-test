@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=48';
-import {ico} from './icons.js?v=48';
+import {AVATARS2,BANNERS2} from './art.js?v=49';
+import {ico} from './icons.js?v=49';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -430,7 +430,7 @@ function openShop(tab){
     body+=`<p class="mjsub">${esc(tx('Buy supplies with coins. Selling them back is in the Workshop.','اشترِ أدوات بالكوينز. البيع في الورشة.'))}</p>`;
     for(const [k,e,en,a] of [['paint','🎨','Paint','صبغ'],['canvas','🖼️','Canvas','كانفس'],['wood','🪵','Wood','خشب']])
       body+=`<div class="mjrow"><span style="font-size:28px">${e}</span><div class="grow"><b>${esc(tx(en,a))}</b><small>${esc(tx('You have','عندك'))} ${D.isAdmin?'∞':fmt(S.sup[k])}</small></div><button class="pri" data-buysup="${k}">🪙 ${E('buy'+en)}</button></div>`;
-    body+=`<div class="mjrow" style="background:#fff8e1;border-color:#ffd98a"><span style="font-size:28px">📦</span><div class="grow"><b>${esc(tx('Starter pack','باقة البداية'))}</b><small>${esc(tx('10 paint + 5 canvas + 10 wood','١٠ صبغ + ٥ كانفس + ١٠ خشب'))}</small></div><button class="pri" data-pack>🪙 ${E('starterPack')}</button></div>`;
+    body+=`<div class="mjrow spk" style="background:#fff8e1;border-color:#ffd98a"><span style="font-size:28px">📦</span><div class="grow"><b>${esc(tx('Starter pack','باقة البداية'))}</b><small>${esc(tx('10 paint + 5 canvas + 10 wood','١٠ صبغ + ٥ كانفس + ١٠ خشب'))}</small></div><button class="pri" data-pack>🪙 ${E('starterPack')}</button></div>`;
   }
   const el=page('shopPg','🛍️ '+tx('Shop','المتجر'),body);openRefreshers.set('shopPg',()=>openShop());
   el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{shopTab=b.dataset.st;openShop()});
@@ -901,7 +901,7 @@ function renderAnn(){const b=$('annBar');if(!b)return;const a=ANN;const on=a&&a.
 /* ---------- start ---------- */
 let startedFor='';
 export function start(){
-  for(const f of ['paint','people','admin2','adm3','tut','play','game2','social2','chal','update','home2'])import(`./${f}.js?v=48`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
+  for(const f of ['paint','people','admin2','adm3','tut','play','room','game2','social2','chal','update','home2'])import(`./${f}.js?v=49`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
   try{D.applyLang()}catch(e){}
   onValue(r('config/eco'),s=>{ECO={...ECO0,...(s.val()||{})};refreshOpen()},()=>{});
   onValue(r('config/events'),s=>{EVENTS=s.val()||{};refreshOpen()},()=>{});

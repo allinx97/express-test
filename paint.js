@@ -256,6 +256,7 @@ $('artPg').querySelector('[data-back]').addEventListener('click',e=>{
 },true);
 function clearUnfinIfEmpty(){}
 function leaveStudio(msg){exOff();try{D.backPage()}catch(e){}if(msg)D.toast(msg)}
+X.exPark=()=>{if(!exOn)return;const st=D.aStrokes||[];if(st.length&&!exPaintOver)saveUnfin(true).catch(()=>{});try{closeMj('exLastPg')}catch(e){}leaveStudio()}; // a game starts while you draw: the painting waits for you as unfinished
 // Done runs first while Express is on
 $('asave').addEventListener('click',e=>{if(!exOn)return;e.stopImmediatePropagation();exSave()},true);
 function exSave(force){
