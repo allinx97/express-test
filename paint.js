@@ -399,27 +399,41 @@ async function priceCard(p,mine){
 }
 const cmList=p=>Object.entries(p.comments||{}).filter(([k,c])=>c&&typeof c==='object').map(([k,c])=>({id:k,u:c.u||k,...c})).filter(c=>!(D.myBlocks||{})[c.u]).sort((a,b)=>(+b.at||0)-(+a.at||0));
 const agoS=ts=>{const m=Math.max(0,Math.floor((D.now()-(+ts||D.now()))/6e4));return m<1?tx('now','الحين'):m<60?m+tx('m','د'):m<1440?Math.floor(m/60)+tx('h','س'):Math.floor(m/1440)+tx('d','ي')};
-const cmRow=(p,c)=>{const lk=c.lk||{},n=Object.keys(lk).length,me=!!lk[D.me];
-  return `<div class="cm2"><span class="piav">${D.avFor(c.u,c.name)}</span><div class="cmb"><b data-prof="${esc(c.u)}" data-pn="${esc(c.name)}">${esc(D.n15(c.name))}</b><div>${c.re?`<span class="cmre">@${esc(D.n15(c.re))}</span> `:''}${esc(D.maskBad(c.text||''))}</div><small>${esc(agoS(c.at))} · <button class="cmrep" data-crep="${esc(c.name)}">${esc(tx('Reply','رد'))}</button></small></div>
-   ${isMine(p)&&c.u!==D.me?`<button class="cmdel" data-cdel="${esc(c.id)}" aria-label="${esc(tx('Delete','احذف'))}">🗑️</button>`:`<button class="cmlk ${me?'on':''}" data-clk="${esc(c.id)}" ${c.u===D.me?'disabled':''}>${me?'❤':'♡'}${n?`<i>${n}</i>`:''}</button>`}</div>`};
+// replies sit under the comment they answer. New replies remember its id (pa); older ones only have a name, so they go under that player's last comment before them
+function cmThreads(p){
+  const cs=cmList(p),by={},T=[],raw=p.comments||{};for(const c of cs)by[c.id]=c;
+  const asc=[...cs].reverse(),root={},g={};
+  const grp=(id,c)=>g[id]||(T.push(g[id]={id,c,at:c?+c.at||0:0,re:[]}),g[id]);
+  for(const c of asc){let pid='';
+    if(c.pa)pid=root[c.pa]||c.pa;
+    else if(c.re){const q=asc.filter(x=>x!==c&&(+x.at||0)<=(+c.at||0)&&D.n15(x.name)===D.n15(c.re)).pop();if(q)pid=root[q.id]||q.id}
+    if(pid&&pid!==c.id){root[c.id]=pid;const t=grp(pid,by[pid]);t.re.push(c);if(!t.c&&!t.at)t.at=+c.at||0;t.gone=!t.c;t.hid=!t.c&&!!raw[pid]}
+    else{root[c.id]=c.id;grp(c.id,c)}}
+  return T.sort((a,b)=>b.at-a.at);
+}
+const cmThread=(p,t,max)=>{const R=max&&t.re.length>max?t.re.slice(0,max):t.re,more=t.re.length-R.length;
+  return `<div class="cmth">${t.c?cmRow(p,t.c,t.id):`<div class="cm2 cmgone">🗑️ ${esc(t.hid?tx('Hidden comment','تعليق مخفي'):tx('This comment was deleted','هالتعليق انحذف'))}</div>`}${R.length?`<div class="cmrs">${R.map(c=>cmRow(p,c,t.id)).join('')}${more?`<button class="cmmore" data-allcom>${esc(tx(`See ${more} more ${more===1?'reply':'replies'}`,`شوف ${more} ${more===1?'رد':'ردود'} زيادة`))}</button>`:''}</div>`:''}</div>`};
+const cmRow=(p,c,rt)=>{const own1=c.u===D.me,lk=c.lk||{},n=Object.keys(lk).length,me=!!lk[D.me];
+  return `<div class="cm2"><span class="piav">${D.avFor(c.u,c.name)}</span><div class="cmb"><b data-prof="${esc(c.u)}" data-pn="${esc(c.name)}">${esc(D.n15(c.name))}</b><div>${c.re?`<bdi class="cmre" dir="ltr">@${esc(D.n15(c.re))}</bdi> `:''}<bdi>${esc(D.maskBad(c.text||''))}</bdi></div><small>${esc(agoS(c.at))} · <button class="cmrep" data-crep="${esc(c.name)}" data-pa="${esc(rt||c.id)}">${esc(tx('Reply','رد'))}</button></small></div>
+   ${own1?`<span class="cmown">${n?`<span class="cmlk on">❤<i>${n}</i></span>`:''}<button class="cmdel" data-cdel="${esc(c.id)}" aria-label="${esc(tx('Delete','احذف'))}">🗑️</button></span>`:isMine(p)?`<button class="cmdel" data-cdel="${esc(c.id)}" aria-label="${esc(tx('Delete','احذف'))}">🗑️</button>`:`<button class="cmlk ${me?'on':''}" data-clk="${esc(c.id)}">${me?'❤':'♡'}${n?`<i>${n}</i>`:''}</button>`}</div>`};
 const cmForm=p=>p.st==='c'?'':`<form data-cform class="cmform"><input data-cinp maxlength="60" placeholder="${esc(tx('Add a comment…','أضف تعليق…'))}"><button class="cmsend" aria-label="${esc(tx('Send','أرسل'))}">➤</button></form>`;
 async function commentsCard(p){
-  const cs=cmList(p);
+  const cs=cmList(p),th=cmThreads(p);
   return `<div class="pcard2 pcom"><div class="pprow"><b class="pch">💬 ${esc(tx('Comments','التعليقات'))}</b><span class="ppall">${cs.length}</span></div>
-    ${cs.slice(0,2).map(c=>cmRow(p,c)).join('')||`<div class="ppsub">${esc(tx('No comments yet. Be the first!','ما في تعليقات. كن أول واحد!'))}</div>`}
-    ${cs.length>2?`<button class="ppsoft w blue" data-allcom>${esc(tx('See all','شوف كل'))} ${cs.length} ${esc(tx('comments','التعليقات'))}</button>`:''}
+    ${th.slice(0,2).map(t=>cmThread(p,t,2)).join('')||`<div class="ppsub">${esc(tx('No comments yet. Be the first!','ما في تعليقات. كن أول واحد!'))}</div>`}
+    ${th.length>2||th.slice(0,2).some(t=>t.re.length>2)?`<button class="ppsoft w blue" data-allcom>${esc(tx('See all','شوف كل'))} ${cs.length} ${esc(tx('comments','التعليقات'))}</button>`:''}
     ${cmForm(p)}</div>`;
 }
 function wireComments(el,p){
   el.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>{const w=b.closest('.mjwrap');if(w)w.remove();D.openProfile(b.dataset.prof,b.dataset.pn)});
   el.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const w=b.closest('.mjwrap');popup(`<h2>${esc(tx('Delete this comment?','تحذف هالتعليق؟'))}</h2>`,[{t:tx('Delete','احذف'),danger:1,fn:()=>{if(w)w.remove();delComment(p,b.dataset.cdel)}},{t:tx('Cancel','إلغاء')}])});
   el.querySelectorAll('[data-clk]').forEach(b=>b.onclick=()=>likeComment(p,b.dataset.clk));
-  el.querySelectorAll('[data-crep]').forEach(b=>b.onclick=()=>{const i=el.querySelector('[data-cinp]');if(!i)return;i.dataset.re=b.dataset.crep;i.placeholder=tx('Reply to','رد على')+' @'+D.n15(b.dataset.crep)+'…';i.focus()});
-  const cf=el.querySelector('[data-cform]');if(cf)cf.onsubmit=e=>{e.preventDefault();const i=cf.querySelector('[data-cinp]');commentIt(p,i.value,i.dataset.re||'').then(ok=>{if(ok){i.value='';delete i.dataset.re;i.placeholder=tx('Add a comment…','أضف تعليق…')}})};
+  el.querySelectorAll('[data-crep]').forEach(b=>b.onclick=()=>{const i=el.querySelector('[data-cinp]');if(!i)return;i.dataset.re=b.dataset.crep;i.dataset.pa=b.dataset.pa;i.placeholder=tx('Reply to','رد على')+' @'+D.n15(b.dataset.crep)+'…';i.focus()});
+  const cf=el.querySelector('[data-cform]');if(cf)cf.onsubmit=e=>{e.preventDefault();const i=cf.querySelector('[data-cinp]');commentIt(p,i.value,i.dataset.re||'',i.dataset.pa||'').then(ok=>{if(ok){i.value='';delete i.dataset.re;delete i.dataset.pa;i.placeholder=tx('Add a comment…','أضف تعليق…')}})};
 }
 function allComments(p){
   const cs=cmList(p);
-  const {el}=popup(`<h2>💬 ${cs.length} ${esc(tx('comments','تعليق'))}</h2><div class="cmall">${cs.map(c=>cmRow(p,c)).join('')}</div>${cmForm(p)}`,[],{sheet:1,cls:'cmsheet'});
+  const {el}=popup(`<h2>💬 ${cs.length} ${esc(tx('comments','تعليق'))}</h2><div class="cmall">${cmThreads(p).map(t=>cmThread(p,t)).join('')}</div>${cmForm(p)}`,[],{sheet:1,cls:'cmsheet'});
   el.dataset.allcom=p.pid;wireComments(el,p);
 }
 async function delComment(p,id){try{await remove(r(`posts/${p.pid}/comments/${id}`));D.toast('🗑️ '+tx('Comment deleted','انحذف التعليق'))}catch(e){D.wErr(e)}}
@@ -515,7 +529,7 @@ function watchPainting(pid){
   const redraw=()=>{clearTimeout(ptT);ptT=setTimeout(()=>{const pg=$('ptPg');if(!pg||pg.hidden||ppPid!==pid){stop();return}
       // an open comments sheet updates in place, right away
       const sh=document.querySelector(`.mjwrap[data-allcom="${pid}"]`);if(sh&&PC[pid]){const p={...PC[pid],pid},cs=cmList(p),L=sh.querySelector('.cmall'),h2=sh.querySelector('h2');
-        if(L){L.innerHTML=cs.map(c=>cmRow(p,c)).join('');wireComments(L,p)}if(h2)h2.textContent=`💬 ${cs.length} ${tx('comments','تعليق')}`}
+        if(L){L.innerHTML=cmThreads(p).map(t=>cmThread(p,t)).join('');wireComments(L,p)}if(h2)h2.textContent=`💬 ${cs.length} ${tx('comments','تعليق')}`}
       // other pop-ups: redraw the page the moment they close (never leaves the page out of date)
       if([...document.querySelectorAll('.mjwrap')].length){clearInterval(ptWait);ptWait=setInterval(()=>{if(!document.querySelector('.mjwrap')){clearInterval(ptWait);redraw()}},250);return}
       const inp=pg.querySelector('[data-cinp]'),txt=inp?inp.value:'',re=inp?inp.dataset.re:'',foc=document.activeElement===inp;
@@ -600,7 +614,7 @@ function wirePainting(el,p){
   on('[data-sellgame]',()=>sellToGame(p));on('[data-break]',()=>breakIt(p));
   el.querySelectorAll('[data-perk]').forEach(b=>b.onclick=()=>usePerk(b.dataset.perk,p));
   on('[data-hang]',()=>X.hangOnWall&&X.hangOnWall(p));on('[data-admremove]',()=>admRemove(p));on('[data-unforge]',()=>admUnforge(p));on('[data-undosale]',()=>admUndoSale(p));
-  const pc=q('.pcom');if(pc)wireComments(pc,p);on('[data-allcom]',()=>allComments(p));
+  const pc=q('.pcom');if(pc)wireComments(pc,p);el.querySelectorAll('[data-allcom]').forEach(b=>b.onclick=e=>{e.preventDefault();allComments(p)});
   el.querySelectorAll('[data-alloffers]').forEach(b=>b.onclick=()=>allOffers(p));
 }
 const reopen=pid=>{delete PC[pid];const mb=$('myBidsPg');if(mb&&!mb.hidden)setTimeout(()=>openMyBids(),0);if(!$('ptPg')||$('ptPg').hidden||ppPid!==pid)return;openPainting(pid)};
@@ -613,12 +627,12 @@ async function likeIt(p){
     reopen(p.pid)}catch(e){D.wErr(e)}
 }
 let lastCm=0;
-async function commentIt(p,v,re){
+async function commentIt(p,v,re,pa){
   v=String(v||'').trim().replace(/\s+/g,' ').slice(0,60);if(!v)return false;
   if(/(https?:|www\.)/i.test(v)){D.toast(tx('No links please.','بدون روابط لو سمحت.'),true);return false}
   if(D.now()-lastCm<E('commentWait')*1000){D.toast(tx('Wait a few seconds between comments.','انتظر كم ثانية بين التعليقات.'),true);return false}
   try{const to=own(p)===D.me?p.uid:own(p),nk=push(r('notifs/'+to)).key,ck=push(r(`posts/${p.pid}/comments`)).key,
-      o={[`posts/${p.pid}/comments/${ck}`]:{u:D.me,name:D.acct.name,text:v,at:serverTimestamp(),...(re?{re:String(re).slice(0,20)}:{})},[`users/${D.me}/lastCm`]:serverTimestamp()};
+      o={[`posts/${p.pid}/comments/${ck}`]:{u:D.me,name:D.acct.name,text:v,at:serverTimestamp(),...(re?{re:String(re).slice(0,20)}:{}),...(re&&pa?{pa:String(pa).slice(0,40)}:{})},[`users/${D.me}/lastCm`]:serverTimestamp()};
     if(to!==D.me)o[`notifs/${to}/${nk}`]={type:'comment',from:D.me,fromName:D.acct.name,pid:p.pid,word:p.word||'',text:D.maskBad(v),at:serverTimestamp()};
     await update(D.ref(D.db),o);lastCm=D.now();return true}catch(e){D.wErr(e);return false}
 }
@@ -1345,6 +1359,7 @@ X.usePerk=usePerk;
 .cmdel{background:#fde8ea!important;border:0;border-radius:12px;padding:6px 9px!important;font-size:15px!important}
 .cmre{color:#3b4bd8;font-weight:700}.cmrep{background:none!important;border:0;padding:0!important;color:#9a96b4!important;font-size:13px!important;font-weight:700}.cmlk{background:none!important;border:0;color:#b3afc8;font-size:18px!important;padding:4px!important;display:flex;flex-direction:column;align-items:center;line-height:1}.cmlk.on{color:#e8457e}.cmlk i{font-style:normal;font-size:11px}.cmsheet .mjbtns{display:none}.mshd{text-align:center}.msheet .mjsub{text-align:center;margin-top:-6px}.mslist{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.msit{display:flex;align-items:center;gap:12px;background:#f5f4fa;border:0;border-radius:16px;padding:12px 14px;text-align:start;width:100%}.msic{width:40px;height:40px;display:grid;place-items:center;font-size:20px;flex:none}.mstx{display:flex;flex-direction:column}.mstx b{font-size:16px;color:#1d1b2e}.mstx small{color:#7d7998;font-weight:600}.msit.red{background:#fde8ea}.msit.red b{color:#e0283c}.msheet .mjbtns button{width:100%}.cmform{display:flex;gap:10px;margin-top:12px}.cmform input{flex:1;min-width:0;border:0;background:#f3f2fa;border-radius:16px;padding:13px 16px;font-size:16px}
 .cmsend{flex:none;width:50px;height:50px;border-radius:50%!important;background:#3b5bfd!important;color:#fff;padding:0!important;font-size:19px!important}
+.cmrs{margin-inline-start:22px;padding-inline-start:14px;border-inline-start:3px solid #e3dffb}.cmrs .cm2{margin-top:10px}.cmrs .piav,.cmrs .piav>*{width:30px!important;height:30px!important;font-size:14px!important}.cmgone{color:#9a96b4;font-weight:700;font-style:italic}.cmown{display:flex;align-items:center;gap:6px;flex:none}.cmmore{background:none!important;border:0;color:#3b5bfd!important;font-weight:800;font-size:14px!important;padding:8px 0 0!important}
 .cmall{max-height:58vh;overflow:auto;text-align:start}
 .pp2 .pcom{margin-bottom:24px}
 .pfull{position:fixed;inset:0;z-index:9500;background:#0d0b16;display:flex;align-items:center;justify-content:center}.pfull .pfx{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2}
