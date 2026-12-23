@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=68';
-import * as W from './words.js?v=68';
-import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=68';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=69';
+import * as W from './words.js?v=69';
+import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=69';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1731,11 +1731,29 @@ document.querySelectorAll('#artPg [data-at]').forEach(b=>b.addEventListener('cli
    (a line: pull either end), then ✓ to stick it on the painting. Works on the game
    board (drawer) and in the drawing studio. Uses the picked colour and brush size.
    ===================================================================== */
-const SHAPES=['circle','square','rsquare','rectangle','rrect','triangle','rtri','star','egg','cone','line','heart','arrow','moon','cloud','speech','hexagon','diamond','bolt','drop']; // 2.0: 11 + 9 new
+// 20 more shapes: [English, Arabic, points in a box of -1..1]. The last four are open lines, so they are never filled
+const NEWSH=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=40)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}return o},poly=(n,r,a0)=>arc(0,0,r,r,a0,a0+2*P,n),shut=L=>[...L,L[0]],rt=(L,a)=>L.map(([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]);
+  const w=.3,plus=[[-w,-1],[w,-1],[w,-w],[1,-w],[1,w],[w,w],[w,1],[-w,1],[-w,w],[-1,w],[-1,-w],[-w,-w]];
+  const q=(a,b,c,n=10)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1]])}return o};
+  return {oval:['Oval','بيضاوي',arc(0,0,1,.62,0,2*P,72)],half:['Half circle','نصف دائرة',shut(arc(0,.48,1,1,P,2*P))],slice:['Slice','شريحة',shut([[0,1],...arc(0,1,1.9,1.9,-P*.68,-P*.32,24)])],
+   penta:['Pentagon','خماسي',poly(5,1,-P/2)],octa:['Octagon','ثماني',poly(8,1,P/8)],trap:['Trapezoid','شبه منحرف',shut([[-.5,-.6],[.5,-.6],[1,.6],[-1,.6]])],
+   plus:['Plus','زائد',shut(plus)],cross:['Cross','إكس',shut(rt(plus,P/4))],check:['Check','صح',shut([[-1,.1],[-.68,-.2],[-.28,.2],[.7,-.8],[1,-.48],[-.28,.82]])],
+   arrow2:['Two-way arrow','سهم باتجاهين',shut([[-1,0],[-.45,-.6],[-.45,-.24],[.45,-.24],[.45,-.6],[1,0],[.45,.6],[.45,.24],[-.45,.24],[-.45,.6]])],
+   carrow:['Curved arrow','سهم منحني',shut([...arc(-.2,.6,.8,1.2,P,P*1.8,26),[.74,-.42],[.88,.5],[.05,.12],...arc(-.2,.6,.42,.8,P*1.76,P,22)])],
+   spark:['Sparkle','لمعة',[...q([0,-1],[.12,-.12],[1,0]),...q([1,0],[.12,.12],[0,1]),...q([0,1],[-.12,.12],[-1,0]),...q([-1,0],[-.12,-.12],[0,-1])]],
+   burst:['Burst','انفجار',Array.from({length:25},(_,i)=>{const a=-P/2+i*P/12,r=i%2?.68:1;return [r*Math.cos(a),r*Math.sin(a)]})],
+   flower:['Flower','وردة',Array.from({length:121},(_,i)=>{const a=-P/2+i/120*2*P,r=.62+.38*Math.pow(Math.abs(Math.cos(2.5*(a+P/2))),.62);return [r*Math.cos(a),r*Math.sin(a)]})],
+   leaf:['Leaf','ورقة شجر',[...q([-.85,.85],[-1.05,-.85],[.85,-.85],24),...q([.85,-.85],[1.05,.85],[-.85,.85],24)]],
+   crown:['Crown','تاج',shut([[-.85,.72],[-1,-.62],[-.46,.02],[0,-.86],[.46,.02],[1,-.62],[.85,.72]])],
+   wave:['Wave','موجة',Array.from({length:61},(_,i)=>[-1+i/30,.32*Math.sin(i/60*4*P)])],zigzag:['Zigzag','متعرج',[[-1,.35],[-.67,-.35],[-.33,.35],[0,-.35],[.33,.35],[.67,-.35],[1,.35]]],
+   spiral:['Spiral','حلزون',Array.from({length:111},(_,i)=>{const t=i/110,a=t*5.5*P;return [t*Math.cos(a),t*Math.sin(a)]})],curve:['Curve','قوس',arc(0,-.45,1,.95,P*.95,P*.05,30)]}})();
+const OPENSH=['wave','zigzag','spiral','curve'];
+const SHAPES=['circle','square','rsquare','rectangle','rrect','triangle','rtri','star','egg','cone','line','heart','arrow','moon','cloud','speech','hexagon','diamond','bolt','drop',...Object.keys(NEWSH)]; // 2.0: 11 + 9, then 20 more (NEWSH)
 const DIGITS=['d0','d1','d2','d3','d4','d5','d6','d7','d8','d9'];
 const ADIG='٠١٢٣٤٥٦٧٨٩'.split('').map(c=>'g'+c),LAT='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>'g'+c),ARB='ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').map(c=>'g'+c);
-const isDigit=k=>/^d\d$/.test(k),isGlyph=k=>isDigit(k)||(typeof k==='string'&&k[0]==='g'&&k.length===2),noFill=k=>k==='line'||isGlyph(k);
+const isDigit=k=>/^d\d$/.test(k),isGlyph=k=>isDigit(k)||(typeof k==='string'&&k[0]==='g'&&k.length===2),noFill=k=>k==='line'||OPENSH.includes(k)||isGlyph(k);
 const SH_NAME={en:{...Object.fromEntries([...LAT,...ARB].map(k=>[k,k.slice(1)])),rsquare:'Round square',rrect:'Round rectangle',rtri:'Round triangle',d0:'0',d1:'1',d2:'2',d3:'3',d4:'4',d5:'5',d6:'6',d7:'7',d8:'8',d9:'9',circle:'Circle',square:'Square',rectangle:'Rectangle',triangle:'Triangle',star:'Star',egg:'Egg',cone:'Cone',line:'Line',heart:'Heart',arrow:'Arrow',moon:'Moon',cloud:'Cloud',speech:'Speech bubble',hexagon:'Hexagon',diamond:'Diamond',bolt:'Lightning',drop:'Drop'},ar:{...Object.fromEntries([...LAT,...ARB].map(k=>[k,k.slice(1)])),rsquare:'مربع مدوّر',rrect:'مستطيل مدوّر',rtri:'مثلث مدوّر',d0:'٠',d1:'١',d2:'٢',d3:'٣',d4:'٤',d5:'٥',d6:'٦',d7:'٧',d8:'٨',d9:'٩',circle:'دائرة',square:'مربع',rectangle:'مستطيل',triangle:'مثلث',star:'نجمة',egg:'بيضة',cone:'مخروط',line:'خط',heart:'قلب',arrow:'سهم',moon:'هلال',cloud:'غيمة',speech:'فقاعة كلام',hexagon:'سداسي',diamond:'معيّن',bolt:'برق',drop:'قطرة'}};
+for(const k in NEWSH){SH_NAME.en[k]=NEWSH[k][0];SH_NAME.ar[k]=NEWSH[k][1]}
 for(const k of ADIG){SH_NAME.en[k]=k.slice(1);SH_NAME.ar[k]=k.slice(1)}
 // numbers drawn as one smooth line each, in a box of -0.6..0.6 wide and -1..1 tall
 const DIGIT_PTS=(()=>{const arc=(cx,cy,rx,ry,a0,a1,n=14)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push(cx+rx*Math.cos(a),cy+ry*Math.sin(a))}return o},P=Math.PI;
@@ -1800,6 +1818,7 @@ window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGl
 function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
   const P=[],add=(x,y)=>P.push(rd1(Math.max(-600,Math.min(1600,x))),rd1(Math.max(-600,Math.min(1600,y))));
   if(k==='line'){add(cx,cy);add(ex,ey);return P}
+  if(NEWSH[k]){NEWSH[k][2].forEach(([a,b])=>add(cx+a*s,cy+b*s));return P}
   if(k==='circle'){for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
   else if(k==='square'){[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='rectangle'){[[-1,-.6],[1,-.6],[1,.6],[-1,.6],[-1,-.6]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
@@ -2672,4 +2691,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=68').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=69').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
