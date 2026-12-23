@@ -148,16 +148,19 @@ function playerSheet(id){
 }
 
 /* ---------- invite ---------- */
-const sent={};
+const sent={}; // room+player -> when the invite went out. It can be sent again after a few seconds, and at once if they joined and left
+const inHere=id=>!!D.players[id]&&!D.gone(id)&&(id===D.me||D.online.has(id)),isSent=k=>D.now()-(sent[k]||0)<15e3;
 async function inviteSheet(){
   const {el}=popup(`<h2>🎮 ${esc(tx('Invite friends','ادعُ ربعك'))}</h2><input class="rminp" data-q maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔍 ${esc(tx('Find players by name','ابحث عن لاعب بالاسم'))}"><div class="rmil" data-l><p class="e">…</p></div>`,[],{sheet:1,cls:'rmsh'});
   const box=el.querySelector('[data-l]'),q=el.querySelector('[data-q]'),code=D.code;let ON={};
-  const row=(id,n,on,o)=>{const inR=D.players[id]&&!D.gone(id),k=code+id,busy=o&&o.room;
-    return `<div class="f"><span>${D.avFor(id,n)}${on?'<i class="gd"></i>':''}</span><div><b>${esc(n)}</b><small class="${on?'on':''}">${esc(inR?tx('in this room','في الغرفة'):on?(busy?tx('in a game','في لعبة'):o&&o.act==='draw'?tx('drawing','يرسم'):tx('online','متصل')):tx('offline','غير متصل'))}</small></div>${inR?'':`<button data-iv="${esc(id)}" data-n="${esc(n)}" ${sent[k]?'disabled':''}>${esc(sent[k]?tx('✓ Invited','✓ اندعى'):tx('Invite','ادعُ'))}</button>`}</div>`};
-  const wire=()=>box.querySelectorAll('[data-iv]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await set(r(`invites/${b.dataset.iv}/${code}`),{from:D.me,fromName:D.acct.name,code,at:serverTimestamp()});sent[code+b.dataset.iv]=1;b.textContent=tx('✓ Invited','✓ اندعى')}catch(e){b.disabled=false;D.wErr(e)}});
-  const friends=()=>{const F=X.following?X.following():{},bl=D.myBlocks||{};const L=Object.keys(F).filter(id=>D.okId(id)&&!bl[id]&&!(D.players[id]&&!D.gone(id))).sort((a,b)=>(ON[b]?1:0)-(ON[a]?1:0)||String(F[a].name).localeCompare(String(F[b].name)));
+  const row=(id,n,on,o)=>{const inR=inHere(id),k=code+id,was=!!sent[k]||!!D.players[id],busy=o&&o.room;
+    return `<div class="f"><span>${D.avFor(id,n)}${on?'<i class="gd"></i>':''}</span><div><b>${esc(n)}</b><small class="${on?'on':''}">${esc(inR?tx('in this room','في الغرفة'):on?(busy?tx('in a game','في لعبة'):o&&o.act==='draw'?tx('drawing','يرسم'):tx('online','متصل')):tx('offline','غير متصل'))}</small></div>${inR?'':`<button data-iv="${esc(id)}" data-n="${esc(n)}" ${isSent(k)?'disabled':''}>${esc(isSent(k)?tx('✓ Invited','✓ اندعى'):was?tx('Invite again','ادعُه مرة ثانية'):tx('Invite','ادعُ'))}</button>`}</div>`};
+  const wire=()=>box.querySelectorAll('[data-iv]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await set(r(`invites/${b.dataset.iv}/${code}`),{from:D.me,fromName:D.acct.name,code,at:serverTimestamp()});sent[code+b.dataset.iv]=D.now();b.textContent=tx('✓ Invited','✓ اندعى')}catch(e){b.disabled=false;D.wErr(e)}});
+  const friends=()=>{const F=X.following?X.following():{},bl=D.myBlocks||{};const L=Object.keys(F).filter(id=>D.okId(id)&&!bl[id]&&!inHere(id)).sort((a,b)=>(ON[b]?1:0)-(ON[a]?1:0)||String(F[a].name).localeCompare(String(F[b].name)));
     box.innerHTML=L.length?L.slice(0,50).map(id=>row(id,D.n15(F[id].name||'?'),!!ON[id],ON[id])).join(''):`<p class="e">${esc(tx('Follow players to see them here, or search by name. You can also tap Share.','تابع لاعبين عشان يطلعون هني، أو ابحث بالاسم. وتقدر تضغط شارك.'))}</p>`;wire()};
   try{ON=(await get(r('online'))).val()||{}}catch(e){}friends();
+  {let sg='';const iv=setInterval(()=>{if(!el.isConnected||D.code!==code){clearInterval(iv);return}if(D.norm(q.value))return; // someone joined, left, or can be invited again: the list follows
+    const n=Object.keys(D.players||{}).map(id=>id+(inHere(id)?1:0)).join()+'|'+Object.keys(sent).filter(isSent).join();if(n!==sg){const f=!sg;sg=n;if(!f)friends()}},700)}
   let t=0;q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=D.norm(q.value);if(!v){friends();return}
     try{const s=await get(D.query(r('users'),D.orderByChild('lower'),D.startAt(v),D.endAt(v+'\uf8ff'),D.limitToFirst(8)));if(D.norm(q.value)!==v)return;const L=[];s.forEach(c=>{if(c.key!==D.me&&!(D.myBlocks||{})[c.key])L.push([c.key,c.val()||{}])});
       box.innerHTML=L.length?L.map(([id,u])=>row(id,D.n15(u.name||'?'),!!ON[id],ON[id])).join(''):`<p class="e">${esc(tx('No players found','ما لقينا أحد'))}</p>`;wire()}catch(e){D.wErr(e)}},300)};
@@ -244,6 +247,7 @@ document.addEventListener('visibilitychange',()=>{if(!D.code)return;if(document.
 function tick(){
   if(!D.code||!D.M){if(state)X.roomLeft();return}
   if(!waiting())return;
+  for(const id of Object.keys(D.players||{}))if(id!==D.me&&inHere(id)&&D.now()-(sent[D.code+id]||0)>2500&&isSent(D.code+id))sent[D.code+id]=1; // they came in: the next invite is a new one
   if(D.isHost()&&D.presenceReady&&D.online){const o={},off=D.M.off||{};
     for(const id of Object.keys(D.players||{})){if(id===D.me)continue;const p=D.players[id];
       if(D.online.has(id)){delete offAt[id];if(off[id])o['off/'+id]=null;continue}

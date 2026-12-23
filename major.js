@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=55';
-import {ico} from './icons.js?v=55';
+import {AVATARS2,BANNERS2} from './art.js?v=56';
+import {ico} from './icons.js?v=56';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -901,7 +901,13 @@ function renderAnn(){const b=$('annBar');if(!b)return;const a=ANN;const on=a&&a.
 /* ---------- start ---------- */
 let startedFor='';
 export function start(){
-  for(const f of ['paint','people','admin2','adm3','tut','play','room','game2','social2','chal','update','home2'])import(`./${f}.js?v=55`).then(m=>m.init&&m.init()).catch(e=>console.warn(f,e));
+  // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
+  // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
+  {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','chal','update','home2'];
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=56`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=56`);m.init&&m.init()}catch(e){console.warn(f,e)}
+      if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
+    })()}
   try{D.applyLang()}catch(e){}
   onValue(r('config/eco'),s=>{ECO={...ECO0,...(s.val()||{})};refreshOpen()},()=>{});
   onValue(r('config/events'),s=>{EVENTS=s.val()||{};refreshOpen()},()=>{});

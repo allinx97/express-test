@@ -13,6 +13,7 @@ const isAdminId=id=>!!id&&id===adminUid();
 const css=document.createElement('style');css.textContent=`
 #prPg2 .scr{padding-top:0}
 .prban{aspect-ratio:16/6.5!important;max-height:26vh!important}
+.bnbk{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px;z-index:6;width:38px;height:38px;min-height:0;padding:0 0 3px;border-radius:50%;border:0;background:rgba(20,18,34,.62);color:#fff;font-size:26px;line-height:1;font-weight:700;display:grid;place-items:center}.bnbk.g{width:auto;border-radius:19px;padding:0 15px 0 12px;font-size:15px;font-weight:900;display:flex;align-items:center}[dir=rtl] .bnbk:not(.g){transform:scaleX(-1)}
 .bntop2{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-end:10px;z-index:5}
 .bnic{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;background:#0006;color:#fff;border:0;font-size:17px;display:grid;place-items:center;backdrop-filter:blur(4px)}
 .mjstats.thin{display:flex;gap:0;background:var(--panel);border-radius:14px;padding:6px 4px}.mjstats.thin div{flex:1;background:none!important;padding:2px}.mjstats.thin b{font-size:16px}.mjstats.thin .fl{cursor:pointer}.mjstats.thin .fl small,.mjstats.thin .fl b{color:#3b5bff}
@@ -165,7 +166,8 @@ async function openProfile(id,name){
   const iFollow=!!FOL[id],followsMe=!!fr[D.me]===false&&!!(fo[D.me]);
   const bg=X.BGS.find(b=>b.id===prof.bg)||X.BGS[0],dark=bg.id==='starry'||bg.id==='night';
   const glow=lv>=100&&!adm;
-  let h=`<div class="prban" data-ban><div class="bntop2">${me?`<button class="bnic" data-edit aria-label="${esc(tx('Edit profile','تعديل الملف'))}">✏️</button>`:adm?'':`<button class="bnic" data-menu aria-label="${esc(tx('More','المزيد'))}">⋯</button>`}</div><span class="bncr" data-bncr hidden></span></div>
+  const inG=!!(D.code&&D.M&&D.M.phase!=='lobby'),bkB=!me||inG||FS.length?`<button class="bnbk${inG?' g':''}" data-prback aria-label="${esc(tx('Back','رجوع'))}">‹${inG?' '+esc(tx('Back to game','ارجع للعبة')):''}</button>`:'';
+  let h=`<div class="prban" data-ban>${bkB}<div class="bntop2">${me?`<button class="bnic" data-edit aria-label="${esc(tx('Edit profile','تعديل الملف'))}">✏️</button>`:adm?'':`<button class="bnic" data-menu aria-label="${esc(tx('More','المزيد'))}">⋯</button>`}</div><span class="bncr" data-bncr hidden></span></div>
    <div class="mjptop"><span class="avwrap">${D.avTag(id,name,'big')}</span><div class="ptxt">
    <div class="mjpname ${glow?'glowname':''}">${esc(name)}</div>
    ${adm?`<div><span class="adminb">👑 ADMIN</span></div>`:`<div class="plvl">${esc(tx('Level','مستوى'))} ${lv} <span class="tpill">${esc(D.titleOf?D.titleOf(lv):'')}</span></div>`}
@@ -197,6 +199,7 @@ async function openProfile(id,name){
     <div class="mjgrid" data-pgrid>…</div>`;
   if(adm)h+=`<p class="admfoot">${esc(me?tx("No level, no XP, no stats — the Admin doesn't compete.",'لا مستوى ولا نقاط ولا إحصائيات — الأدمن ما ينافس.'):tx('Paintings the Admin picked to show everyone.','لوحات اختارها الأدمن عشان يشوفها الكل.'))}</p>`;
   const el=page('prPg2',name,h);flWire(el);
+  {const b=el.querySelector('[data-prback]');if(b)b.onclick=e=>{e.stopPropagation();const n=FS.length;el.querySelector('[data-mjback]').click();if(!n&&!inG){const f=LP;LP='';const G={musePg2:X.openMuseum,alertsPg:X.openAlerts,feedPg:X.openFeed,fcPg:X.openFriends}[f];if(G)G()}}}
   watchProfile(id);
   { // the top bar stays; once the banner scrolls away it gets a solid background and the player's name
     const bt=el.querySelector('.bntop'),bn=el.querySelector('.prban');
@@ -253,7 +256,7 @@ async function openProfile(id,name){
 // opening a profile from anywhere closes whatever is on top first, so pages never pile up
 X.refreshProfile=()=>{const p=$('prPg2');if(p&&!p.hidden&&prId)openProfile(prId,prName)};
 X.openProfile=(id,name)=>{
-  if(!D.okId(id))return;FS=[];
+  if(!D.okId(id))return;FS=[];{const v=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden&&['musePg2','alertsPg','feedPg','fcPg'].includes(p.id)).pop();if(v)LP=v.id;else if(!$('prPg2')||$('prPg2').hidden)LP=''}
   document.querySelectorAll('.mjwrap').forEach(w=>w.remove());
   document.querySelectorAll('.mjpage').forEach(p=>{if(p.id!=='prPg2'&&!p.hidden)X.closeMj(p.id)});
   try{D.closePages&&D.closePages()}catch(e){}
@@ -290,7 +293,7 @@ function bannerView(bgi,credit){
 
 /* ---------- Following / Followers page ---------- */
 let flTab='following';
-let FS=[]; // where Back goes: {p:id,n:name} = that profile, {l:tab,id,name} = that list
+let LP='',FS=[]; // where Back goes: {p:id,n:name} = that profile, {l:tab,id,name} = that list
 X.flReset=()=>{FS=[]};
 function flWire(el){const b=el.querySelector('[data-mjback]');if(!b)return;const hide=b.onclick;
   b.onclick=e=>{const t=FS[FS.length-1],isL=el.id==='folPg';if(!t||isL!==!!t.p){hide&&hide(e);return}FS.pop();

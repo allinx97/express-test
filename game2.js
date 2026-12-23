@@ -112,17 +112,17 @@ body.kb #g2list{min-height:0;max-height:34px;flex-direction:row;overflow:hidden;
 .wpop .wscancel{background:none!important;border:0!important;color:#8a86a3;font-weight:800;font-size:16px}
 /* end-of-turn card */
 #over{background:rgba(48,42,74,.78)!important;backdrop-filter:none}
-#eotCard{position:relative;z-index:2;background:#fff;color:#1d1b2e;border-radius:28px;padding:18px 16px 14px;width:min(92vw,380px);margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0005;text-align:center;max-height:86dvh;overflow:auto}
+#eotCard{position:relative;z-index:2;background:#fff;color:#1d1b2e;border-radius:28px;padding:18px 16px 14px;width:min(92vw,380px);margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0005;text-align:center;max-height:100%;overflow:auto}
 #eotCard *{box-sizing:border-box}
 #eotCard div{background:none;color:inherit;padding:0;border-radius:0;max-width:none;display:block;gap:0}
 #over .eothint{background:none;padding:0;max-width:none;display:block}
 #eotCard .ewin{display:flex}#eotCard .eemo,#eotCard .enext{display:flex}
 body.eotOn .gbanner{display:none!important}
-body.eotOn #over{position:fixed!important;inset:0!important;z-index:300!important;display:flex!important;align-items:center;justify-content:center;border-radius:0!important;padding:16px 0 80px}
+body.eotOn #over:not([hidden]){position:fixed!important;inset:0!important;z-index:300!important;display:flex!important;align-items:center;justify-content:center;border-radius:0!important;padding:calc(10px + env(safe-area-inset-top)) 0 calc(62px + env(safe-area-inset-bottom))}
 #overin.eotX{background:#fff;color:#1d1b2e;border-radius:28px;padding:18px 16px 14px;width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0005;text-align:center}
 #eotCard .eww{color:#8a86a3;font-weight:800;font-size:15px}#eotCard .ew{font-size:40px;font-weight:900;line-height:1;text-transform:uppercase;overflow-wrap:anywhere}
 #eotCard .ecat{background:#eceaff;color:#5b3fd8;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px}
-#eotCard .eimg{width:64%;aspect-ratio:1;border-radius:18px;border:1.5px solid #ecebf3;background:#fafafe;object-fit:contain;margin-top:6px}
+#eotCard .eimg{width:min(64%,27dvh);aspect-ratio:1;border-radius:18px;border:1.5px solid #ecebf3;background:#fafafe;object-fit:contain;margin-top:6px}
 #eotCard .eby{color:#8a86a3;font-weight:700;font-size:14px}
 #eotCard .ewin{width:100%;display:flex;align-items:center;gap:10px;background:#e6f6ec;border-radius:18px;padding:10px 12px!important;text-align:start;margin-top:4px}
 #eotCard .ewin .wav{width:42px;height:42px;flex:none}#eotCard .ewin .wav>*{width:42px!important;height:42px!important;border-radius:50%}
@@ -135,7 +135,7 @@ body.eotOn #over{position:fixed!important;inset:0!important;z-index:300!importan
 #eotCard .eemo{display:flex;gap:8px;justify-content:center}#eotCard .eemo button{background:#f3f2fa;border:0;border-radius:14px;font-size:22px;padding:6px 10px}
 #eotCard .enext{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
 #eotCard .enext span{color:#8a86a3;font-weight:800;font-size:14px}#eotCard .enext button{background:#1d1b2e;color:#fff;border:0;border-radius:14px;padding:9px 16px;font-weight:800}
-.eothint{position:absolute;z-index:2;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));text-align:center;color:#e9e6f6;font-weight:800;pointer-events:none}
+.eothint{position:absolute;z-index:2;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));text-align:center;color:#e9e6f6;font-weight:800;pointer-events:none}
 `;document.head.appendChild(css);
 
 /* ---------- one-time layout ---------- */
@@ -169,10 +169,11 @@ function toolIcons(){ // emoji icons from the approved picture (other code may r
   const sb=document.querySelector('#drawDock [data-shape]');if(sb&&!sb.querySelector('.te'))sb.insertAdjacentHTML('afterbegin','<i class="te">⭐</i>');
 }
 /* ---------- every game render ---------- */
-const prevOnGame=X.onGame,prevOnTimer=X.onTimer;
+const prevOnGame=X.onGame,prevOnTimer=X.onTimer;let turnK='';
 X.onGame=function(){
   try{if(prevOnGame)prevOnGame()}catch(e){console.warn(e)}
   build();toolIcons();const M=D.M,t=M&&M.turn;if(!t)return;
+  {const k=D.code+':'+t.n+':'+t.drawer;if(k!==turnK){const first=!turnK;turnK=k;if(!first&&t.drawer===D.me){const P=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden);if(P.length){X.flReset&&X.flReset();P.forEach(p=>{p.hidden=true});D.toast('✏️ '+tx('Your turn to draw!','دورك ترسم!'))}}}}
   // guesses stay inside the board (bottom-left); reactions move above the guess box
   const pops=$('pops'),bw=$('bw');if(pops&&pops.parentNode!==bw){pops.classList.remove('under');bw.appendChild(pops)}
   const rx=$('rxbar');if(rx&&rx.parentNode!==$('guessDock'))$('guessDock').insertBefore(rx,$('gform'));
@@ -184,7 +185,9 @@ X.onGame=function(){
   else{$('gword').textContent=D.T('guessIt')+' 🤔';$('gword').className='word guessit';$('gsub').textContent=rl+' · '+D.nameOf(t.drawer)+' '+tx('is drawing','يرسم')}
   players(M,t);guessCard(M,t);
 };
-X.onTimer=function(pre,left){try{if(prevOnTimer)prevOnTimer(pre,left)}catch(e){}};
+X.onTimer=function(pre,left){try{if(prevOnTimer)prevOnTimer(pre,left)}catch(e){}
+  if(!pre&&document.body.classList.contains('eotOn')){document.body.classList.remove('eotOn');const c=$('eotCard');if(c)c.hidden=true;eotKey=''} // the turn has started: the end-of-turn card always goes away
+};
 X.onOver=function(){const M=D.M,t=M&&M.turn;if(t)eot(M,t,D.now()<t.start)};
 
 function players(M,t){
@@ -218,7 +221,9 @@ function eot(M,t,pre){
   const left=Math.max(0,Math.ceil((t.start-D.now())/1000));
   const img=inn.querySelector('img.recap');const src=img?img.getAttribute('src'):'';
   inn.style.display='none';card.hidden=false;
-  const key=[t.n,lovers.join(','),left,src.length].join('|');if(key===eotKey)return;eotKey=key;
+  const key=[t.n,lovers.join(','),src.length].join('|'),line=`${D.T('next')}: ${D.nameOf(t.drawer)} ${D.T('nextDraws')} · ${left} s`;
+  if(key===eotKey){const sp=card.querySelector('.enext span');if(sp&&sp.textContent!==line)sp.textContent=line;return} // only the seconds change: rebuilding the buttons every second made some taps get lost
+  eotKey=key;
   const mine=l.drawer===D.me,loved=!!L0[D.me];
   let h=`<div class="eww">${esc(D.T('wordWasT'))}</div><div class="ew">${esc(l.word||'')}</div><span class="ecat">${X.catIcon(l.cat)} ${esc(D.catName(l.cat))}</span>`;
   if(src)h+=`<img class="eimg" alt="" src="${src}"><div class="eby">${esc(D.T('drawnBy'))} ${esc(D.nameOf(l.drawer))}</div>`;
@@ -229,7 +234,7 @@ function eot(M,t,pre){
   else h+=`<div class="enone">⏰ ${esc(D.T('nobodyGot'))}${l.dpts?` · ${esc(D.nameOf(l.drawer))} ${l.dpts}`:''}</div>`;
   if(mine){if(lovers.length)h+=`<div class="eloved">❤️ ${lovers.length} ${esc(D.T('lovedIt'))}: ${esc(lovers.map(k=>D.n15(D.nameOf(k))).join(', '))}</div>`}
   else if(D.players&&D.players[D.me])h+=`<button type="button" class="elove${loved?' on':''}" data-elove>❤️ ${esc(D.T('loveIt'))}</button><div class="eemo">${['😂','🔥','😍','🤔','👏'].map(x=>`<button type="button" data-eemo="${x}">${x}</button>`).join('')}</div>`;
-  h+=`<div class="enext"><span>${esc(D.T('next'))}: ${esc(D.nameOf(t.drawer))} ${esc(D.T('nextDraws'))} · ${left} s</span><button type="button" data-eskip>${esc(D.T('skip'))} ⏭</button></div>`;
+  h+=`<div class="enext"><span>${esc(line)}</span><button type="button" data-eskip>${esc(D.T('skip'))} ⏭</button></div>`;
   card.innerHTML=h;
   let hint=ov.querySelector('.eothint');if(!hint){hint=document.createElement('div');hint.className='eothint';ov.appendChild(hint)}hint.hidden=false;hint.textContent='👆 '+D.T('tapOutside');
 }
