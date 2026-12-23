@@ -111,6 +111,9 @@ function payTo(uid,o){const k=push(r('gifts/'+uid)).key;return {[`gifts/${uid}/$
 
 /* ---------- styles ---------- */
 const css=document.createElement('style');css.textContent=`
+.shprev{display:flex;gap:14px;align-items:center;background:#f3f1fb;color:#1d1b2e;border-radius:20px;padding:12px;text-align:start}.shprev>div{min-width:0}.shprev b{font-size:18px;display:block;overflow-wrap:anywhere}.shprev small{color:#7a7594;font-weight:700;font-size:15px}.shprev .pframe{flex:none}
+.shout{width:100%;padding:15px;font-size:17px;border-radius:18px;background:#3b5bfd;border:0;color:#fff;font-weight:900}.shout:disabled{background:#b9c3f3;color:#fff;opacity:1}
+.shsub{color:var(--mute,#7a7594);font-size:13px;font-weight:700;text-align:center}.shor{font-weight:900;margin-top:4px}.shlist{display:grid;gap:6px;max-height:34vh;overflow:auto}
 .mjcard .wallb{margin-inline-start:0}.wallb{cursor:pointer;display:inline-block;background:linear-gradient(90deg,#ffd34d,#ffb03b);color:#3a2a00;border-radius:8px;padding:1px 6px;font-size:10.5px;font-weight:900;white-space:nowrap;margin-inline-start:6px;vertical-align:middle}
 .pframe{display:block;position:relative;box-sizing:border-box;background:#fff;aspect-ratio:1;overflow:hidden;border-radius:4px}
 .pframe img{display:block;width:100%;height:100%;object-fit:cover;background:#fff}
@@ -500,7 +503,7 @@ async function openPainting(pid){
   const onWall=!!WALL[pid],painter=p.uid,owner=coll?null:own(p);
   const ago=ts=>{const d=Math.floor((D.now()-(+ts||D.now()))/864e5);return d<=0?tx('today','اليوم'):d===1?tx('yesterday','أمس'):tx(`${d} days ago`,`قبل ${d} أيام`)};
   const who=(lab,ic,uid,nm,purple)=>`<button class="piw" ${uid?`data-prof="${esc(uid)}" data-pn="${esc(nm)}"`:''}><span class="piav">${uid?D.avFor(uid,nm):'🏛️'}</span><span class="pit"><small>${ic} ${esc(lab)}</small><b class="${purple?'pur':''}">${esc(uid===D.me?tx('You','إنت'):D.n15(nm))}</b></span><span class="pich">›</span></button>`;
-  let h=`<div class="pwall"><div class="pwtop"><button class="pwbtn" data-pwclose aria-label="${esc(tx('Close','إغلاق'))}">✕</button><button class="pwbtn" data-pwmore aria-label="${esc(tx('More','المزيد'))}">⋯</button></div>
+  let h=`<div class="pwall"><div class="pwtop"><button class="pwbtn" data-pwclose aria-label="${esc(tx('Close','إغلاق'))}">✕</button><span class="pwr"><button class="pwbtn" data-share aria-label="${esc(tx('Share','شارك'))}"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg></button><button class="pwbtn" data-pwmore aria-label="${esc(tx('More','المزيد'))}">⋯</button></span></div>
     <div class="pwspot"></div><div class="pwbadges">${p.mp?`<button class="pwb mp" data-badge="mp">👑 ${esc(tx('Masterpiece','تحفة'))}</button>`:''}${onWall?`<button class="pwb wl" data-badge="wall">⭐ ${esc(tx("Admin's wall",'جدار الأدمن'))}</button>`:''}${p.rib?`<button class="pwb ch${p.rib}" data-badge="chal">${['','🏆','🥈','🥉'][p.rib]} ${esc(p.rib===1?tx('Challenge winner','بطل التحدي'):p.rib===2?tx('Challenge 2nd','ثاني التحدي'):tx('Challenge 3rd','ثالث التحدي'))}</button>`:''}</div>
     <div class="pwart" data-full>${framed(p)}</div></div>
    <div class="pcard2 pinfo"><div class="pitop"><div><div class="piname" data-pname>${esc(nameOf(p))}</div><div class="piago">${esc(tx('Painted','انرسمت'))} ${esc(ago(p.at))}</div></div>
@@ -982,9 +985,12 @@ async function usePerk(id,p){
    ===================================================================== */
 async function sharePainting(p){
   const fol=X.following?X.following():{};const ids=Object.keys(fol).filter(D.okId);
-  if(!ids.length){D.toast(tx('Follow someone first to share with them.','تابع أحد أول عشان تشاركه.'),true);return}
-  popup(`<h2>📤 ${esc(tx('Share with','شارك مع'))}</h2><div style="display:grid;gap:6px;max-height:50vh;overflow:auto">${ids.map(u=>`<button class="mjrow" data-to="${esc(u)}" data-tn="${esc(fol[u].name||'')}" style="text-align:start">${D.avFor(u,fol[u].name||'?')}<b>${esc(D.n15(fol[u].name||'?'))}</b></button>`).join('')}</div>`,[{t:tx('Close','إغلاق')}],{sheet:1});
+  popup(`<h2>${esc(tx('Share this painting','شارك هاللوحة'))}</h2><div class="shprev">${framed(p,78)}<div><b>${esc(D.maskBad(nameOf(p)))}</b><small>${esc(tx('by','بريشة'))} ${esc(D.n15(p.name))}</small></div></div>
+    <button class="shout" data-shout disabled>${esc(tx('Getting the picture ready…','نجهّز الصورة…'))}</button><p class="shsub">${esc(tx('WhatsApp, Instagram, or any app on your phone','واتساب، إنستغرام، أو أي تطبيق بجوالك'))}</p>
+    ${ids.length?`<div class="shor">${esc(tx('Or send it to a friend in the game','أو أرسلها لصديق داخل اللعبة'))}</div><div class="shlist">${ids.map(u=>`<button class="mjrow" data-to="${esc(u)}" data-tn="${esc(fol[u].name||'')}" style="text-align:start">${D.avFor(u,fol[u].name||'?')}<b>${esc(D.n15(fol[u].name||'?'))}</b></button>`).join('')}</div>`:''}`,[{t:tx('Close','إغلاق')}],{sheet:1});
   const w=[...document.querySelectorAll('.mjwrap')].pop();
+  // the picture is made while the sheet opens, because phones only open their share menu straight after a tap
+  const sb=w.querySelector('[data-shout]');X.sharePic(p).then(f=>{sb.disabled=false;sb.textContent=tx('Send outside the game','أرسلها برّا اللعبة');sb.onclick=async()=>{if(sb.dataset.on)return;sb.dataset.on=1;const v=await X.shareOut(f,p);delete sb.dataset.on;if(v!=='closed')w.remove()}}).catch(e=>{console.warn('share',e);sb.textContent=tx("The picture couldn't be made. Try again.",'ما قدرنا نجهّز الصورة. جرّب مرة ثانية.')});
   w.querySelectorAll('[data-to]').forEach(b=>b.onclick=async()=>{w.remove();const to=b.dataset.to,tn=b.dataset.tn,me=D.me,c=me<to?me+'_'+to:to+'_'+me,k=push(r(`dms/${c}/msgs`)).key;
     const text=`🖼️ “${nameOf(p)}” ${tx('by','بريشة')} ${p.name}${p.price>0?' · 🪙 '+totalOf(p):p.top?' · 🔨 '+p.top.a:''}`.slice(0,300);
     try{await set(r(`dms/${c}/msgs/${k}`),{uid:me,text,post:p.pid,at:serverTimestamp()});
@@ -1331,7 +1337,7 @@ X.usePerk=usePerk;
 .pp2>.scr{padding:0 0 calc(96px + env(safe-area-inset-bottom))!important;max-width:560px;margin:0 auto}.pp2{background:#f4f3fa!important}
 .pwall{position:relative;background:radial-gradient(ellipse 60% 55% at 50% 30%,#4a4268 0%,#2b2545 55%,#211c36 100%);padding:58px 0 70px;text-align:center;overflow:hidden}
 .pwtop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;z-index:3}
-.pwbtn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;padding:0}
+.pwr{display:flex;gap:10px}.pwbtn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;padding:0}
 .pwspot{position:absolute;left:50%;top:0;width:70%;height:75%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,240,200,.22),rgba(255,240,200,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);pointer-events:none}
 .pwbadges{position:relative;z-index:2;display:flex;gap:8px;justify-content:center;min-height:6px;margin-bottom:12px;flex-wrap:wrap}
 .pwb{border:0;border-radius:99px;padding:3px 11px;font-weight:800;font-size:12px}.pwb.ch1{background:#ffd34d;color:#4a3500}.pwb.ch2{background:#d9dde6;color:#333}.pwb.ch3{background:#e3a46b;color:#3a1d00}
