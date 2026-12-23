@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=64';
-import {ico} from './icons.js?v=64';
+import {AVATARS2,BANNERS2} from './art.js?v=65';
+import {ico} from './icons.js?v=65';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -771,7 +771,7 @@ function openSettings(){
   if(X.samePage('setPg','⚙️ '+tx('Settings','الإعدادات'),body))return;
   const el=page('setPg','⚙️ '+tx('Settings','الإعدادات'),body);el.classList.add('stpg');
   el.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{const t=b.dataset.theme;try{localStorage.setItem('dg_theme',t)}catch(e){}document.documentElement.style.colorScheme=t==='auto'?'':t;if(t==='auto')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=t;openSettings()});
-  el.querySelector('[data-t="snd"]').onclick=()=>{localStorage.setItem('dg_sound',X.soundOn()?'0':'1');openSettings()};
+  el.querySelector('[data-t="snd"]').onclick=()=>{localStorage.setItem('dg_sound',X.soundOn()?'0':'1');if(X.soundOn()&&X.sndWake)X.sndWake('pop');openSettings()};
   el.querySelector('[data-t="ntf"]').onclick=()=>{localStorage.setItem('eya_notif',X.notifOn()?'0':'1');openSettings()};
   el.querySelectorAll('[data-lng]').forEach(b=>b.onclick=()=>{if((D.ui==='ar')===(b.dataset.lng==='ar'))return;const lb=document.querySelector('[data-lang]');if(lb)lb.click();openSettings()});
   const on=(k,f)=>{const b=el.querySelector(`[data-s="${k}"]`);if(b)b.onclick=f};
@@ -953,9 +953,9 @@ let startedFor='';
 export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
-  {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=64`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=64`);m.init&&m.init()}catch(e){console.warn(f,e)}
+  {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav','sounds'];
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=65`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=65`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}

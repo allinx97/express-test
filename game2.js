@@ -179,7 +179,7 @@ const prevOnGame=X.onGame,prevOnTimer=X.onTimer;let turnK='';
 X.onGame=function(){
   try{if(prevOnGame)prevOnGame()}catch(e){console.warn(e)}
   document.body.classList.remove('endOn');build();toolIcons();const M=D.M,t=M&&M.turn;if(!t)return;
-  {const k=D.code+':'+t.n+':'+t.drawer;if(k!==turnK){const first=!turnK;turnK=k;if(!first&&t.drawer===D.me){const P=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden);if(P.length){X.flReset&&X.flReset();P.forEach(p=>{p.hidden=true});}document.querySelectorAll('.gcard').forEach(p=>p.remove());if(P.length){D.toast('✏️ '+tx('Your turn to draw!','دورك ترسم!'))}}}}
+  {const k=D.code+':'+t.n+':'+t.drawer;if(k!==turnK){const first=!turnK;turnK=k;if(t.drawer===D.me&&(!t.end||D.now()<t.end-5000)&&X.sndNext)X.sndNext('turn',first?200:900);if(!first&&t.drawer===D.me){const P=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden);if(P.length){X.flReset&&X.flReset();P.forEach(p=>{p.hidden=true});}document.querySelectorAll('.gcard').forEach(p=>p.remove());if(P.length){D.toast('✏️ '+tx('Your turn to draw!','دورك ترسم!'))}}}}
   // guesses stay inside the board (bottom-left); reactions move above the guess box
   const pops=$('pops'),bw=$('bw');if(pops&&pops.parentNode!==bw){pops.classList.remove('under');bw.appendChild(pops)}
   const rx=$('rxbar');if(rx&&rx.parentNode!==$('guessDock'))$('guessDock').insertBefore(rx,$('gform'));
@@ -332,7 +332,7 @@ X.onEnd=function(){
   winPost(M);
   let g1=$('eg1'),g2=$('eg2'),g3=$('eg3');
   document.body.classList.add('endOn');
-  if(endGid!==M.gid){endGid=M.gid;endAt=performance.now();end.classList.add('fresh');setTimeout(()=>end.classList.remove('fresh'),1300); // the scoreboard always comes first, with nothing on top of it
+  if(endGid!==M.gid){const had=turnK.startsWith(D.code+':');endGid=M.gid;if(had&&X.sndNext)X.sndNext('end',150);endAt=performance.now();end.classList.add('fresh');setTimeout(()=>end.classList.remove('fresh'),1300); // the scoreboard always comes first, with nothing on top of it
     const cs=$('chatSheet');if(cs)cs.hidden=true;document.querySelectorAll('.mjpage').forEach(p=>{p.hidden=true});document.querySelectorAll('.gcard').forEach(p=>p.remove());try{document.activeElement&&document.activeElement.blur()}catch(e){}}
   if(!g1){g1=document.createElement('div');g1.id='eg1';g1.className='eg eg1';g2=document.createElement('div');g2.id='eg2';g2.className='eg eg2';g3=document.createElement('div');g3.id='eg3';g3.className='eg eg3';end.append(g1,g2,g3);wireEnd()}
   g1.hidden=st.step!=='res';g2.hidden=st.step!=='share';g3.hidden=st.step!=='chat';

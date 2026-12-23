@@ -98,7 +98,7 @@ function drawAsk(){
   if(box&&box.dataset.w===q.who){box.classList.toggle('up',D.M.phase!=='lobby');const y=box.querySelector('[data-y]'),fu=isFull();if(y.disabled!==fu){y.disabled=fu;y.textContent=fu?tx('Room is full','الغرفة مليانة'):tx('Let in','دخّله')}return}
   if(box)box.remove();box=document.createElement('div');box.className='askp'+(D.M.phase!=='lobby'?' up':'');box.dataset.w=q.who;const fu=isFull();
   box.innerHTML=`<div class="t">${D.avFor(q.who,q.name)}<div><b>${esc(tx(`${q.name} wants to join`,`${q.name} يبي يدخل`))}</b><small data-l>${esc(q.f===D.me?tx('you follow each other','تتابعون بعض'):tx(`friend of ${D.n15(D.nameOf(q.f))}`,`صديق ${D.n15(D.nameOf(q.f))}`))}</small></div></div><div class="b"><button data-n>${esc(tx('Deny','ارفض'))}</button><button data-y${fu?' disabled':''}>${esc(fu?tx('Room is full','الغرفة مليانة'):tx('Let in','دخّله'))}</button></div>`;
-  document.body.appendChild(box);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+  document.body.appendChild(box);if(X.snd)X.snd('knock',{gap:800});try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
   get(r(`users/${q.who}/xp`)).then(s=>{const l=box&&box.dataset.w===q.who&&box.querySelector('[data-l]');if(l)l.textContent=tx('Level','مستوى')+' '+D.levelOf(+s.val()||0)+' · '+l.textContent}).catch(()=>{});
   const done=()=>{const i=Q.indexOf(q);if(i>=0)Q.splice(i,1);drop(q.key);if(box){box.remove();box=null}drawAsk()};
   box.querySelector('[data-n]').onclick=()=>{answer(q.who,{ans:'no',f:q.f,rid:ridNow(),gid:D.M.gid||'',st:stOf()});done()};

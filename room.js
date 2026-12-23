@@ -226,7 +226,7 @@ const onLobby=function(){
   const M=D.M;if(!M)return;
   if(state!=='lobby'||seen===null||seen.code!==D.code){state='lobby';seen={code:D.code,ids:new Set(Object.keys(D.players||{}).filter(id=>!D.gone(id))),at:D.now()};isNew={};offAt={};sig='';if(!X.roomPeek)clearFav()}
   // a new player pops in with a yellow ring
-  for(const id of ids())if(!seen.ids.has(id)){seen.ids.add(id);if(id!==D.me&&D.now()-seen.at>1500){isNew[id]=D.now()+5000;setTimeout(tick,5100)}}
+  for(const id of ids())if(!seen.ids.has(id)){seen.ids.add(id);if(id!==D.me&&D.now()-seen.at>1500){isNew[id]=D.now()+5000;if(X.snd)X.snd('join');setTimeout(tick,5100)}}
   for(const id of [...seen.ids])if(D.gone(id))seen.ids.delete(id);
   selfHere();draw();drawEdit();bar();
 };

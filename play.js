@@ -30,6 +30,7 @@ const css=document.createElement('style');css.textContent=`
 
 /* ---------- sound ---------- */
 let AC=null;
+const snd=(n,o)=>{if(X.snd)X.snd(n,o)};
 function beep(f=880,ms=70,vol=.05){if(!(X.soundOn?X.soundOn():true))return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+ms/1000)}catch(e){}}
 X.beep=beep;
 
@@ -100,14 +101,16 @@ X.onGame=function(){
   if(t.drawer&&t.cat!=='custom')stats.dr[t.n]=t.drawer;
   rxBar(M,t);
   const l=M.last,key=l?JSON.stringify([t.n,l.word,l.winner,l.kind]):'';
-  if(l&&key!==lastKey&&t.n>1){lastKey=key;
+  if(l&&key!==lastKey&&t.n>1){lastKey=key;const fresh=D.now()<t.start+2000; // no sound for an old result when you come back into a game
+    if(fresh&&l.kind==='time')snd('aww');
+    if(fresh&&l.kind==='guess')snd(l.winner===D.me||l.drawer===D.me?'right':'pop');
     if(l.kind==='guess'&&l.winner){
       const party=l.cat==='custom';
       if(!party){stats.wins[l.winner]=(stats.wins[l.winner]||0)+1;if((l.pts|0)>stats.fast.pts)stats.fast={id:l.winner,pts:l.pts|0}}
       streak=streak.id===l.winner?{id:l.winner,n:streak.n+1}:{id:l.winner,n:1};
       const fire=streak.n>=2?` · 🔥×${streak.n}`:'';
-      if(l.winner===D.me)banner(`✅ ${esc(tx('You got it!','جبتها!'))} +${l.pts|0}${party?'':' · 🎨+'+E('paintPerGuess')}${fire}`,true),beep(1200,90);
-      else if(l.drawer===D.me)banner(`🎨 ${esc(D.nameOf(l.winner))} ${esc(tx('guessed your drawing!','خمّن رسمتك!'))} +${l.dpts|0}${party?'':' · 🖼️+'+E('canvasPerDraw')}`),beep(990,80);
+      if(l.winner===D.me)banner(`✅ ${esc(tx('You got it!','جبتها!'))} +${l.pts|0}${party?'':' · 🎨+'+E('paintPerGuess')}${fire}`,true);
+      else if(l.drawer===D.me)banner(`🎨 ${esc(D.nameOf(l.winner))} ${esc(tx('guessed your drawing!','خمّن رسمتك!'))} +${l.dpts|0}${party?'':' · 🖼️+'+E('canvasPerDraw')}`);
       else banner(`🥇 ${esc(D.nameOf(l.winner))} ${esc(tx('guessed it first!','جابها أول واحد!'))}${fire}`);
     }
   }
@@ -120,7 +123,7 @@ X.onTimer=function(pre,left){
   el.style.setProperty('--tp',p);el.style.setProperty('--tc',p>.5?'#2fbf71':p>.25?'#ffcc00':'#e5484d');
   const low=!pre&&left!=null&&left<=10&&left>0;el.classList.toggle('pulse',low);
   const sp=el.querySelector('span');if(sp)sp.textContent=pre?'–':t.choosing?'…':left==null?'∞':left;
-  if(low&&left!==X._lastTick){X._lastTick=left;beep(left<=3?1000:760,60,.04)}
+  if(low&&left<=5&&left!==X._lastTick){X._lastTick=left;snd('tick',{rate:left<=2?1.25:1,vol:left<=2?1.3:1})}
 };
 // the app writes the timer text directly; keep our inner span in sync
 new MutationObserver(()=>{const el=$('timer');if(el&&el.classList.contains('circ')&&!el.querySelector('span')){const v=el.textContent;el.textContent='';const s=document.createElement('span');s.textContent=v;el.appendChild(s)}}).observe($('timer'),{childList:true});
