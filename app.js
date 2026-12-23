@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=56';
-import * as W from './words.js?v=56';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=57';
+import * as W from './words.js?v=57';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1376,7 +1376,7 @@ function setOnlineRoom(){if(db&&acct&&connected)update(r('online/'+acct.uid),{na
 let friends={},freqs={},myBlocks={},chats={},chatsReady=false,socUnsubs=[],fOn={},fOnUnsub={};
 function startSocial(){
   if(!db||!acct)return;stopListeners();const u=acct.uid;
-  socUnsubs.push(onValue(r(`users/${u}/xp`),s=>{const old=myXp;myXp=+s.val()||0;renderLevel();helloPop(u);if(levelOf(old)!==levelOf(myXp)&&connected)update(r('online/'+u),{lvl:levelOf(myXp)}).catch(()=>{});if(old>0&&!isAdmin){const a=levelOf(old),b=levelOf(myXp);for(let L=a+1;L<=b;L++)if(L%10===0&&window.DGX&&DGX.feedPost)DGX.feedPost({t:'lvl',lvl:L})}},()=>{})); // Feed: reached level 10, 20, 30…
+  socUnsubs.push(onValue(r(`users/${u}/xp`),s=>{const old=myXp;myXp=+s.val()||0;renderLevel();if(levelOf(old)!==levelOf(myXp)&&connected)update(r('online/'+u),{lvl:levelOf(myXp)}).catch(()=>{});if(old>0&&!isAdmin){const a=levelOf(old),b=levelOf(myXp);for(let L=a+1;L<=b;L++)if(L%10===0&&window.DGX&&DGX.feedPost)DGX.feedPost({t:'lvl',lvl:L})}},()=>{})); // Feed: reached level 10, 20, 30…
   socUnsubs.push(onValue(r('friends/'+u),s=>{friends=s.val()||{};syncFriendOnline();renderFriends();renderCardBtns()},()=>{}));
   socUnsubs.push(onValue(r('friendReq/'+u),s=>{freqs=s.val()||{};renderFriends();renderCardBtns();renderBadges();if(!$('notifPg').hidden)renderNotifs()},()=>{}));
   socUnsubs.push(onValue(r('blocks/'+u),s=>{myBlocks=s.val()||{};renderFriends();renderChat();renderInbox();if(dmCid)renderDm();renderCardBtns()},()=>{}));
@@ -2724,4 +2724,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=56').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=57').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

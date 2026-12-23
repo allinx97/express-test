@@ -22,6 +22,8 @@ const css=document.createElement('style');css.textContent=`
 #game #gsub{order:1;color:#8a86a3;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #game #gword{order:2;font-size:30px;font-weight:900;color:#1d1b2e;letter-spacing:.5px;line-height:1.1;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #game #gword.guessit{text-transform:none;font-size:26px}
+#game #gword{width:100%;text-align:center;box-sizing:border-box;padding-bottom:.16em}
+#game #gword.w2l{white-space:normal;text-wrap:balance;text-overflow:clip;line-height:1.16;overflow-wrap:anywhere;letter-spacing:0}
 #game #gsub{font-size:12px!important}
 #game #gcat{order:3;background:#eceaff;color:#5b3fd8;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px;margin-top:2px}
 #game #wordbox.tapw #gword{text-decoration:underline dotted #b9b4d6 3px;text-underline-offset:6px}
@@ -117,7 +119,7 @@ body.kb #g2list{min-height:0;max-height:34px;flex-direction:row;overflow:hidden;
 #eotCard div{background:none;color:inherit;padding:0;border-radius:0;max-width:none;display:block;gap:0}
 #over .eothint{background:none;padding:0;max-width:none;display:block}
 #eotCard .ewin{display:flex}#eotCard .eemo,#eotCard .enext{display:flex}
-body.eotOn .gbanner{display:none!important}
+body.eotOn .gbanner,body.endOn .gbanner,body.endOn .reactpop{display:none!important}
 body.eotOn #over:not([hidden]){position:fixed!important;inset:0!important;z-index:300!important;display:flex!important;align-items:center;justify-content:center;border-radius:0!important;padding:calc(10px + env(safe-area-inset-top)) 0 calc(62px + env(safe-area-inset-bottom))}
 #overin.eotX{background:#fff;color:#1d1b2e;border-radius:28px;padding:18px 16px 14px;width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0005;text-align:center}
 #eotCard .eww{color:#8a86a3;font-weight:800;font-size:15px}#eotCard .ew{font-size:40px;font-weight:900;line-height:1;text-transform:uppercase;overflow-wrap:anywhere}
@@ -172,8 +174,8 @@ function toolIcons(){ // emoji icons from the approved picture (other code may r
 const prevOnGame=X.onGame,prevOnTimer=X.onTimer;let turnK='';
 X.onGame=function(){
   try{if(prevOnGame)prevOnGame()}catch(e){console.warn(e)}
-  build();toolIcons();const M=D.M,t=M&&M.turn;if(!t)return;
-  {const k=D.code+':'+t.n+':'+t.drawer;if(k!==turnK){const first=!turnK;turnK=k;if(!first&&t.drawer===D.me){const P=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden);if(P.length){X.flReset&&X.flReset();P.forEach(p=>{p.hidden=true});D.toast('✏️ '+tx('Your turn to draw!','دورك ترسم!'))}}}}
+  document.body.classList.remove('endOn');build();toolIcons();const M=D.M,t=M&&M.turn;if(!t)return;
+  {const k=D.code+':'+t.n+':'+t.drawer;if(k!==turnK){const first=!turnK;turnK=k;if(!first&&t.drawer===D.me){const P=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden);if(P.length){X.flReset&&X.flReset();P.forEach(p=>{p.hidden=true});}document.querySelectorAll('.gcard').forEach(p=>p.remove());if(P.length){D.toast('✏️ '+tx('Your turn to draw!','دورك ترسم!'))}}}}
   // guesses stay inside the board (bottom-left); reactions move above the guess box
   const pops=$('pops'),bw=$('bw');if(pops&&pops.parentNode!==bw){pops.classList.remove('under');bw.appendChild(pops)}
   const rx=$('rxbar');if(rx&&rx.parentNode!==$('guessDock'))$('guessDock').insertBefore(rx,$('gform'));
@@ -183,8 +185,14 @@ X.onGame=function(){
   if(t.choosing){$('gword').textContent='…';$('gsub').textContent=rl}
   else if(dr){$('gword').textContent=t.word;$('gword').className='word';$('gsub').textContent=rl}
   else{$('gword').textContent=D.T('guessIt')+' 🤔';$('gword').className='word guessit';$('gsub').textContent=rl+' · '+D.nameOf(t.drawer)+' '+tx('is drawing','يرسم')}
-  players(M,t);guessCard(M,t);
+  players(M,t);guessCard(M,t);keepDraws(M);fitWord();
 };
+/* a long word gets smaller, and then two lines, until all of it shows */
+function fitWord(){const w=$('gword');if(!w)return;const t=w.textContent,W=w.parentElement?w.parentElement.clientWidth:0,k=t+'|'+W+'|'+w.className;if(!W||fitWord.k===k)return;fitWord.k=k;
+  w.style.fontSize='';w.classList.remove('w2l');const base=parseFloat(getComputedStyle(w).fontSize)||28,wide=()=>w.scrollWidth>w.clientWidth+1,lines=()=>Math.floor(w.getBoundingClientRect().height/(parseFloat(getComputedStyle(w).fontSize)*1.16)+.1);let f=base;
+  while(f>20&&wide()){f-=1;w.style.fontSize=f+'px'} // first smaller, on one line
+  if(wide()){w.classList.add('w2l');f=Math.min(base,24);w.style.fontSize=f+'px';while(f>13&&(wide()||lines()>2)){f-=1;w.style.fontSize=f+'px'}}} // still too long: two lines, as big as they can be
+addEventListener('resize',()=>{fitWord.k='';fitWord()});try{document.fonts.ready.then(()=>{fitWord.k='';fitWord()})}catch(e){}
 X.onTimer=function(pre,left){try{if(prevOnTimer)prevOnTimer(pre,left)}catch(e){}
   if(!pre&&document.body.classList.contains('eotOn')){document.body.classList.remove('eotOn');const c=$('eotCard');if(c)c.hidden=true;eotKey=''} // the turn has started: the end-of-turn card always goes away
 };
@@ -296,9 +304,11 @@ const ecss=document.createElement('style');ecss.textContent=`
 .egreplying button{border:0;background:none;color:#5b3fd8;font-weight:900}
 .egbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.egbtns button{border:0;border-radius:16px;padding:12px 4px;font-weight:900;font-size:16px;background:#fff;color:#1d1b2e}
 .egbtns .rm{background:#3b5bfd;color:#fff}.egbtns .rm.in{background:#2ecc71}.egbtns .lv{color:#e0283c}.egbtns.guest{grid-template-columns:1fr}
+#end.fresh .egbig{opacity:.35}#end .egbig{transition:opacity .3s}
 .egwait{text-align:center;color:#8a86a3;font-weight:700;font-size:13px}
 `;document.head.appendChild(ecss);
 const ES={};// per game: step 'res' | 'share' | 'chat', chosen drawing
+let endGid='',endAt=0;
 let shared={},sharedOff=null,sharedCode='',egReply=null,egSig='';
 function watchShared(){if(sharedCode===D.code)return;if(sharedOff)try{sharedOff()}catch(e){}sharedCode=D.code;shared={};if(!D.code)return;
   sharedOff=D.onValue(D.r(`rooms/${D.code}/shared`),sn=>{shared=sn.val()||{};egSig='';renderChat3()},()=>{})}
@@ -309,6 +319,9 @@ X.onEnd=function(){
   const st=ES[M.gid]=ES[M.gid]||{step:'res',pick:null};
   winPost(M);
   let g1=$('eg1'),g2=$('eg2'),g3=$('eg3');
+  document.body.classList.add('endOn');
+  if(endGid!==M.gid){endGid=M.gid;endAt=performance.now();end.classList.add('fresh');setTimeout(()=>end.classList.remove('fresh'),1300); // the scoreboard always comes first, with nothing on top of it
+    const cs=$('chatSheet');if(cs)cs.hidden=true;document.querySelectorAll('.mjpage').forEach(p=>{p.hidden=true});document.querySelectorAll('.gcard').forEach(p=>p.remove());try{document.activeElement&&document.activeElement.blur()}catch(e){}}
   if(!g1){g1=document.createElement('div');g1.id='eg1';g1.className='eg eg1';g2=document.createElement('div');g2.id='eg2';g2.className='eg eg2';g3=document.createElement('div');g3.id='eg3';g3.className='eg eg3';end.append(g1,g2,g3);wireEnd()}
   g1.hidden=st.step!=='res';g2.hidden=st.step!=='share';g3.hidden=st.step!=='chat';
   if(st.step==='res')results(M,g1);else if(st.step==='share')shareStep(M,st,g2);else{egSig='';renderChat3()}
@@ -330,9 +343,14 @@ function results(M,box){
     <div class="egrows">${ids.map((id,i)=>`<div class="egrow" data-card="${esc(id)}"><span class="rk">${i+1}</span>${av(id)}<b>${esc(D.nameOf(id))}</b><i>${sc[id]|0}</i></div>`).join('')}</div>
     <button class="egbig" data-egnext>${esc(tx('Next','التالي'))} ➜</button>`;
 }
-function myGameDraws(M){return ((D.myDraws||{})[M.gid]||[]).filter(d=>d&&d.img)}
+// my drawings of this game are also kept on the phone, so a reload in the middle of a game doesn't lose them
+function keepDraws(M){try{const L=((D.myDraws||{})[M.gid]||[]).filter(d=>d&&d.img);if(!L.length)return;const k=M.gid+':'+L.length;if(k===keepDraws.k)return;
+  const old=JSON.parse(localStorage.getItem('eya_md')||'null'),m={};if(old&&old.gid===M.gid&&old.me===D.me)for(const d of old.L)m[d.n]=d;for(const d of L)m[d.n]={n:d.n,word:d.word,img:d.img,strokes:d.strokes};
+  let v={gid:M.gid,me:D.me,L:Object.values(m).sort((a,b)=>a.n-b.n)},j=JSON.stringify(v);if(j.length>1.5e6){v.L=v.L.map(({strokes,...x})=>x);j=JSON.stringify(v)}localStorage.setItem('eya_md',j);keepDraws.k=k}catch(e){}}
+function myGameDraws(M){const L=((D.myDraws||{})[M.gid]||[]).filter(d=>d&&d.img);
+  try{const o=JSON.parse(localStorage.getItem('eya_md')||'null');if(o&&o.gid===M.gid&&o.me===D.me){const miss=o.L.filter(d=>!L.some(x=>x.n===d.n));if(miss.length){const A=D.myDraws[M.gid]=D.myDraws[M.gid]||[];for(const d of miss)A.push({pid:'',posted:false,draft:false,strokes:[],...d});A.sort((a,b)=>a.n-b.n);return A.filter(d=>d&&d.img)}}}catch(e){}return L}
 function shareStep(M,st,box){
-  const L=myGameDraws(M);if(!L.length){st.step='chat';X.onEnd();return}
+  const L=myGameDraws(M);if(!L.length){box.innerHTML=`<h2>🖼️ ${esc(tx('Share one drawing','شارك رسمة وحدة'))}</h2><p>${esc(tx("You didn't draw in this game, so there is nothing to share this time.",'ما رسمت في هاللعبة، فما في شي تشاركه هالمرة.'))}</p><div style="flex:1"></div><button class="egbig" data-egskip>💬 ${esc(tx('Go to the chat','روح للشات'))}</button>`;return}
   if(st.pick==null)st.pick=L[0].n;const sel=L.find(d=>d.n===st.pick)||L[0];
   box.innerHTML=`<h2>🖼️ ${esc(tx('Share one drawing','شارك رسمة وحدة'))}</h2><p>${esc(tx('These are your drawings from this game. Pick one to show everyone in the chat.','هذي رسماتك من هاللعبة. اختر وحدة عشان يشوفها الكل في الشات.'))}</p>
     <div class="eggrid">${L.map(d=>`<button class="egpick${d.n===sel.n?' on':''}" data-egpick="${d.n}">${d.n===sel.n?'<span class="ck">✓</span>':''}<img alt="" src="${d.img}"><b>${esc(d.word||'')}</b><small>❤️ ${D.turnLikes(d.n)}</small></button>`).join('')}</div>
@@ -371,6 +389,7 @@ function wireEnd(){
   const end=$('end');
   end.addEventListener('click',async e=>{const M=D.M;if(!M)return;const st=ES[M.gid]||(ES[M.gid]={step:'res'});
     const q=s=>e.target.closest(s);
+    if(performance.now()-endAt<1300&&q('.egbig'))return; // Next sits where the guess box was: a last fast tap must not skip the scoreboard
     if(q('[data-egnext]')){st.step='share';X.onEnd();return}
     const pk=q('[data-egpick]');if(pk){st.pick=+pk.dataset.egpick;X.onEnd();return}
     if(q('[data-egshare]')){doShare();return}

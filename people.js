@@ -206,6 +206,7 @@ async function openProfile(id,name){
     if(bt&&!bt.querySelector('.bnname')){const n=document.createElement('span');n.className='bnname';n.textContent=D.n15(name);bt.firstElementChild.after(n)}
     const onS=()=>{if(!bt||!bn)return;bt.classList.toggle('solid',el.scrollTop>bn.offsetHeight-70)};el.onscroll=onS;onS();}
   el.classList.toggle('prdark',dark);el.classList.toggle('prlight',!dark);el.style.background=bg.css;
+  if(prof.bg==='banner'){const c=/^#[0-9a-f]{6}$/i.test(u.tcol||'')?u.tcol:'#16171b',L=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));el.classList.toggle('bdk',(L[0]*299+L[1]*587+L[2]*114)/1000>165);X.banPat(el,prof.bn)}else X.banPatOff(el); // light text gets a dark card behind it
   {const tc=/^#[0-9a-f]{6}$/i.test(u.tcol||'')?u.tcol:'';el.classList.toggle('ptc',!!tc);if(tc)el.style.setProperty('--ptc',tc);else el.style.removeProperty('--ptc')} // the player's own colour for the bio and numbers
   const hd=el.querySelector('.mjhead');if(hd)hd.style.display='none';
   // banner
@@ -255,8 +256,24 @@ async function openProfile(id,name){
 }
 // opening a profile from anywhere closes whatever is on top first, so pages never pile up
 X.refreshProfile=()=>{const p=$('prPg2');if(p&&!p.hidden&&prId)openProfile(prId,prName)};
+/* in a game: a small card instead of the full profile page, so nobody leaves the game by accident */
+async function gameCard(id,name){
+  document.querySelectorAll('.gcard').forEach(p=>p.remove());
+  const w=document.createElement('div');w.className='gcard';const n=D.n15(name||D.nameOf(id)||'?'),me=id===D.me,adm=isAdminId(id);
+  w.innerHTML=`<div role="dialog"><div class="bn"></div><button class="x" aria-label="${esc(tx('Close','إغلاق'))}">✕</button><div class="a">${D.avFor(id,n)}</div><h3>${esc(n)}</h3><p data-gl>&nbsp;</p>${me?'':`<button class="f" data-gf></button>`}</div>`;
+  document.body.appendChild(w);const close=()=>w.remove();w.onclick=e=>{if(e.target===w||e.target.closest('.x'))close()};
+  const f=w.querySelector('[data-gf]'),draw=()=>{if(!f)return;const on=!!FOL[id];f.className='f'+(on?' on':'');f.textContent=on?'✓ '+tx('Following','أتابعه'):'＋ '+tx('Follow','تابع')};draw();
+  if(f)f.onclick=async()=>{f.disabled=true;if(FOL[id])await unfollow(id);else await follow(id,n);f.disabled=false;draw()};
+  try{const u=(await get(r('users/'+id))).val()||{},lv=D.levelOf(u.xp|0);w.querySelector('[data-gl]').innerHTML=adm?'<i>👑 ADMIN</i>':`${esc(tx('Level','مستوى'))} ${lv}<i>${esc(D.titleOf(lv))}</i>`;await D.paintBanner(w.querySelector('.bn'),document.createElement('span'),(u.prof||{}).bn)}catch(e){}
+}
+{const c=document.createElement('style');c.textContent=`.gcard{position:fixed;inset:0;z-index:420;background:rgba(48,42,74,.45);display:flex;align-items:center;justify-content:center;padding:16px}.gcard>div{width:min(290px,100%);background:#fff;border-radius:28px;overflow:hidden;position:relative;text-align:center;box-shadow:0 14px 44px #0006;color:#1d1b2e;animation:gcin .18s ease-out}@keyframes gcin{from{transform:scale(.9);opacity:0}}
+.gcard .bn{height:96px;background:#e8edff center/cover}.gcard .x{position:absolute;top:10px;inset-inline-end:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:0;background:rgba(20,18,34,.6);color:#fff;font-size:17px;font-weight:900}
+.gcard .a{margin:-44px auto 0;width:88px;height:88px;border-radius:50%;border:5px solid #fff;background:#fff;position:relative}.gcard .a>*{width:78px!important;height:78px!important;font-size:30px!important;border-radius:50%}
+.gcard h3{margin:8px 12px 2px;font-size:23px;font-weight:900;overflow-wrap:anywhere}.gcard p{margin:0 0 20px;color:#6a6688;font-weight:700;font-size:15px}.gcard p i{font-style:normal;background:#eceaff;color:#5b3fd8;border-radius:9px;padding:1px 9px;margin-inline-start:6px;font-weight:800}
+.gcard .f{margin:-4px 18px 20px;width:calc(100% - 36px);border:0;border-radius:18px;padding:13px;font-weight:900;font-size:18px;background:#3b5bfd;color:#fff}.gcard .f.on{background:#efeef8;color:#4a4665}`;document.head.appendChild(c)}
+X.gameCard=gameCard;
 X.openProfile=(id,name)=>{
-  if(!D.okId(id))return;FS=[];{const v=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden&&['musePg2','alertsPg','feedPg','fcPg'].includes(p.id)).pop();if(v)LP=v.id;else if(!$('prPg2')||$('prPg2').hidden)LP=''}
+  if(!D.okId(id))return;if(D.code&&D.M&&(D.M.phase==='play'||D.M.phase==='end')&&(!$('game').hidden||!$('end').hidden)&&!document.querySelector('.mjpage:not([hidden])')){gameCard(id,name);return}FS=[];{const v=[...document.querySelectorAll('.mjpage')].filter(p=>!p.hidden&&['musePg2','alertsPg','feedPg','fcPg'].includes(p.id)).pop();if(v)LP=v.id;else if(!$('prPg2')||$('prPg2').hidden)LP=''}
   document.querySelectorAll('.mjwrap').forEach(w=>w.remove());
   document.querySelectorAll('.mjpage').forEach(p=>{if(p.id!=='prPg2'&&!p.hidden)X.closeMj(p.id)});
   try{D.closePages&&D.closePages()}catch(e){}
@@ -379,7 +396,7 @@ async function openEdit(){
     const myP=Object.keys((await get(r('drafts/'+D.me)).catch(()=>null))?.val()||{}).filter(D.okPid);await Promise.all(myP.map(k=>X.loadP(k)));
     if(myP.length)h+=`<div class="mjsec">🖼️ ${esc(tx('My paintings','لوحاتي'))}</div><div class="edgrid">${myP.map(k=>`<button class="mjit" data-bnp="${esc(k)}">${X.framed(D.postCache[k]||{},56)}</button>`).join('')}</div>`;
   }else if(edTab==='bg'){
-    h+=`<p class="mjsub">${esc(tx('Shows on your profile and the main menu.','تطلع في ملفك وفي القائمة الرئيسية.'))}</p><div class="edgrid">`+X.BGS.filter(b=>mine('bg',b)).map(b=>{const st=X.unlockState(b,'bg');
+    h+=`<p class="mjsub">${esc(tx('Shows on your profile and the main menu.','تطلع في ملفك وفي القائمة الرئيسية.'))}</p><div class="edgrid"><button class="mjit" data-bgban class2="${S.prof.bg==='banner'?'sel':''}"><span class="pv" data-bpv style="border-radius:8px"></span><span class="nm">${esc(tx('Pattern of my banner','نقش من غلافي'))}</span></button>`+X.BGS.filter(b=>mine('bg',b)).map(b=>{const st=X.unlockState(b,'bg');
       return `<button class="mjit ${st==='lock'?'mjlk':''}" data-bg="${b.id}" class2="${(S.prof.bg||'white')===b.id?'sel':''}"><span class="pv" style="background:${b.css};border-radius:8px"></span><span class="nm">${esc(X.itemName(b))}</span>${tag(st,b)}</button>`}).join('')+'</div>';
   }else if(edTab==='cc'){
     h+=`<p class="mjsub">${esc(tx('The colour of the “by” name on paintings you bought.','لون اسم الرسّام على اللوحات اللي شريتها.'))}</p><div class="edgrid">`+X.CCS.filter(c=>mine('cc',c)).map(c=>{const st=X.unlockState(c,'cc');
@@ -404,6 +421,8 @@ async function openEdit(){
   const saveProf=async patch=>{try{await update(r(`users/${D.me}/prof`),patch);Object.assign(S.prof,patch);X.applyMenuLook();D.toast('✓');openEdit()}catch(e){D.wErr(e)}};
   el.querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>{const it=X.BANNERS2.find(x=>x.id===b.dataset.bn);pick('bn2',it,()=>saveProf({bn:{t:'d',id:it.id}}))});
   el.querySelectorAll('[data-bnp]').forEach(b=>b.onclick=()=>{const p=D.postCache[b.dataset.bnp]||{};saveProf({bn:p.uid===D.me?{t:'p',pid:b.dataset.bnp}:{t:'b',pid:b.dataset.bnp,by:p.uid,byName:p.name}})});
+  {const b=el.querySelector('[data-bgban]');if(b){X.banTile(S.prof.bn).then(t=>{const v=b.querySelector('[data-bpv]');v.style.background=t?`linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.15)) 0 0/auto,${t} 0 0/34px 34px repeat`:'#f1f0fa'});
+    b.onclick=async()=>{if(!await X.banTile(S.prof.bn)){D.toast(tx('Pick a banner first, then come back here.','اختر غلاف أول، بعدين ارجع هني.'),true);return}saveProf({bg:'banner'})}}}
   el.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{const it=X.BGS.find(x=>x.id===b.dataset.bg);pick('bg',it,()=>saveProf({bg:it.id}))});
   const saveTc=async v=>{try{await update(r(`users/${D.me}`),{tcol:v||null});D.toast('✓');openEdit()}catch(e){D.wErr(e)}}; // its own spot, so the database rules need no change
   el.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>saveTc(b.dataset.tc));
