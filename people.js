@@ -41,6 +41,7 @@ const css=document.createElement('style');css.textContent=`
 .prsw{position:relative}.prsw .arrround{position:absolute;inset-inline-end:0;background:var(--panel,#f1f2f5)}
 .swi button.on{background:#24203a!important;color:#fff!important}
 .prbtns .big{min-height:46px!important;font-size:16px!important;font-weight:800;border-radius:16px!important}
+.prbtns .nomsg{opacity:.55}
 .prbtns [data-msg],.prbtns [data-gift]{background:#eef0fb!important;border:0!important;color:#24203a!important}
 .prbtns [data-follow]{border:0!important}
 .wsmini{background:#ffe3a0!important;color:#5a3b00!important}
@@ -182,7 +183,7 @@ async function openProfile(id,name){
     const giftOn=lvl()>=20||D.isAdmin;
     const fb=iFollow?`<button class="big" data-unfollow>✓ ${esc(tx('Following','أتابعه'))}</button>`:`<button class="pri big" data-follow>➕ ${esc(tx('Follow','تابع'))}</button>`;
     if(adm)h+=`<div class="prbtns">${fb}<button class="big" data-msg>💬 ${esc(tx('Message Admin','راسل الأدمن'))}</button></div>`;
-    else h+=`<div class="prbtns">${fb}<button class="big" data-msg>💬 ${esc(tx('Message','رسالة'))}</button>${giftOn?`<button class="big" data-gift>🎁 ${esc(tx('Gift','هدية'))}</button>`:''}</div>`;
+    else h+=`<div class="prbtns">${fb}<button class="big${u.dmw==='f'&&!fo[D.me]&&!D.isAdmin?' nomsg':''}" data-msg>${u.dmw==='f'&&!fo[D.me]&&!D.isAdmin?'🔒':'💬'} ${esc(tx('Message','رسالة'))}</button>${giftOn?`<button class="big" data-gift>🎁 ${esc(tx('Gift','هدية'))}</button>`:''}</div>`;
   }
   // tabs: Favorites | Showroom
   const favs=me?Object.keys(S.favs||{}).filter(D.okPid).sort((a,b)=>favAt(S.favs[b])-favAt(S.favs[a])):[]; if(!me&&prTab==='fav')prTab='show';
@@ -250,7 +251,7 @@ async function openProfile(id,name){
   on('[data-follow]',async b=>{b.disabled=true;b.classList.remove('pri');b.textContent='✓ '+tx('Following','أتابعه');FOL[id]={name};await follow(id,name);openProfile(id,name)});
   on('[data-unfollow]',()=>popup(`<h2>${esc(tx('Unfollow','إلغاء المتابعة'))} ${esc(D.n15(name))}?</h2>`,[{t:tx('Unfollow','إلغاء المتابعة'),danger:1,fn:async()=>{const b=el.querySelector('[data-unfollow]');if(b){b.disabled=true;b.classList.add('pri');b.textContent='+ '+tx('Follow','تابع')}delete FOL[id];await unfollow(id);openProfile(id,name)}},{t:tx('Cancel','إلغاء')}]));
   on('[data-rep]',()=>{closeMj('prPg2');D.openReport(id,name)});
-  on('[data-msg]',()=>{if(adm)adminMsg();else{closeMj('prPg2');D.openDm(id,name)}});
+  on('[data-msg]',b=>{if(adm)adminMsg();else if(b.classList.contains('nomsg'))X.noMsg(name);else{closeMj('prPg2');D.openDm(id,name)}});
   on('[data-gift]',()=>{if(lvl()>=20||D.isAdmin)X.openGift(id,name);else popup(`<div class="mjpop-ic">🔒</div><h2>${esc(tx('Gifting unlocks at Sketcher (level 20). Keep playing!','الإهداء ينفتح بلقب رسّام مشهور (مستوى ٢٠). كمّل لعب!'))}</h2>`,[{t:tx('OK','تمام'),pri:1}])});
   on('[data-menu]',()=>profMenu(id,name,iFollow,!!fr&&!!(fo&&fo[D.me])));
   on('[data-pt]',b=>{prTab=b.dataset.pt;openProfile(id,name)});
@@ -316,6 +317,9 @@ function bannerView(bgi,credit){
 let flTab='following';
 let LP='',FS=[]; // where Back goes: {p:id,n:name} = that profile, {l:tab,id,name} = that list
 X.flReset=()=>{FS=[]};
+/* "Who can message me": users/{uid}/dmw = 'f' means only players they follow */
+X.noMsg=n=>popup(`<div class="mjpop-ic">🔒</div><h2>${esc(tx("You can't message",'ما تقدر تراسل'))} ${esc(D.n15(n))}</h2><p>${esc(tx(`${D.n15(n)} only gets messages from players they follow.`,`${D.n15(n)} يستقبل رسائل بس من اللي يتابعهم.`))}</p>`,[{t:tx('OK','تمام'),pri:1}]);
+X.canMsg=async u=>{if(D.isAdmin||isAdminId(u))return true;try{if((await get(r(`users/${u}/dmw`))).val()!=='f')return true;return !!(await get(r(`follows/${u}/${D.me}`))).val()}catch(e){return true}};
 let flNow=null;X.flState=()=>flNow&&{...flNow};X.prState=()=>({id:prId,n:prName,tab:prTab});
 X.openFollowsOf=(tab,id,name)=>openFollows(tab,id,name);X.openProfileAt=a=>{prId=a.id;prTab=a.tab||'show';prArr=false;return openProfile(a.id,a.n)};
 function flWire(el){const b=el.querySelector('[data-mjback]');if(!b)return;const hide=b.onclick;

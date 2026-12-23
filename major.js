@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=67';
-import {ico} from './icons.js?v=67';
+import {AVATARS2,BANNERS2} from './art.js?v=68';
+import {ico} from './icons.js?v=68';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -129,6 +129,7 @@ function watchEconomy(){
   unsubs.push(onValue(r(`users/${u}/eco`),s=>{S.eco=s.val()||{};renderDaily();refreshOpen()},()=>{}));
   unsubs.push(onValue(r(`users/${u}/owned`),s=>{S.owned=s.val()||{};refreshOpen()},()=>{}));
   unsubs.push(onValue(r(`users/${u}/prof`),s=>{S.prof=s.val()||{};applyMenuLook()},()=>{}));
+  unsubs.push(onValue(r(`users/${u}/dmw`),s=>{const f=s.val()==='f';if(!!S.dmw!==f){S.dmw=f;const p=$('setPg');if(p&&!p.hidden)openSettings()}},()=>{}));
   unsubs.push(onValue(r(`users/${u}/coins`),()=>{setTimeout(paintWallet,0)},()=>{}));
   unsubs.push(onValue(r(`gifts/${u}`),s=>{claimGifts(s.val()||{})},()=>{}));
   setTimeout(welcomeGift,1500);watchRenamed();watchName(D.me);setTimeout(exclusiveGifts,3000);
@@ -764,6 +765,7 @@ function openSettings(){
     ${row('how','📖','#e1e6ff',tx('How to play','طريقة اللعب'))}${row('tour','🧭','#ffe1e6',tx('Replay the tour','عيد الجولة'))}${row('news','✨','#ece8ff',tx("What's new",'الجديد'))}</div>
     <div class="stsec">${esc(tx('ACCOUNT','الحساب'))}</div><div class="stcard">
     ${adm?'':row('ren','🪪','#e3f6e8',tx('Username','اسم المستخدم')+': '+D.acct.name,renameWait()?tx('You can change it again on ','تقدر تغيّره مرة ثانية يوم ')+new Date(renameWait()).toLocaleDateString(D.ui==='ar'?'ar-KW':'en-GB',{day:'numeric',month:'long'}):tx('You can change it once a month','تقدر تغيّره مرة بالشهر'))}
+    ${D.isAdmin?'':`<div class="strow stk"><span class="sti" style="background:#e1e6ff">💬</span><span class="stt"><b>${esc(tx('Who can message me','منو يقدر يراسلني'))} <i class="stnew">${esc(tx('NEW','جديد'))}</i></b><small>${esc(S.dmw?tx('Only players you follow can send you messages','بس اللي تتابعهم يقدرون يرسلون لك'):tx('Every player can send you messages','كل اللاعبين يقدرون يرسلون لك'))}</small></span><span class="stseg wide"><button data-dmw="" class="${S.dmw?'':'on'}">🌍 ${esc(tx('Everyone','الكل'))}</button><button data-dmw="f" class="${S.dmw?'on':''}">👥 ${esc(tx('People I follow','اللي أتابعهم'))}</button></span></div>`}
     ${row('blk','🚫','#eceaf3',tx('Blocked players','اللاعبين المحظورين'),nb?tx(`${nb} blocked`,`${nb} محظور`):tx('Nobody','ولا أحد'),'',1)}
     ${row('priv','🔒','#fff3c4',tx('Privacy policy','سياسة الخصوصية'))}${row('out','🚪','#eceaf3',tx('Log out','تسجيل خروج'))}</div>
     ${D.isAdmin?'':`<button class="stdel" data-del>🗑️ ${esc(tx('Delete my account','احذف حسابي'))}</button>`}
@@ -774,6 +776,7 @@ function openSettings(){
   el.querySelector('[data-t="snd"]').onclick=()=>{localStorage.setItem('dg_sound',X.soundOn()?'0':'1');if(X.soundOn()&&X.sndWake)X.sndWake('pop');openSettings()};
   el.querySelector('[data-t="ntf"]').onclick=()=>{localStorage.setItem('eya_notif',X.notifOn()?'0':'1');openSettings()};
   el.querySelectorAll('[data-lng]').forEach(b=>b.onclick=()=>{if((D.ui==='ar')===(b.dataset.lng==='ar'))return;const lb=document.querySelector('[data-lang]');if(lb)lb.click();openSettings()});
+  el.querySelectorAll('[data-dmw]').forEach(b=>b.onclick=async()=>{const f=b.dataset.dmw==='f',was=!!S.dmw;if(f===was)return;S.dmw=f;openSettings();try{await D.set(r(`users/${D.me}/dmw`),f?'f':null)}catch(e){S.dmw=was;openSettings();D.wErr(e)}});
   const on=(k,f)=>{const b=el.querySelector(`[data-s="${k}"]`);if(b)b.onclick=f};
   on('ren',()=>renameSheet());on('how',()=>openHowTo());on('tour',()=>{closeMj('setPg');D.closePages();setTimeout(()=>startTour(),300)});on('news',()=>X.whatsNew());
   on('blk',()=>openBlocked());on('priv',()=>openPrivacy());on('out',()=>{const b=$('logout');if(b)b.click()});
@@ -793,6 +796,7 @@ X.openSettings=openSettings;
 .stnew{font-style:normal;background:#2ecc71;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;vertical-align:middle}.star{color:#b0acc8;font-size:22px;font-weight:900}
 .sttog{width:58px;height:34px;border-radius:20px;border:0;background:#d8d5e6;position:relative;flex:none}.sttog i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}.sttog.on{background:#3b5bfd}.sttog.on i{left:28px}
 .stseg{display:flex;gap:4px}.stseg button{border:0;border-radius:12px;background:#efedf7;padding:8px 11px;font-weight:800}.stseg button.on{background:#3b5bfd;color:#fff}
+.strow.stk{flex-wrap:wrap;cursor:default}.stseg.wide{width:100%}.stseg.wide button{flex:1;padding:10px 8px}
 .stdel{width:100%;margin-top:16px;border:0;border-radius:20px;background:#ffe1e6;color:#e0283c;font-weight:900;font-size:19px;padding:16px}.stver{text-align:center;color:#8a86a3;font-weight:800;margin:14px 0}.stub{border:0;border-radius:12px;background:#efedf7;padding:8px 12px;font-weight:800}`;document.head.appendChild(c)}
 // ---- change username (once every 30 days) ----
 let renamedAt=0;
@@ -869,17 +873,43 @@ function openPrivacy(){
    ${P('Questions: use Suggestions · Talk to admin on the main menu.','أسئلة؟ استخدم اقتراحات · كلّم الأدمن من القائمة الرئيسية.')}</div>`);
 }
 X.openPrivacy=openPrivacy;
+/* Delete my account: the password first (Firebase asks for it before a login can be removed), then everything one by one,
+   because the server lets a player delete single things in a list but not the whole list at once. Paintings already sold stay with their buyers. */
+async function wipeMe(){
+  const u=D.me,g=p=>get(r(p)).then(s=>s.val()||{}).catch(()=>({})),ks=Object.keys;
+  const [usr,fr,fo,uc,dr,art,nt,fd,rq,inv,lb,feed,frs]=await Promise.all(['users/'+u,'followers/'+u,'follows/'+u,'userChats/'+u,'drafts/'+u,'art/'+u,'notifs/'+u,'friends/'+u,'friendReq/'+u,'invites/'+u,'lb','feed','friends/'+u].map(g));
+  let own={};try{own=(await get(D.query(r('posts'),D.orderByChild('own'),D.equalTo(u)))).val()||{}}catch(e){}
+  const G=[],add=o=>{if(ks(o).length)G.push(o)},each=(L,f)=>{const o={};for(const k of L)Object.assign(o,f(k));add(o)};
+  // coins held in my offers on other people's paintings: take the offers away and put the next best one on top
+  for(const pid of ks(usr.bids||{})){const p=await g('posts/'+pid),o={[`bids/${pid}/${u}`]:null};if(p.top&&p.top.u===u){const all=await g('bids/'+pid);delete all[u];const b=Object.entries(all).filter(([,x])=>x&&(x.rd|0)===(p.rd|0)).sort((a,c)=>c[1].a-a[1].a)[0];o[`posts/${pid}/top`]=b?{u:b[0],n:b[1].n,a:b[1].a}:null}add(o)}
+  each(ks(fo),k=>({[`follows/${u}/${k}`]:null,[`followers/${k}/${u}`]:null}));each(ks(fr),k=>({[`followers/${u}/${k}`]:null,[`follows/${k}/${u}`]:null}));
+  each(ks(uc),k=>({[`userChats/${u}/${k}`]:null}));each(ks(art),k=>({[`art/${u}/${k}`]:null}));each(ks(nt),k=>({[`notifs/${u}/${k}`]:null}));each(ks(frs),k=>({[`friends/${u}/${k}`]:null,[`friends/${k}/${u}`]:null}));each(ks(rq),k=>({[`friendReq/${u}/${k}`]:null}));each(ks(inv),k=>({[`invites/${u}/${k}`]:null}));
+  each(ks(lb).filter(w=>lb[w]&&lb[w][u]),w=>({[`lb/${w}/${u}`]:null}));each(ks(feed).filter(k=>feed[k]&&feed[k].by===u),k=>({[`feed/${k}`]:null}));
+  const mine=ks(own).filter(k=>own[k]&&own[k].own===u&&own[k].st!=='c');each(mine.filter(k=>own[k].uid===u),k=>({[`postStrokes/${k}`]:null}));
+  each(mine,k=>({[`bids/${k}`]:null}));each(mine,k=>({[`posts/${k}`]:null}));each(ks(dr),k=>({[`drafts/${u}/${k}`]:null}));
+  for(const o of G)try{await update(D.ref(D.db),o)}catch(e){for(const k in o)try{await update(D.ref(D.db),{[k]:null})}catch(x){console.warn('delete',k,x&&x.code)}} // one refused item never stops the rest
+  const last={[`avatars/${u}`]:null,[`blocks/${u}`]:null,[`online/${u}`]:null,[`users/${u}`]:null},nm=usr.lower||String(usr.name||'').toLowerCase();if(nm)last[`names/${nm}`]=null;
+  await update(D.ref(D.db),last);
+}
 function deleteAccount(){
   if(D.isAdmin){D.toast(tx('The admin account can\'t be deleted here.','حساب الأدمن ما ينحذف من هني.'),true);return}
-  popup(`<div class="mjpop-ic">🗑️</div><h2>${esc(tx('Delete your account?','تحذف حسابك؟'))}</h2><p>${esc(tx('Your level, coins, supplies, items, paintings and profile will be deleted for good. This can\'t be undone.','مستواك وكوينزك وأدواتك وأغراضك ولوحاتك وملفك بينحذفون للأبد. ما تقدر ترجعهم.'))}</p><input class="mjinput" data-c placeholder="${esc(tx('Type DELETE','اكتب حذف'))}">`,
-   [{t:tx('Delete forever','احذف للأبد'),danger:1,fn:async function(){}},{t:tx('Cancel','إلغاء'),pri:1}]);
-  const w=[...document.querySelectorAll('.mjwrap')].pop(),btn=w.querySelector('[data-i="0"]');
-  btn.onclick=async e=>{e.stopPropagation();const v=w.querySelector('[data-c]').value.trim();if(v!=='DELETE'&&v!=='حذف'){D.toast(tx('Type DELETE to confirm.','اكتب حذف للتأكيد.'),true);return}
-    w.remove();try{const u=D.me,o={};for(const p of ['users','avatars','art','drafts','friends','friendReq','blocks','userChats','notifs','gifts','follows','followers','online','sales'])o[`${p}/${u}`]=null;
-      await update(D.ref(D.db),o);
-      try{const {getAuth,deleteUser}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');const a=getAuth();if(a.currentUser)await deleteUser(a.currentUser)}catch(err){console.warn(err)}
-      localStorage.clear();location.reload()}catch(err){D.wErr(err)}};
+  if(D.code){D.toast(tx('Leave the room first.','اطلع من الغرفة أول.'),true);return}
+  const {el,close}=popup(`<div class="mjpop-ic">🗑️</div><h2>${esc(tx('Delete your account?','تحذف حسابك؟'))}</h2>
+    <div class="delbx"><b>${esc(tx('This will be gone for good:','هذا بيروح للأبد:'))}</b><p>${esc(tx('Your profile, level, coins, supplies, frames and avatars','ملفك ومستواك وكوينزك وأدواتك وبراويزك وأفتاراتك'))}</p><p>${esc(tx('Every painting you own','كل لوحة تملكها'))}</p><p>${esc(tx('Your followers, chats and posts','متابعينك ومحادثاتك ومنشوراتك'))}</p></div>
+    <div class="delok">✓ ${esc(tx('Paintings you sold stay with the players who bought them.','اللوحات اللي بعتها تبقى عند اللي شروها.'))}</div>
+    <input class="mjinput" type="password" autocomplete="current-password" data-pw placeholder="${esc(tx('Your password','كلمة المرور'))}"><p class="delno" data-er hidden></p>
+    <div class="delbt"><button data-no>${esc(tx('Keep my account','خل حسابي'))}</button><button class="d" data-go disabled>${esc(tx('Delete forever','احذف للأبد'))}</button></div>`,[],{cls:'delpop',modal:1});
+  const pw=el.querySelector('[data-pw]'),go=el.querySelector('[data-go]'),no=el.querySelector('[data-no]'),er=el.querySelector('[data-er]');
+  pw.oninput=()=>{go.disabled=pw.value.length<4;er.hidden=true};no.onclick=close;
+  go.onclick=async()=>{go.disabled=no.disabled=pw.disabled=true;go.textContent=tx('Checking…','نتأكد…');
+    const bad=t=>{er.textContent=t;er.hidden=false;no.disabled=pw.disabled=false;go.disabled=false;go.textContent=tx('Delete forever','احذف للأبد')};
+    try{await D.checkPw(pw.value)}catch(e){bad(/network/.test(e&&e.code||'')?tx('No internet. Try again.','ما في نت. جرّب مرة ثانية.'):/too-many/.test(e&&e.code||'')?tx('Too many tries. Wait a few minutes.','محاولات وايد. انتظر كم دقيقة.'):tx('Wrong password.','كلمة المرور غلط.'));return}
+    go.textContent=tx('Deleting…','نحذف…');
+    try{await wipeMe();await D.dropLogin();const keep=['dg_ui','dg_theme','dg_keep'].map(k=>[k,localStorage.getItem(k)]);localStorage.clear();for(const [k,v] of keep)if(v!=null)localStorage.setItem(k,v);sessionStorage.setItem('eya_gone','1');location.reload()}catch(e){console.warn(e);bad(tx('Something went wrong. Try again.','صار خطأ. جرّب مرة ثانية.'))}};
 }
+if(sessionStorage.getItem('eya_gone')){sessionStorage.removeItem('eya_gone');setTimeout(()=>D.toast('👋 '+tx('Your account was deleted.','انحذف حسابك.')),1500)}
+{const c=document.createElement('style');c.textContent=`.delbx{background:#fff1f3;border-radius:16px;padding:12px 14px;text-align:start;margin:8px 0}.delbx b{color:#c81e3a;font-size:15px}.delbx p{margin:6px 0 0;font-size:15px;color:#3a3650;font-weight:600}.delbx p::before{content:'✕';color:#e0283c;font-weight:900;margin-inline-end:8px}
+.delok{background:#e8f8ee;color:#1f7a45;border-radius:16px;padding:10px 14px;font-weight:700;font-size:14.5px;text-align:start;margin-bottom:10px}.delno{color:#e0283c;font-weight:800;margin:6px 0 0;text-align:center}.delbt{display:grid;gap:8px;margin-top:12px}.delbt button{border:0;border-radius:16px;padding:14px;font-weight:900;font-size:17px;background:#3b5bfd;color:#fff}.delbt .d{background:#ffe1e6;color:#e0283c}.delbt .d:disabled{opacity:.5}.delpop .mjbtns{display:none}`;document.head.appendChild(c)}
 
 /* ---------- game rewards: supplies, first win of the day, party turns (no rewards) ---------- */
 const track={gid:'',seen:new Set(),guessed:0,drew:0,partyMine:0,partyTurns:0};
@@ -954,8 +984,8 @@ export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
   {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav','share','sounds'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=67`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=67`);m.init&&m.init()}catch(e){console.warn(f,e)}
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=68`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=68`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}

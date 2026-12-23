@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=67';
-import * as W from './words.js?v=67';
-import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=67';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=68';
+import * as W from './words.js?v=68';
+import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=68';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1514,6 +1514,7 @@ $('dmform').addEventListener('submit',async e=>{
   const v=$('dminp').value.trim().replace(/\s+/g,' ').slice(0,300);if(!v)return;
   if(myBlocks[dmWith]){$('dmnote2').textContent=T('blockedNote');return}
   if(LINK_RE.test(v)){$('dmnote2').textContent=T('noLinks');return}
+  if(window.DGX&&DGX.canMsg&&!(await DGX.canMsg(dmWith))){DGX.noMsg(dmName);return}
   $('dminp').value='';$('dmnote2').textContent='';
   const c=dmCid,to=dmWith,tn=dmName,k=push(r(`dms/${c}/msgs`)).key;
   try{await set(r(`dms/${c}/msgs/${k}`),{uid:me,text:v,at:serverTimestamp()})}
@@ -2648,6 +2649,9 @@ window.DG={setBadLive,BAD_BASE,normW,
   openArtStudio,paintBanner,get tool(){return tool},avTag,avFor,avLoad,avPaint,avRefresh,tBadge,openProfile,openDm,openPost,show,render,applyLang,renderHome,showLevelPop,COIN,ADMIN_EMAIL,
   get socUnsubs(){return socUnsubs},
   startAt,endAt,orderByValue,limitToFirst,onChildAdded,
+  // removing a login needs the password again; both use the same Firebase sign-in module
+  checkPw:async p=>{const A=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),x=auth.currentUser;if(!x)throw {code:'auth/no-user'};await A.reauthenticateWithCredential(x,A.EmailAuthProvider.credential(x.email,wrapPw(p)))},
+  dropLogin:async()=>{const A=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');if(auth.currentUser)await A.deleteUser(auth.currentUser)},
   get dmWith(){return dmWith},get dmName(){return dmName},keepShape:()=>artShapes.keep(),get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
   FRAMES,AVATARS,ownedItem,buyItem:(k,it)=>buyItem(k,it),drawAvatar:()=>{artMode='avatar';cardId=me;openArtStudio()},openReport:(...a)=>openReport(...a),blockUser:(...a)=>blockUser(...a),
   get friendsMap(){return friends},get chats(){return chats},seenAt:()=>seenAt(),isHost:()=>isHost(),nameOf:id=>nameOf(id),get online(){return online},catName,isCustom,
@@ -2668,4 +2672,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=67').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=68').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

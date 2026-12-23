@@ -275,7 +275,7 @@ async function personSheet(u,n){
   const {el,close}=popup(`<div class="fcsheet"><div class="who">${av(u,n)}<div><b>${esc(D.n15(n))}</b><small style="${st?'':'color:#8a86a3'}">${st?'🟢 '+esc(st[0].toUpperCase()+st.slice(1)):esc(tx('Offline','غير متصل'))}${lv?` · ${esc(tx('Level','مستوى'))} ${lv} · ${esc(D.titleOf(lv))}`:''}</small></div></div>
     ${X.joinPill?X.joinPill(u,ONL[u]).replace('jpill','jbig'):''}<button class="inv" data-inv>🎮 ${esc(tx('Invite to my game','ادعُه للعبتي'))}</button><button data-msg>💬 ${esc(tx('Message','رسالة'))}</button><button data-pr>👤 ${esc(tx('Open profile','افتح الملف'))}</button></div>`,[],{sheet:1,cls:'fcpop'});
   {const j=el.querySelector('[data-jn]');if(j)j.onclick=()=>{close();X.joinTap(u,ONL[u],n)}}
-  el.querySelector('[data-msg]').onclick=()=>{close();openChat(u,n)};
+  el.querySelector('[data-msg]').onclick=async()=>{close();if(!(await X.canMsg(u))){X.noMsg(n);return}openChat(u,n)};
   el.querySelector('[data-pr]').onclick=()=>{close();D.openProfile(u,n)};
   el.querySelector('[data-inv]').onclick=async()=>{close();await invite(u,n)};
 }
