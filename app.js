@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=52';
-import * as W from './words.js?v=52';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=53';
+import * as W from './words.js?v=53';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -65,6 +65,8 @@ const SITE=location.origin+location.pathname;
 const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const WORDS={};
 for(const c of Object.keys(RAW))WORDS[c]=RAW[c].map(txt=>txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [en,ar]=l.split('|');return {en:en.trim(),ar:(ar||en).trim(),k:c+'_'+slug(en)}}));
+// a place that is also in Kuwait & Gulf counts as the same word, so it never comes twice in one game
+if(WORDS.landmarks&&WORDS.kuwait){const m={};WORDS.kuwait.flat().forEach(w=>{m[w.en]=w.k});WORDS.landmarks.flat().forEach(w=>{if(m[w.en])w.k=m[w.en]})}
 const grp=k=>(CATEGORIES[k]&&CATEGORIES[k].group)||'other';
 const isCustom=k=>!!(CATEGORIES[k]&&CATEGORIES[k].custom);
 /* live word lists: the admin can add or remove words and categories (config/words) with no update needed */
@@ -122,7 +124,7 @@ function applyLang(){try{window.DGX&&DGX.homeVer&&setTimeout(DGX.homeVer,0)}catc
   document.title=T('title');
   renderHome();render();
 }
-document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{ui=ui==='ar'?'en':'ar';ls.set('dg_ui',ui);applyLang();if(!$('chatSheet').hidden)renderChat()}));
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{ui=ui==='ar'?'en':'ar';ls.set('dg_ui',ui);applyLang();renderBrushes();if(!$('chatSheet').hidden)renderChat()}));
 
 const SCREENS=['home','lobby','game','end','waitScr'];
 function show(id){for(const s of SCREENS)$(s).hidden=s!==id}
@@ -2722,4 +2724,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=52').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=53').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

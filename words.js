@@ -28,6 +28,7 @@ export const CATEGORIES = {
   places:    { name: ['Places', 'أماكن'],                  group: 'world' },
   countries: { name: ['Countries', 'دول'],                 group: 'world' },
   kuwait:    { name: ['Kuwait & Gulf', 'الكويت والخليج'],  group: 'world' },
+  landmarks: { name: ['Kuwait Landmarks', 'معالم الكويت'], group: 'world' },
   movies:    { name: ['Movies & series', 'أفلام ومسلسلات'], group: 'fun' },
   cartoons:  { name: ['Cartoons & anime', 'كرتون وأنمي'],  group: 'fun' },
   sports:    { name: ['Sports', 'رياضة'],                  group: 'fun' },
@@ -552,6 +553,53 @@ Jamaica|جامايكا
 Kenya|كينيا
 South Africa|جنوب أفريقيا
 New Zealand|نيوزيلندا
+`
+  ],
+  landmarks: [ // same places on every difficulty, on purpose
+`
+The Avenues|الأفنيوز
+360 Mall|مول 360
+Marina Mall|مارينا مول
+Al Kout Mall|الكوت مول
+Assima Mall|العاصمة مول
+Al Hamra Mall|الحمراء مول
+Souq Sharq|سوق شرق
+The Gate Mall|ذا جيت مول
+Murouj|المروج
+Kuwait Towers|أبراج الكويت
+Liberation Tower|برج التحرير
+Souq Al-Mubarakiya|سوق المباركية
+Kuwait Airport|مطار الكويت
+`,
+`
+The Avenues|الأفنيوز
+360 Mall|مول 360
+Marina Mall|مارينا مول
+Al Kout Mall|الكوت مول
+Assima Mall|العاصمة مول
+Al Hamra Mall|الحمراء مول
+Souq Sharq|سوق شرق
+The Gate Mall|ذا جيت مول
+Murouj|المروج
+Kuwait Towers|أبراج الكويت
+Liberation Tower|برج التحرير
+Souq Al-Mubarakiya|سوق المباركية
+Kuwait Airport|مطار الكويت
+`,
+`
+The Avenues|الأفنيوز
+360 Mall|مول 360
+Marina Mall|مارينا مول
+Al Kout Mall|الكوت مول
+Assima Mall|العاصمة مول
+Al Hamra Mall|الحمراء مول
+Souq Sharq|سوق شرق
+The Gate Mall|ذا جيت مول
+Murouj|المروج
+Kuwait Towers|أبراج الكويت
+Liberation Tower|برج التحرير
+Souq Al-Mubarakiya|سوق المباركية
+Kuwait Airport|مطار الكويت
 `
   ],
   kuwait: [

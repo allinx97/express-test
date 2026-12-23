@@ -6,7 +6,7 @@ const X=window.DGX,D=X.D;
 const {tx}=X;
 const {esc,$}=D;
 
-const CAT_IC={animals:'🐾',food:'🍔',objects:'📦',nature:'🌿',jobs:'👷',school:'🏫',transport:'🚗',places:'📍',countries:'🌍',kuwait:'🇰🇼',movies:'🎬',cartoons:'📺',sports:'⚽',actors_w:'⭐',actors_a:'🎭',singers_w:'🎤',singers_a:'🎶',mix:'🎲',custom:'🎉'};
+const CAT_IC={animals:'🐾',food:'🍔',objects:'📦',nature:'🌿',jobs:'👷',school:'🏫',transport:'🚗',places:'📍',countries:'🌍',kuwait:'🇰🇼',landmarks:'🏙️',movies:'🎬',cartoons:'📺',sports:'⚽',actors_w:'⭐',actors_a:'🎭',singers_w:'🎤',singers_a:'🎶',mix:'🎲',custom:'🎉'};
 X.catIcon=k=>CAT_IC[k]||'🏷️';
 
 const css=document.createElement('style');css.textContent=`
@@ -194,7 +194,7 @@ function players(M,t){
   const html=ids.map(id=>{const d=id===t.drawer,on=D.online&&D.online.has(id)&&!(D.gone&&D.gone(id));
     const sub=d?`<small class="drw">✏️ ${esc(D.T('drawingNow'))}</small>`:id===win?`<small class="win">+${l.pts|0}</small>`:`<small>${sc[id]|0}</small>`;
     return `<button class="pl2${d?' dr':''}${on?'':' off'}" data-card="${esc(id)}"><span class="pav">${D.avFor(id,D.nameOf(id))}${id===win?'<i class="pok">✓</i>':''}</span><b>${esc(D.n15(D.nameOf(id)))}</b>${sub}</button>`}).join('');
-  const st=$('strip');if(st.dataset.h!==html){st.innerHTML=html;st.dataset.h=html}
+  const st=$('strip');if(st.dataset.h!==html||(html&&!st.querySelector('.pl2'))){st.innerHTML=html;st.dataset.h=html} // app.js may have drawn its own simple row in between
 }
 function guessCard(M,t){
   const box=$('g2list');if(!box)return;
