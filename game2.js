@@ -25,9 +25,9 @@ const css=document.createElement('style');css.textContent=`
 #game #gword{width:100%;text-align:center;box-sizing:border-box;padding-bottom:.16em}
 #game #gword.w2l{white-space:normal;text-wrap:balance;text-overflow:clip;line-height:1.16;overflow-wrap:anywhere;letter-spacing:0}
 #game #gsub{font-size:12px!important}
-#game #wlen{order:3;font-size:13px;font-weight:800;color:#8a86a3;line-height:1.2;margin-top:-1px}#game #wlen:empty{display:none}body.kb #game #wlen{font-size:12px}
+#game #wlen{order:3;display:flex;flex-wrap:wrap;justify-content:center;gap:9px 14px;margin:3px 0 7px;max-width:100%}#game #wlen:empty,#game #wlen[hidden]{display:none}#game #gword.dsh{letter-spacing:0;line-height:1.3;padding-bottom:.1em}#game #gword.dsh span{display:inline-block;white-space:nowrap}#game #gword.dsh i{font-style:normal;display:inline-block;margin:0 .055em;border-bottom:3px solid currentColor;line-height:1.08}#game #wlen span{display:flex;gap:4px}#game #wlen i{width:14px;height:3.5px;border-radius:3px;background:#1d1b2e}#game #wlen.sm i{width:10px}#game #wlen.sm{column-gap:11px}#game #wlen.xs i{width:7px}#game #wlen.xs span{gap:3px}#game #wlen.xs{column-gap:9px}
 #game #gcat{order:4;background:#eceaff;color:#5b3fd8;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px;margin-top:2px}
-#game #wordbox.tapw #gword{text-decoration:underline dotted #b9b4d6 3px;text-underline-offset:6px}
+#game #wordbox.tapw #gword{text-decoration:none}
 #game #timer.circ{width:56px!important;height:56px!important;background:conic-gradient(#ff4f8b calc(var(--tp,1)*360deg),#ecebf3 0)!important}
 #game #timer.circ::after{background:#fff!important;inset:6px!important}
 #game #timer.circ>span{font-size:20px;color:#1d1b2e}
@@ -189,16 +189,19 @@ X.onGame=function(){
   if(t.choosing){$('gword').textContent='…';$('gsub').textContent=rl}
   else if(dr){$('gword').textContent=t.word;$('gword').className='word';$('gsub').textContent=rl}
   else{$('gword').textContent=D.T('guessIt')+' 🤔';$('gword').className='word guessit';$('gsub').textContent=rl+' · '+D.nameOf(t.drawer)+' '+tx('is drawing','يرسم')}
-  /* letterCount(t): waiting for the owner's OK (Example 6) */ players(M,t);guessCard(M,t);keepDraws(M);fitWord();
+  letterCount(t);players(M,t);guessCard(M,t);keepDraws(M);fitWord();
 };
-/* how many letters the word has, under the word (drawer and guessers): two words = 6 + 7 */
+/* one dash for every letter, with a gap between words, under the word (drawer) or under "Guess it!" (guessers). No numbers. */
 function letterCount(t){let e=$('wlen');if(!e){e=document.createElement('div');e.id='wlen';$('gcat').before(e)}
-  const n=t.choosing?[]:String(t.word||'').replace(/\([^)]*\)/g,' ').split(/\s+/).map(w=>[...w.normalize('NFC').replace(/[\u0640\u064B-\u0652\u0670]/g,'')].filter(c=>/[\p{L}\p{N}]/u.test(c)).length).filter(Boolean),s=n.reduce((a,b)=>a+b,0);
-  const x=!s?'':D.ui==='ar'?(n.length>1?n.join(' + ')+' ':s===1||s===2?'':s+' ')+(n.length<2&&s===1?'حرف واحد':n.length<2&&s===2?'حرفين':n[n.length-1]>=3&&n[n.length-1]<=10?'حروف':'حرف'):n.join(' + ')+(s===1?' letter':' letters');
-  if(e.textContent!==x)e.textContent=x}
+  const n=t.choosing?[]:String(t.word||'').replace(/\([^)]*\)/g,' ').split(/\s+/).map(w=>[...w.normalize('NFC').replace(/[\u0640\u064B-\u0652\u0670]/g,'')].filter(c=>/[\p{L}\p{N}]/u.test(c)).length).filter(Boolean),k=n.join(',');
+  
+  const w=$('gword'),own=t.drawer===D.me&&!t.choosing&&t.word&&!/[\u0600-\u06FF]/.test(t.word); // English, drawer: every letter carries its own dash
+  if(own){w.classList.add('dsh');w.innerHTML=String(t.word).split(/(\s+)/).map(p=>/^\s*$/.test(p)?' ':'<span>'+[...p].map(c=>/[\p{L}\p{N}]/u.test(c)?`<i>${esc(c)}</i>`:esc(c)).join('')+'</span>').join('')}
+  e.hidden=!!own;
+  if(e.dataset.k===k)return;e.dataset.k=k;const all=n.reduce((a,b)=>a+b,0);e.className=all>14?'xs':all>9?'sm':'';e.innerHTML=n.map(c=>'<span>'+'<i></i>'.repeat(c)+'</span>').join('')}
 /* a long word gets smaller, and then two lines, until all of it shows */
 function fitWord(){const w=$('gword');if(!w)return;const t=w.textContent,W=w.parentElement?w.parentElement.clientWidth:0,k=t+'|'+W+'|'+w.className;if(!W||fitWord.k===k)return;fitWord.k=k;
-  w.style.fontSize='';w.classList.remove('w2l');const base=parseFloat(getComputedStyle(w).fontSize)||28,wide=()=>w.scrollWidth>w.clientWidth+1,lines=()=>Math.floor(w.getBoundingClientRect().height/(parseFloat(getComputedStyle(w).fontSize)*1.16)+.1);let f=base;
+  w.style.fontSize='';w.classList.remove('w2l');const base=parseFloat(getComputedStyle(w).fontSize)||28,wide=()=>w.scrollWidth>w.clientWidth+1,lines=()=>Math.floor(w.getBoundingClientRect().height/(parseFloat(getComputedStyle(w).fontSize)*(w.classList.contains('dsh')?1.24:1.16))+.1);let f=base;
   while(f>20&&wide()){f-=1;w.style.fontSize=f+'px'} // first smaller, on one line
   if(wide()){w.classList.add('w2l');f=Math.min(base,24);w.style.fontSize=f+'px';while(f>13&&(wide()||lines()>2)){f-=1;w.style.fontSize=f+'px'}}} // still too long: two lines, as big as they can be
 addEventListener('resize',()=>{fitWord.k='';fitWord()});try{document.fonts.ready.then(()=>{fitWord.k='';fitWord()})}catch(e){}
