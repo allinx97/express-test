@@ -1142,7 +1142,9 @@ X.openHof=openHof;
 /* ---------- My offers (My offers page - example 1) ---------- */
 let mbTab='sent',moT=0;
 /* the My offers page and the Museum's red number follow changes live */
-function liveMyOffers(){clearTimeout(moT);moT=setTimeout(()=>{const mb=$('myBidsPg');if(mb&&!mb.hidden&&!document.querySelector('.mjwrap'))openMyBids();const mu=$('musePg2');if(mu&&!mu.hidden){const b=mu.querySelector('[data-mybids]');if(b){const n=offersNeedingMe();let d=b.querySelector('.mobadge');if(n&&!d){d=document.createElement('span');d.className='mobadge';b.appendChild(d)}if(d){if(n)d.textContent=n;else d.remove()}}}},300)}
+function liveMyOffers(){clearTimeout(moT);moT=setTimeout(()=>{const mb=$('myBidsPg');if(mb&&!mb.hidden&&!document.querySelector('.mjwrap'))openMyBids();paintOffNum()},300)}
+/* the red number on the Museum's My offers button: drawn again every time something is seen or new, even while the page is behind another one */
+function paintOffNum(){const mu=$('musePg2'),b=mu&&mu.querySelector('[data-mybids]');if(!b)return;const n=offersNeedingMe();let d=b.querySelector('.mobadge');if(n&&!d){d=document.createElement('span');d.className='mobadge';b.appendChild(d)}if(d){if(n)d.textContent=n;else d.remove()}}
 async function openMyBids(tab){
   if(tab)mbTab={bids:'sent',offers:'recv',hist:'hist'}[tab]||tab;if(!['sent','recv','selling','hist'].includes(mbTab))mbTab='sent';markBidsSeen();
   const tabs=[['sent',tx('Sent','أرسلتها')],['recv',tx('Received','وصلتني')],['selling',tx('Selling','أبيع')],['hist',tx('History','السجل')]];
@@ -1287,9 +1289,9 @@ X.bidBtns=bidBtns;
     const btns=[{t:tx('Close','إغلاق')}];if(gl)btns.unshift({t:ar()?gl[1]:gl[0],pri:1,fn:go});
     popup(`<div style="text-align:start;white-space:pre-wrap;line-height:1.5">${nm?nm.innerHTML:''}</div>`,btns)},true)}}
 // seen = the newest notification time too, so a phone clock running behind never keeps the badge on
-function markBidsSeen(){const m=Math.max(D.now(),...Object.values(NOT).map(x=>+(x&&x.at)||0));localStorage.setItem('dg_mbseen_'+D.me,String(m));badge()}
-X.markBidsSeen=markBidsSeen;
-function myNews(){const t=+localStorage.getItem('dg_mbseen_'+D.me)||0;return Object.values(NOT).filter(x=>x&&x.at>t&&['bid','outbid','sold','won','coll','counter','declined'].includes(x.type)).length}
+function markBidsSeen(){const m=Math.max(D.now(),...Object.values(NOT).map(x=>+(x&&x.at)||0));localStorage.setItem('dg_mbseen_'+D.me,String(m));badge();paintOffNum()}
+X.markBidsSeen=markBidsSeen;X.offSeen=()=>{badge();paintOffNum()};
+function myNews(){const t=Math.max(+localStorage.getItem('dg_mbseen_'+D.me)||0,+localStorage.getItem('dg_nseen_'+D.me)||0);return Object.values(NOT).filter(x=>x&&x.at>t&&['bid','outbid','sold','won','coll','counter','declined'].includes(x.type)).length}
 const offersNeedingMe=()=>myNews();
 function badge(){
   const b=$('museBtn');if(!b)return;let el=b.querySelector('.mjb');if(!el){el=document.createElement('span');el.className='mjb dotn';el.style.cssText='position:absolute;top:6px;inset-inline-end:8px';b.style.position='relative';b.appendChild(el)}

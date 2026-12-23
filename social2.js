@@ -145,7 +145,7 @@ function alItems(){
   return out.sort((a,b)=>b.at-a.at);
 }
 // everything up to the newest alert counts as seen (also if the phone's clock is a little behind the server)
-function markAlerts(){let t=D.now();for(const [k,x] of Object.entries(D.notifs||{}))if(k!=='_loaded'&&x&&+x.at>t)t=+x.at;try{localStorage.setItem('dg_nseen_'+D.me,String(t))}catch(e){}D.renderBell&&D.renderBell()}
+function markAlerts(){let t=D.now();for(const [k,x] of Object.entries(D.notifs||{}))if(k!=='_loaded'&&x&&+x.at>t)t=+x.at;try{localStorage.setItem('dg_nseen_'+D.me,String(t))}catch(e){}D.renderBell&&D.renderBell();X.offSeen&&X.offSeen()}
 const alOnTop=()=>{const p=$('alertsPg');if(!p||p.hidden||document.hidden)return false;const v=[...document.querySelectorAll('.mjpage,section.page')].filter(x=>!x.hidden);return v[v.length-1]===p};
 const alNew=()=>{const t=D.seenAt?D.seenAt():0;return Object.entries(D.notifs||{}).some(([k,x])=>k!=='_loaded'&&x&&+x.at>t)};
 function openAlerts(){
