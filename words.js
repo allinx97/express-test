@@ -130,6 +130,18 @@ Crab|سلطعون
 Octopus|أخطبوط
 Snail|حلزون
 Pig|خنزير
+Goat|ماعز
+Donkey|حمار
+Chick|كتكوت
+Pigeon|حمامة
+Crow|غراب
+Goose|وزة
+Fly|ذبابة
+Mosquito|بعوضة
+Worm|دودة
+Cockroach|صرصور
+Shrimp|روبيان
+Lizard|سحلية
 `,
 `
 Fox|ثعلب
@@ -162,6 +174,18 @@ Scorpion|عقرب
 Caterpillar|يرقة
 Lobster|كركند
 Seahorse|حصان البحر
+Bull|ثور
+Swan|بجعة
+Turkey|ديك رومي
+Grasshopper|جرادة
+Dragonfly|يعسوب
+Buffalo|جاموس
+Hyena|ضبع
+Squid|حبار
+Beaver|قندس
+Centipede|أم أربع وأربعين
+Gecko|بريعصي
+Beetle|خنفساء
 `,
 `
 Hamster|هامستر
@@ -173,12 +197,21 @@ Chameleon|حرباء
 Cobra|كوبرا
 Reindeer|رنة
 Woodpecker|نقار الخشب
-Toucan|طوقان
-Firefly|يراعة
 Platypus|خلد الماء
 Clownfish|سمكة المهرج
 Orca|الحوت القاتل
-Meerkat|سرقاط
+Desert lizard|ضب
+Arabian oryx|مها عربي
+Hammerhead shark|قرش المطرقة
+Swordfish|سمكة أبو سيف
+Stingray|لخمة
+Praying mantis|فرس النبي
+Hummingbird|الطائر الطنان
+Iguana|إغوانا
+Black panther|نمر أسود
+Walrus|فظ البحر
+Pufferfish|سمكة منتفخة
+Husky|هاسكي
 `
   ],
   food: [
@@ -222,6 +255,21 @@ Lollipop|مصاصة
 Dates|تمر
 Coconut|جوز الهند
 Broccoli|بروكلي
+Pear|كمثرى
+Peach|خوخ
+Kiwi|كيوي
+Fig|تين
+Cucumber|خيار
+Garlic|ثوم
+Lettuce|خس
+Water|ماي
+Tea|شاي
+Coffee|قهوة
+Cupcake|كب كيك
+Butter|زبدة
+Chips|شيبس
+Chewing gum|علك
+Yogurt|روب
 `,
 `
 Shawarma|شاورما
@@ -253,6 +301,21 @@ Pancakes|بان كيك
 Spaghetti|سباغيتي
 Avocado|أفوكادو
 Peanut|فول سوداني
+Hummus|حمص
+Biryani|برياني
+Samosa|سمبوسة
+Lasagna|لازانيا
+Nachos|ناتشوز
+Meatballs|كرات لحم
+Chicken nuggets|ناجتس
+Cheesecake|تشيز كيك
+Cinnamon roll|رول القرفة
+Lemonade|عصير ليمون
+Hot chocolate|هوت شوكلت
+Grilled fish|سمك مشوي
+Baklava|بقلاوة
+Salad|سلطة
+Pickles|طرشي
 `,
 `
 Ramen|رامن
@@ -266,6 +329,21 @@ Shakshuka|شكشوكة
 Stuffed grape leaves|ورق عنب
 Spring rolls|سبرينغ رولز
 Churros|تشوروز
+Mandi|مندي
+Balaleet|بلاليط
+Tashreeb|تشريب
+Murabyan|مربين
+Umm Ali|أم علي
+Basbousa|بسبوسة
+Tiramisu|تيراميسو
+Macarons|ماكرون
+Pretzel|بريتزل
+Fajitas|فاهيتا
+Dumplings|دمبلنغ
+Tabbouleh|تبولة
+Bubble tea|بوبا تي
+Mustard|خردل
+Passion fruit|باشن فروت
 `
   ],
   objects: [
@@ -315,6 +393,21 @@ Ladder|سلم
 Fan|مروحة
 Mirror|مرآة
 Pillow|وسادة
+Knife|سكين
+Towel|فوطة
+Soap|صابون
+Carpet|سجادة
+Newspaper|جريدة
+Coin|عملة
+Money|فلوس
+Baby bottle|رضاعة
+Tissue box|علبة كلينكس
+Rope|حبل
+Doll|عروسة
+Stairs|درج
+Flag|علم
+Button|زر
+Slippers|نعال
 `,
 `
 Laptop|لابتوب
@@ -357,6 +450,21 @@ Violin|كمان
 Dice|نرد
 Puzzle|أحجية
 Lock|قفل
+Vacuum cleaner|مكنسة كهربائية
+Iron|مكواة
+Blender|خلاط
+Microwave|مايكرويف
+Air conditioner|مكيف
+Charger|شاحن
+Power bank|باور بانك
+Sunglasses|نظارة شمسية
+Lipstick|حمرة
+Hair dryer|استشوار
+Suitcase|شنطة سفر
+Bank card|بطاقة بنك
+Fire extinguisher|طفاية حريق
+Nail|مسمار
+Water cooler|برادة ماي
 `,
 `
 Thermometer|ميزان حرارة
@@ -369,7 +477,6 @@ Elevator|مصعد
 Chandelier|ثريا
 Fireplace|مدفأة
 Needle|إبرة
-Easel|حامل لوحات
 Shovel|مجرفة
 Watering can|مرشة
 Axe|فأس
@@ -379,6 +486,21 @@ Saxophone|ساكسفون
 Teapot|إبريق شاي
 Hanger|علاقة ملابس
 Zipper|سحاب
+Compass|بوصلة
+Telescope|تلسكوب
+Hourglass|ساعة رملية
+Anchor|مرساة
+Typewriter|آلة كاتبة
+Stapler|دباسة
+Syringe|إبرة طبية
+Stethoscope|سماعة الدكتور
+Tweezers|ملقاط
+Drone|درون
+Printer|طابعة
+Safe|خزنة
+Prayer beads|مسباح
+Rubik's cube|مكعب روبيك
+Dumbbell|دمبل
 `
   ],
   nature: [
@@ -398,6 +520,18 @@ River|نهر
 Mountain|جبل
 Wind|هوا
 Lightning|برق
+Grass|عشب
+Fire|نار
+Sand|رمل
+Rock|صخرة
+Sky|سماء
+Water drop|قطرة ماي
+Night|ليل
+Sunrise|شروق
+Earth|الأرض
+Lake|بحيرة
+Seashell|صدفة
+Sunflower|دوار الشمس
 `,
 `
 Volcano|بركان
@@ -414,6 +548,18 @@ Sunset|غروب
 Wave|موجة
 Snowflake|ندفة ثلج
 Mushroom|فطر
+Tulip|توليب
+Crescent|هلال
+Full moon|بدر
+Planet|كوكب
+Saturn|زحل
+Oasis|واحة
+Nest|عش
+Spider web|بيت العنكبوت
+Beehive|خلية نحل
+Snowman|رجل الثلج
+Roots|جذور
+Autumn|خريف
 `,
 `
 Earthquake|زلزال
@@ -427,6 +573,17 @@ Cave|كهف
 Puddle|بركة ماي
 Seasons|فصول السنة
 Tsunami|تسونامي
+Milky Way|درب التبانة
+Black hole|ثقب أسود
+Solar system|المجموعة الشمسية
+Quicksand|رمال متحركة
+Avalanche|انهيار ثلجي
+Lava|حمم
+Whirlpool|دوامة
+Fossil|أحفورة
+Diamond|ألماس
+Swamp|مستنقع
+North Pole|القطب الشمالي
 `
   ],
   places: [
@@ -456,6 +613,17 @@ Bridge|جسر
 Bakery|مخبز
 Circus|سيرك
 Aquarium|حوض أسماك
+House|بيت
+Café|كوفي
+Street|شارع
+Garage|كراج
+Toy store|محل ألعاب
+Football field|ملعب كرة
+Bus stop|موقف باص
+Living room|صالة
+Balcony|بلكونة
+Roof|سطح
+Mount Everest|جبل إيفرست
 `,
 `
 Museum|متحف
@@ -479,13 +647,23 @@ Lighthouse|منارة
 Gas station|محطة بنزين
 Diwaniya|ديوانية
 Car wash|مغسلة سيارات
+Laundry|مصبغة
+Post office|بريد
+Clinic|مستوصف
+Chalet|شاليه
+Camp|مخيم
+Train station|محطة قطار
+Theater|مسرح
+University|جامعة
+Harbor|ميناء
+Co-op store|الجمعية
 `,
 `
 Eiffel Tower|برج إيفل
 Statue of Liberty|تمثال الحرية
-Great Wall of China|سور الصين العظيم
+Great Wall|سور الصين
 Taj Mahal|تاج محل
-Pyramids of Giza|أهرامات الجيزة
+Pyramids|الأهرامات
 Leaning Tower of Pisa|برج بيزا المائل
 Big Ben|ساعة بيغ بن
 Disneyland|ديزني لاند
@@ -495,6 +673,15 @@ Haunted house|بيت مسكون
 Treehouse|بيت الشجرة
 Maze|متاهة
 Igloo|كوخ ثلجي
+Opera|أوبرا
+Colosseum|الكولوسيوم
+Petra|البتراء
+Burj Al Arab|برج العرب
+Niagara Falls|شلالات نياغرا
+Escape room|غرفة الهروب
+Space station|محطة فضاء
+Venice|البندقية
+Sphinx|أبو الهول
 `
   ],
   countries: [
@@ -667,6 +854,28 @@ Fisherman|صياد سمك
 Baker|خباز
 Builder|عامل بناء
 Driver|سواق
+King|ملك
+Queen|ملكة
+Student|طالب
+Clown|مهرج
+Cleaner|عامل نظافة
+Salesman|بياع
+Butcher|قصاب
+Boxer|ملاكم
+Thief|حرامي
+Gardener|بستاني
+President|رئيس
+Prince|أمير
+Goalkeeper|حارس مرمى
+Ice cream seller|بياع آيس كريم
+Taxi driver|سايق تاكسي
+Bus driver|سايق باص
+Swimmer|سباح
+Actor|ممثل
+Basketball player|لاعب سلة
+Ship captain|كابتن سفينة
+Policewoman|شرطية
+Train driver|سايق قطار
 `,
 `
 Mechanic|ميكانيكي
@@ -685,6 +894,30 @@ Magician|ساحر
 Football player|لاعب كرة
 News reporter|مذيع أخبار
 Lifeguard|منقذ
+Flight attendant|مضيف طيران
+YouTuber|يوتيوبر
+DJ|دي جي
+Referee|حكم
+Coach|مدرب
+Delivery driver|دليفري
+Barista|باريستا
+Security guard|سكيوريتي
+Cashier|كاشير
+Makeup artist|ميك أب آرتست
+Fashion designer|مصمم أزياء
+Muezzin|مؤذن
+Paramedic|مسعف
+Traffic police|شرطي مرور
+Car washer|غسال سيارات
+Gamer|قيمر
+Influencer|فاشنيستا
+Tour guide|مرشد سياحي
+House painter|صباغ
+Drummer|طبال
+Race car driver|سايق سباق
+Babysitter|مربية أطفال
+Zookeeper|حارس حديقة الحيوان
+Receptionist|موظف استقبال
 `,
 `
 Judge|قاضي
@@ -695,6 +928,26 @@ Tailor|خياط
 Beekeeper|نحّال
 Vet|طبيب بيطري
 Diver|غواص
+Surgeon|جراح
+Pharmacist|صيدلي
+Archaeologist|عالم آثار
+Programmer|مبرمج
+Spy|جاسوس
+Bodyguard|حارس شخصي
+Acrobat|لاعب سيرك
+Pearl diver|غواص لؤلؤ
+Falconer|صقار
+Shepherd|راعي غنم
+Blacksmith|حداد
+Goldsmith|صايغ
+Film director|مخرج
+Orchestra conductor|مايسترو
+Eye doctor|دكتور عيون
+Psychologist|دكتور نفسي
+Matador|مصارع ثيران
+Lion tamer|مروض أسود
+Miner|عامل منجم
+Translator|مترجم
 `
   ],
   school: [
@@ -711,6 +964,24 @@ Bell|جرس
 Crayons|ألوان شمع
 Glue|صمغ
 Scissors|مقص
+Pen|قلم حبر
+Desk|طاولة مدرسة
+Student|طالب
+School|مدرسة
+Paper|ورقة
+Lunch box|صندوق أكل
+Water bottle|مطارة
+Numbers|أرقام
+Letters|حروف
+Paintbrush|فرشاة ألوان
+Book|كتاب
+Story book|قصة
+Colored pencils|ألوان خشبية
+Sticky tape|لزاق
+Sticker|ستيكر
+School gate|باب المدرسة
+Drawing book|كراسة رسم
+Desk lamp|أبجورة
 `,
 `
 School bus|باص مدرسة
@@ -724,15 +995,39 @@ Recess|فسحة
 Graduation|تخرج
 Library|مكتبة
 School uniform|زي مدرسي
+Locker|لوكر
+Pencil case|مقلمة
+Canteen|مقصف
+Math|رياضيات
+Drawing compass|فرجار
+School trip|رحلة مدرسية
+PE class|حصة بدنية
+Science project|مشروع علوم
+Chalk|طباشير
+Timetable|جدول الحصص
+Art class|حصة رسم
+Music class|حصة موسيقى
+Projector|بروجكتر
+School guard|حارس المدرسة
 `,
 `
-Report card|شهادة
+Certificate|شهادة
 Principal|مدير المدرسة
 Morning assembly|طابور الصباح
 Science lab|مختبر علوم
 Protractor|منقلة
 Detention|عقاب
-Spelling test|اختبار إملاء
+Cheating|غش
+Sleeping in class|نايم بالحصة
+Test tube|أنبوب اختبار
+Skeleton|هيكل عظمي
+Multiplication table|جدول الضرب
+Periodic table|الجدول الدوري
+Paper airplane|طيارة ورق
+Bully|متنمر
+Prayer room|مصلى
+Chemistry|كيمياء
+School play|مسرحية مدرسية
 `
   ],
   transport: [
@@ -749,6 +1044,23 @@ Helicopter|هليكوبتر
 Ship|سفينة
 Taxi|تاكسي
 Rocket|صاروخ
+Jeep|جيب
+Pickup truck|وانيت
+Race car|سيارة سباق
+Sailboat|قارب شراعي
+Yacht|يخت
+Van|فان
+Stroller|عربانة أطفال
+Shopping cart|عربانة تسوق
+Stop sign|علامة قف
+Tire|تاير
+Airport|مطار
+Road|طريق
+Helmet|خوذة
+Car key|مفتاح سيارة
+Horse carriage|عربة حصان
+Kayak|كاياك
+Skateboard|سكيت بورد
 `,
 `
 Ambulance|إسعاف
@@ -762,6 +1074,24 @@ Jet ski|جت سكي
 Cable car|تلفريك
 Traffic light|إشارة مرور
 Gas pump|مضخة بنزين
+Metro|مترو
+Limousine|ليموزين
+Buggy|بقي
+Speedboat|طراد
+Fighter jet|طيارة حربية
+Garbage truck|سيارة زبالة
+Food truck|فود ترك
+Steering wheel|سكان
+Traffic jam|زحمة
+Seat belt|حزام الأمان
+Flat tire|تاير مبنشر
+Car accident|حادث سيارة
+Parking lot|مواقف
+Convertible car|سيارة كشف
+Double-decker bus|باص طابقين
+Cargo ship|سفينة شحن
+Runway|مدرج طيارات
+Driving license|ليسن
 `,
 `
 Dhow|بوم
@@ -771,6 +1101,22 @@ Tram|ترام
 Seaplane|طيارة مائية
 Monster truck|شاحنة عملاقة
 Tow truck|سطحة
+Spaceship|سفينة فضاء
+Paraglider|طيران شراعي
+Forklift|رافعة شوكية
+Concrete mixer|خلاطة أسمنت
+Speed bump|مطب
+Speed camera|كاميرا السرعة
+Roundabout|دوار
+Oil tanker|ناقلة نفط
+Cruise ship|سفينة سياحية
+Bullet train|قطار سريع
+Jetpack|جت باك
+Gondola|جندول
+Tuk-tuk|توك توك
+Ferry|عبّارة
+Radar|رادار
+Control tower|برج المراقبة
 `
   ],
   sports: [
