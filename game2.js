@@ -290,6 +290,12 @@ const ecss=document.createElement('style');ecss.textContent=`
 .egrow b{flex:1;font-size:17px}.egrow i{font-style:normal;color:#3b5bfd;font-weight:900;font-size:18px}
 .egbig{width:100%;border:0;border-radius:20px;background:#3b5bfd;color:#fff;font-weight:900;font-size:20px;padding:16px;margin-top:auto}
 .egbig:disabled{background:#c9cdf0}
+#end .eg1 .egbig{position:sticky;bottom:0;flex:none;box-shadow:0 0 0 6px #f4f3fa}
+#end .eg1>*{flex:none}.egdr{background:#fff;border-radius:20px;padding:12px 0 10px}.egdr>b{padding:0 14px;font-size:15px;color:#1d1b2e}.egdl{display:flex;gap:10px;overflow-x:auto;padding:8px 14px 2px;scrollbar-width:none}.egdl::-webkit-scrollbar{display:none}
+.egd{width:104px;flex:none;text-align:start}.egd img{display:block;width:104px;height:94px;object-fit:contain;border-radius:14px;background:#fff;border:1.5px solid #e4e1f2;box-sizing:border-box}.egd>div{display:flex;align-items:center;gap:4px;margin-top:5px;min-height:34px}.egd span{flex:1;min-width:0}.egd b,.egd small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.egd b{font-size:13px;color:#1d1b2e}.egd small{color:#8a86a3;font-weight:700;font-size:12px}
+.egd button{flex:none;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:#fdeef0;font-size:14px;display:grid;place-items:center}.egd button:disabled{background:#e3f6ea;color:#2a9d5c;font-weight:900;opacity:1}
+.eg1:has(.egdr) .egcol.c1 .egblk{height:74px}.eg1:has(.egdr) .egcol.c2 .egblk{height:54px}.eg1:has(.egdr) .egcol.c3 .egblk{height:38px}.eg1:has(.egdr){gap:9px}.eg1:has(.egdr) .egrow{padding:5px 14px}.eg1:has(.egdr) .eghd{padding:11px}
+.egfi{width:min(210px,60vw);border-radius:18px;border:1.5px solid #e4e1f2;background:#fff;display:block;margin:0 auto 10px}.egfr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.egfr button{border:2px solid #e4e1f2;background:#fff;color:#1d1b2e;border-radius:14px;padding:11px 6px;font-weight:800;font-size:14px}.egfr button[aria-pressed="true"]{border-color:#3b5bfd;background:#eef1ff;color:#3b5bfd}.egfn{font-size:12.5px;color:#8a86a3}
 .eglink{border:0;background:none;color:#8a86a3;font-weight:800;font-size:16px;padding:6px;align-self:center}
 .eg2 h2{margin:4px 0 0;font-size:24px}.eg2 p{color:#8a86a3;font-weight:700;margin:0}
 .eggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
@@ -349,12 +355,25 @@ function results(M,box){
   const av=id=>`<span class="eav">${D.avFor(id,D.nameOf(id))}</span>`;
   const col=(id,i)=>id?`<div class="egcol c${i}">${i===1?'<span class="egcrown">👑</span>':''}${av(id)}<b>${esc(D.n15(D.nameOf(id)))}</b><small>${sc[id]|0}</small><div class="egblk">${i}</div></div>`:'<div></div>';
   const earn=($('exp')&&$('exp').textContent)||'';
+  const sl=(box.querySelector('.egdl')||{}).scrollLeft||0;
   box.innerHTML=`<div class="eghd"><small>${esc(D.T('gameOver')||tx('Game over','انتهت اللعبة'))}</small><b>🏆 ${esc(tie?D.T('tie'):D.nameOf(ids[0])+' '+tx('wins!','فاز!'))}</b><span>${top} ${esc(D.T('pts'))}</span></div>
     <div class="egpod">${col(ids[1],2)}${col(ids[0],1)}${col(ids[2],3)}</div>
     ${earn?`<div class="egearn">${esc(earn)}</div>`:''}
-    <div class="egrows">${ids.map((id,i)=>`<div class="egrow" data-card="${esc(id)}"><span class="rk">${i+1}</span>${av(id)}<b>${esc(D.nameOf(id))}</b><i>${sc[id]|0}</i></div>`).join('')}</div>
+    <div class="egrows">${ids.map((id,i)=>`<div class="egrow" data-card="${esc(id)}"><span class="rk">${i+1}</span>${av(id)}<b>${esc(D.nameOf(id))}</b><i>${sc[id]|0}</i></div>`).join('')}</div>${gameDrawings(M)}
     <button class="egbig" data-egnext>${esc(tx('Next','التالي'))} ➜</button>`;
+  if(sl)box.querySelector('.egdl').scrollLeft=sl;
 }
+/* every drawing of the game under the scores, each with a small flag to report it (not on my own) */
+const flagged=new Set();
+function gameDrawings(M){const L=Object.entries(D.turnPics[M.gid]||{}).map(([n,x])=>({n:+n,...x})).filter(x=>x.img&&x.drawer).sort((a,b)=>a.n-b.n);if(!L.length)return '';
+  return `<div class="egdr"><b>🖼️ ${esc(tx('Drawings in this game','رسمات هاللعبة'))}</b><div class="egdl">${L.map(x=>{const me=x.drawer===D.me,k=M.gid+':'+x.n,f=flagged.has(k);
+    return `<div class="egd"><img alt="" src="${x.img}"><div><span><b>${esc(x.word||'')}</b><small>${esc(me?tx('You','إنت'):D.n15(D.nameOf(x.drawer)))}</small></span>${me?'':`<button data-egflag="${x.n}" ${f?'disabled':''} aria-label="${esc(tx('Report this drawing','بلّغ عن الرسمة'))}">${f?'✓':'🚩'}</button>`}</div></div>`}).join('')}</div></div>`}
+function flagDrawing(M,n){const x=(D.turnPics[M.gid]||{})[n];if(!x||x.drawer===D.me)return;const gid=M.gid,name=D.n15(D.nameOf(x.drawer));let why='drawing';
+  const R=[['drawing',tx('Rude drawing','رسمة غير لائقة')],['bad',tx('Bad words','كلام سيء')],['cheat',tx('Wrote the answer','كتب الجواب')],['other',tx('Something else','شي ثاني')]];
+  const w=X.popup(`<img class="egfi" alt="" src="${x.img}"><h2>${esc(tx('Report this drawing?','تبلّغ عن هالرسمة؟'))}</h2><p>${esc(tx(`“${x.word||''}” by ${name}`,`«${x.word||''}» رسم ${name}`))}</p><div class="egfr">${R.map(([k,t])=>`<button type="button" data-why="${k}" aria-pressed="${k===why}">${esc(t)}</button>`).join('')}</div><p class="egfn">🔒 ${esc(tx(`Only the Admin sees this. ${name} won't know it was you.`,`بس الأدمن يشوفه. ${name} ما راح يدري إنه إنت.`))}</p>`,
+    [{t:tx('Cancel','إلغاء')},{t:'🚩 '+tx('Send report','أرسل البلاغ'),pri:1,fn:async()=>{const k=gid+':'+n;if(flagged.has(k))return;flagged.add(k);
+      try{await D.set(D.r('reports/'+D.push(D.r('reports')).key),{from:D.me,fromName:D.acct.name,about:x.drawer,aboutName:name,reason:why,word:String(x.word||'').slice(0,40),img:x.img,room:D.code||'',at:D.serverTimestamp()});D.toast('🚩 '+tx('Sent to the Admin. Thank you.','انرسل للأدمن. شكرًا.'))}catch(e){flagged.delete(k);D.wErr(e)}if(D.M&&D.M.phase==='end')X.onEnd()}}]);
+  document.querySelectorAll('.egfr [data-why]').forEach(b=>b.onclick=()=>{why=b.dataset.why;b.parentNode.querySelectorAll('[data-why]').forEach(o=>o.setAttribute('aria-pressed',o===b))})}
 // my drawings of this game are also kept on the phone, so a reload in the middle of a game doesn't lose them
 function keepDraws(M){try{const L=((D.myDraws||{})[M.gid]||[]).filter(d=>d&&d.img);if(!L.length)return;const k=M.gid+':'+L.length;if(k===keepDraws.k)return;
   const old=JSON.parse(localStorage.getItem('eya_md')||'null'),m={};if(old&&old.gid===M.gid&&old.me===D.me)for(const d of old.L)m[d.n]=d;for(const d of L)m[d.n]={n:d.n,word:d.word,img:d.img,strokes:d.strokes};
@@ -402,6 +421,7 @@ function wireEnd(){
   end.addEventListener('click',async e=>{const M=D.M;if(!M)return;const st=ES[M.gid]||(ES[M.gid]={step:'res'});
     const q=s=>e.target.closest(s);
     if(performance.now()-endAt<1300&&q('.egbig'))return; // Next sits where the guess box was: a last fast tap must not skip the scoreboard
+    const fl=q('[data-egflag]');if(fl){if(!fl.disabled)flagDrawing(M,+fl.dataset.egflag);return}
     if(q('[data-egnext]')){st.step='share';X.onEnd();return}
     const pk=q('[data-egpick]');if(pk){st.pick=+pk.dataset.egpick;X.onEnd();return}
     if(q('[data-egshare]')){doShare();return}

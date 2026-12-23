@@ -99,7 +99,7 @@ async function openInbox(tab){
   const rep=([k,x])=>{const nw=isNew(x,'rp');const art=x.post||x.pid,an=D.n15(x.aboutName||'?');
     return `<div class="adc${nw?' nw':''}"><div class="adch"><b>${esc(D.n15(x.fromName||'?'))} → ${esc(an)}</b><small>${esc(ago(x.at))}${nw?' · '+esc(tx('new','جديد')):''}</small></div>
       <span class="adrs">${esc(RS[x.reason]||x.reason||RS.other)}</span>
-      <div class="adcb">${art?`<img class="adth" alt="" data-rimg="${esc(art)}">`:''}${x.text?`<p>"${esc(x.text)}"</p>`:''}</div>
+      <div class="adcb">${/^data:image\//.test(x.img||'')?`<img class="adth gd" alt="" data-big src="${esc(x.img)}">`:''}${x.word?`<p>${esc(tx('Drawing in a game:','رسمة في لعبة:'))} <b>${esc(x.word)}</b></p>`:''}${art?`<img class="adth" alt="" data-rimg="${esc(art)}">`:''}${x.text?`<p>"${esc(x.text)}"</p>`:''}</div>
       <div class="adbtns"><button data-op="${esc(x.about)}" data-n="${esc(x.aboutName||'')}">👤 ${esc(tx('Open','افتح'))} ${esc(an)}</button>
       ${art?`<button data-sp="${esc(art)}">🖼️ ${esc(tx('See painting','شوف اللوحة'))}</button><button class="rd" data-rmp="${esc(art)}" data-k="${esc(k)}">🗑️ ${esc(tx('Remove painting','احذف اللوحة'))}</button>`:''}
       ${x.feed?`<button class="rd" data-rmf="${esc(x.feed)}" data-k="${esc(k)}">🗑️ ${esc(tx('Remove post','احذف المنشور'))}</button>`:''}
@@ -114,6 +114,7 @@ async function openInbox(tab){
   const el=apage('admIn3','📥 '+tx('Inbox','البريد'),h);
   el.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>openInbox(b.dataset.it));
   el.querySelectorAll('[data-rimg]').forEach(async i=>{try{const p=(await get(r('posts/'+i.dataset.rimg))).val();if(p&&p.img)i.src=p.img;else i.replaceWith(Object.assign(document.createElement('span'),{className:'adth',textContent:'🕳️'}))}catch(e){}});
+  el.querySelectorAll('[data-big]').forEach(i=>i.onclick=()=>popup(`<img alt="" src="${esc(i.getAttribute('src'))}" style="width:100%;border-radius:16px;background:#fff">`,[{t:tx('Close','سكّر')}]));
   el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>D.openProfile(b.dataset.op,b.dataset.n));
   el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>X.openPainting(b.dataset.sp));
   el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>readChats(b.dataset.rc,b.dataset.n));
@@ -403,7 +404,7 @@ const css=document.createElement('style');css.textContent=`
 .adc{background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:10px;border-inline-start:6px solid transparent}.adc.nw{border-inline-start-color:#ff4f6e}
 .adch{display:flex;align-items:baseline;gap:8px}.adch b{font-size:17px}.adch small{color:#8a86a3;font-weight:700}.adc p{margin:6px 0;font-weight:700;color:#4a4663}.adrep{color:#1d1b2e!important}
 .adrs{display:inline-block;background:#ffe1e6;color:#e0283c;font-weight:800;font-size:13px;border-radius:10px;padding:2px 9px;margin-top:4px}
-.adcb{display:flex;align-items:center;gap:10px}.adth{width:52px;height:52px;border:4px solid #c99a3b;border-radius:4px;object-fit:contain;background:#fff;flex:none;display:grid;place-items:center;font-size:24px}.adth.sm{border:0;background:#fff3c4;border-radius:14px}
+.adcb{display:flex;align-items:center;gap:10px}.adth.gd{width:84px!important;height:84px!important;border:1.5px solid #e4e1f2!important;border-radius:12px!important}.adth{width:52px;height:52px;border:4px solid #c99a3b;border-radius:4px;object-fit:contain;background:#fff;flex:none;display:grid;place-items:center;font-size:24px}.adth.sm{border:0;background:#fff3c4;border-radius:14px}
 .adbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.adbtns button{border:0;border-radius:14px;background:#efedf7;padding:9px 12px;font-weight:800;font-size:14px;color:#1d1b2e}.adbtns .rd{background:#ffe1e6;color:#e0283c}.adbtns .ok{background:#e3f6e8;color:#2b8a3e}.adbtns .pri{background:#3b5bfd;color:#fff}.adbtns .dk,.dk{background:#25213b!important;color:#fff!important}
 .adbtns.two{display:grid;grid-template-columns:1fr 1fr}.adbtns.two button{padding:14px;font-size:16px;border-radius:16px}.adbtns .rdf{background:#ff4f6e;color:#fff}.adbtns .rdf:disabled{opacity:.45}
 .adnone{text-align:center;color:#8a86a3;font-weight:700;padding:16px}
