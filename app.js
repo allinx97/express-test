@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=62';
-import * as W from './words.js?v=62';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=63';
+import * as W from './words.js?v=63';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -363,7 +363,7 @@ function armPresence(){
 async function enter(c){
   leaveSubs();code=c;M=null;players={};pFail=false;reqSent=false;presenceReady=false;online=new Set([me]);strokes=new Map();guesses=[];chat=[];votes={};reqs={};curN=0;chatSeen=Date.now();chatSeenKeys=null;rdone={};emoSeen=new Set();earlyAsked=0;
   sentInv=new Set();$('psearch').value='';$('presults').innerHTML='';$('linktxt').hidden=true;
-  ls.set('dg_last',c);try{history.replaceState(null,'','#'+c)}catch(e){location.hash=c}
+  ls.set('dg_last',c);try{history.replaceState(history.state,'','#'+c)}catch(e){location.hash=c}
   show('waitScr');$('wcode').textContent=c;$('wmsg').textContent=T('connecting');$('wnote').textContent='';
   armPresence();setOnlineRoom();
   const b='rooms/'+c;
@@ -400,7 +400,7 @@ function exitRoom(note,bad){
   const c=code;leaveSubs();
   if(c&&me){const p=r(`presence/${c}/${me}`);onDisconnect(p).cancel().catch(()=>{});remove(p).catch(()=>{});remove(r(`rooms/${c}/requests/${me}`)).catch(()=>{})}
   code=null;M=null;players={};strokes=new Map();guesses=[];chat=[];
-  ls.set('dg_last',null);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  ls.set('dg_last',null);try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
   closeSheets();$('chatSheet').hidden=true;if(window.DGX&&DGX.roomLeft)DGX.roomLeft();show('home');renderHome();setOnlineRoom();if(note)msg($('hmsg'),note,bad);
 }
 async function leaveRoom(){
@@ -2436,9 +2436,18 @@ function avLoad(id){
   // other players' avatars are re-checked every 2 minutes, so a new avatar shows without a refresh
   if(id in avCache&&(id===me||Date.now()-(avAt[id]||0)<120000))return Promise.resolve(avCache[id]);
   if(avWait[id])return avWait[id];
-  return avWait[id]=get(r('avatars/'+id)).then(s=>{avCache[id]=s.val()||null;avAt[id]=Date.now();delete avWait[id];return avCache[id]}).catch(()=>{avCache[id]=null;delete avWait[id];return null});
+  return avWait[id]=get(r('avatars/'+id)).then(s=>{avCache[id]=s.val()||null;avAt[id]=Date.now();delete avWait[id];avKeep();return avCache[id]}).catch(()=>{delete avWait[id];setTimeout(()=>avRefresh(id,true),3000);return id in avCache?avCache[id]:AVFAIL}); // a failed load is tried again; it used to leave the letter until the page was opened again
 }
+const AVFAIL={};
+// avatars seen before are kept on the phone, so they show at once next time
+let avKT=0;function avKeep(){clearTimeout(avKT);avKT=setTimeout(()=>{try{const o={};let n=0;for(const [k,v] of Object.entries(avCache).sort((a,b)=>(avAt[b[0]]||0)-(avAt[a[0]]||0))){const j=JSON.stringify(v||0).length;if(!v||j>60000||n+j>900000)continue;o[k]=v;n+=j}localStorage.setItem('eya_av',JSON.stringify(o))}catch(e){}},1500)}
+try{const o=JSON.parse(localStorage.getItem('eya_av')||'{}');for(const k in o)if(okId(k)&&o[k]&&typeof o[k]==='object'){avCache[k]=o[k];avAt[k]=0}}catch(e){}
+const avSig=v=>v?String(v.a||'').length+':'+String(v.a||'').slice(-40)+'|'+(v.f||''):'0';
 function avPaint(el,v){
+  if(v===AVFAIL)return;
+  if(v&&typeof v.a==='string'&&/^[dp]:/.test(v.a)&&!(window.DGX&&DGX.avatarImg)){el.removeAttribute('data-avd');setTimeout(hydrate,150);return} // the drawn avatars aren't loaded yet: wait for them instead of keeping the letter
+  const sg=avSig(v);if(el.dataset.avs===sg&&(!v||el.style.backgroundImage||el.classList.contains('emo'))){el.dataset.avd='1';return} // already right: don't blink
+  el.dataset.avs=sg;
   el.dataset.avd='1';el.style.backgroundImage='';
   [...el.classList].filter(c=>c.startsWith('fr-')).forEach(c=>el.classList.remove(c));
   if(!v)return;
@@ -2451,10 +2460,12 @@ function avPaint(el,v){
   if(v.f&&FRAMES.some(f=>f.id===v.f&&f.id!=='none'))el.classList.add('fr-'+v.f);
 }
 let hyT=0;
-function hydrate(){clearTimeout(hyT);hyT=setTimeout(()=>{document.querySelectorAll('.av[data-avu]:not([data-avd])').forEach(el=>{const id=el.dataset.avu;if(!okId(id))return;el.dataset.avd='0';avLoad(id).then(v=>avPaint(el,v))})},30)}
-new MutationObserver(hydrate).observe(document.body,{childList:true,subtree:true});
+function hydrate(){if(hyT)return;hyT=setTimeout(()=>{hyT=0;document.querySelectorAll('.av[data-avu]:not([data-avd])').forEach(el=>{const id=el.dataset.avu;if(!okId(id))return;el.dataset.avd='0';avLoad(id).then(v=>{avPaint(el,v)})});},30)}
+// new avatars on the page are painted right away from what we already know (no letter flashing first), then checked
+new MutationObserver(ms=>{let any=false;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const L=n.matches('.av[data-avu]')?[n]:n.querySelectorAll('.av[data-avu]');for(const el of L){any=true;const id=el.dataset.avu;if(el.dataset.avd||!avCache[id])continue;avPaint(el,avCache[id]);if(el.dataset.avd&&!(id===me||Date.now()-(avAt[id]||0)<120000))el.removeAttribute('data-avd')}}
+  if(any)hydrate()}).observe(document.body,{childList:true,subtree:true});
 const avTag=(id,n,cls)=>`<span class="av${cls?' '+cls:''}" data-avu="${esc(id)}" style="background:${avColor(id)}">${initial(n)}</span>`;
-function avRefresh(id,keep){if(!keep)delete avCache[id];document.querySelectorAll(`.av[data-avu="${CSS.escape(id)}"]`).forEach(el=>{el.removeAttribute('data-avd')});hydrate()}
+function avRefresh(id,keep){if(!keep)delete avCache[id];avKeep();document.querySelectorAll(`.av[data-avu="${CSS.escape(id)}"]`).forEach(el=>{el.removeAttribute('data-avd')});hydrate()}
 
 /* title badge: a little chip with the level, coloured by title tier */
 const tierOf=l=>Math.min(10,Math.floor((l||1)/10));
@@ -2709,7 +2720,7 @@ window.DG={setBadLive,BAD_BASE,normW,
   openArtStudio,paintBanner,get tool(){return tool},avTag,avFor,avLoad,avPaint,avRefresh,tBadge,openProfile,openDm,openPost,show,render,applyLang,renderHome,showLevelPop,COIN,ADMIN_EMAIL,
   get socUnsubs(){return socUnsubs},
   startAt,endAt,orderByValue,limitToFirst,onChildAdded,
-  keepShape:()=>artShapes.keep(),get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
+  get dmWith(){return dmWith},get dmName(){return dmName},keepShape:()=>artShapes.keep(),get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
   FRAMES,AVATARS,ownedItem,buyItem:(k,it)=>buyItem(k,it),drawAvatar:()=>{artMode='avatar';cardId=me;openArtStudio()},openReport:(...a)=>openReport(...a),blockUser:(...a)=>blockUser(...a),
   get friendsMap(){return friends},get chats(){return chats},seenAt:()=>seenAt(),isHost:()=>isHost(),nameOf:id=>nameOf(id),get online(){return online},catName,isCustom,
   get presenceReady(){return presenceReady},leaveRoom:()=>leaveRoom(),saveSet:(p,w)=>saveSet(p,w),CATS,GROUPS,
@@ -2729,4 +2740,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=62').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=63').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

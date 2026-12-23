@@ -13,6 +13,8 @@ const tx=(en,a)=>D.ui==='ar'?a:en;
 function dotOf(id){const b=$(id);if(!b)return 0;let n=0;b.querySelectorAll('.dotn').forEach(d=>{if(!d.hidden){const v=parseInt(d.textContent,10);n+=isNaN(v)?1:v}});return n}
 function setDot(el,n){if(!el)return;const t=n>9?'9+':String(n);if(el.hidden!==!n)el.hidden=!n;if(el.textContent!==t)el.textContent=t} // only touch the page when something changed (no busy loop)
 
+// compare with what we wrote, not with what is there: emojis are swapped for drawn icons, so the text never matched and this redrew the menu 30 times a second
+const put=(el,t)=>{if(el.__t===t&&el.firstChild)return;el.__t=t;el.textContent=t};
 function sync(){
   // daily gift: visible while the old "Daily reward ready" bar would be visible
   const db=$('dailyBar'),g=$('cGift');if(db&&g)g.hidden=db.hidden;
@@ -20,12 +22,12 @@ function sync(){
   // the badge counts exactly the unread chats the Friends & chat page lists (nothing hidden, nothing stale)
   const CH=D.chats||{},bl=D.myBlocks||{};const fr=0,ms=Object.values(CH).reduce((n,x)=>n+(x&&D.okId(x.with)&&!bl[x.with]?(x.unread|0):0),0);{const card=$('frCard');if(card){let bx=card.querySelector('.frbd');if(!bx){bx=document.createElement('span');bx.className='frbd';bx.innerHTML='<i class="frm" hidden></i><i class="fro" hidden></i>';card.appendChild(bx);const od=card.querySelector('.dotn');if(od)od.remove()}
     const onl=Object.keys(FOLS).filter(u=>ONL[u]&&u!==D.me).length,m=bx.querySelector('.frm'),o=bx.querySelector('.fro'),mt='💬 '+(ms>9?'9+':ms),ot=onl+' '+tx('online','متصل');
-    if(m.hidden!==!ms)m.hidden=!ms;if(m.textContent!==mt)m.textContent=mt;if(o.hidden!==!onl)o.hidden=!onl;if(o.textContent!==ot)o.textContent=ot}}
+    if(m.hidden!==!ms)m.hidden=!ms;put(m,mt);if(o.hidden!==!onl)o.hidden=!onl;put(o,ot)}}
   if(D.me)watchFriendsOnline();
   const on=Object.keys(FOLS).filter(u=>ONL[u]).length,sub=$('frSub');
-  if(sub){const t=(on?'🟢 '+on+' '+tx('online','متصل'):tx('Friends and messages','أصدقاء ورسائل'))+(fr+ms?' · '+(fr+ms)+' '+tx('new','جديد'):'');if(sub.textContent!==t)sub.textContent=t}
+  if(sub){const t=(on?'🟢 '+on+' '+tx('online','متصل'):tx('Friends and messages','أصدقاء ورسائل'))+(fr+ms?' · '+(fr+ms)+' '+tx('new','جديد'):'');put(sub,t)}
   // Museum: card badge + bottom-bar fire
-  const mu=dotOf('museBtn'),mn=$('museNew');if(mn){if(mn.hidden!==!mu)mn.hidden=!mu;const t=mu+' '+tx('new','جديد');if(mn.textContent!==t)mn.textContent=t}
+  const mu=dotOf('museBtn'),mn=$('museNew');if(mn){if(mn.hidden!==!mu)mn.hidden=!mu;const t=mu+' '+tx('new','جديد');put(mn,t)}
   const xm=$('xMuse');if(xm){if(xm.classList.contains('hot')!==!!mu)xm.classList.toggle('hot',!!mu);setDot(xm.querySelector('.xdot'),mu)}
   // bar visible only when logged in and on the home screen (not in a room or game)
   const bar=$('xbar');if(bar){const on=document.body.classList.contains('in')&&!['artPg','exLastPg','exSavedPg'].some(isOpen)&&(!$('home').hidden||!$('lobby').hidden&&!!D.code)&&!isOpen('dmPg')&&![...document.querySelectorAll('.mjwrap,.popwrap,.sheetwrap')].some(w=>!w.hidden);if(bar.hidden!==!on)bar.hidden=!on;if(document.body.classList.contains('xb')!==on)document.body.classList.toggle('xb',on)}
@@ -53,13 +55,18 @@ function markTab(){
   bar.querySelectorAll('[data-x]').forEach(b=>{const on=b.dataset.x===t;if(b.classList.contains('on')!==on)b.classList.toggle('on',on)});
 }
 
+// a tab shows at once: what it showed last time, or empty bars, and then it fills (the main menu used to flash in between)
+const TPG={museum:'musePg2',settings:'setPg',alerts:'alertsPg'};
+function instant(t){const id=TPG[t];if(!id)return;const el=$(id);
+  if(el&&el.dataset.nu===D.me&&el.firstElementChild){if(el!==document.body.lastElementChild)document.body.appendChild(el);el.hidden=false;el.scrollTop=0;if(el.firstElementChild)el.firstElementChild.scrollTop=0}
+  else if(t==='alerts'){const p=X.page('alertsPg','🔔 '+tx('Alerts','التنبيهات'),'<div class="prskel"><i></i><i></i><i></i></div>');p.classList.add('s2pg')}}
 function go(t){
   if(!D.acct)return;
   const tp=topPage(),cur=tp?tabOf(tp.id):X.inRoomView&&X.inRoomView()?'room':'home';
   navT=t;navAt=D.now();
   document.querySelectorAll('#xbar [data-x]').forEach(b=>b.classList.toggle('on',b.dataset.x===t)); // light the tab at once
   if(cur===t&&!document.querySelector('.mjwrap'))return; // tapping the tab you're already on does nothing (no flicker)
-  closeAll();
+  closeAll();instant(t);
   if(t==='home'&&X.roomHome&&X.roomHome()){setTimeout(sync,60);return}
   if(t==='museum')$('museBtn').click();
   else if(t==='profile')D.openProfile(D.me,D.acct.name);
@@ -78,7 +85,7 @@ export function init(){
   $('wsBtn').onclick=()=>X.openWorkshop&&X.openWorkshop();
   $('cGift').onclick=()=>$('dailyClaim').click();
   $('cCoin').onclick=()=>D.openProfile(D.me,D.acct.name);
-  document.querySelectorAll('#xbar [data-x]').forEach(b=>{if(b.dataset.x==='alerts')b.addEventListener('click',()=>{navT='alerts';navAt=D.now();document.querySelectorAll('.mjpage').forEach(p=>p.hidden=true);setTimeout(sync,60)},true);else b.onclick=()=>go(b.dataset.x)});
+  document.querySelectorAll('#xbar [data-x]').forEach(b=>{if(b.dataset.x==='alerts')b.addEventListener('click',()=>{navT='alerts';navAt=D.now();try{D.closePages()}catch(e){}document.querySelectorAll('.mjpage').forEach(p=>p.hidden=true);instant('alerts');setTimeout(sync,60)},true);else b.onclick=()=>go(b.dataset.x)});
   // keep everything in step with the old buttons' badges and with pages opening/closing
   const mo=new MutationObserver(()=>{clearTimeout(mo.t);mo.t=setTimeout(sync,30)});
   mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});

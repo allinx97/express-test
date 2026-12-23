@@ -196,6 +196,7 @@ function drawEdit(){
 }
 
 /* ---------- leaving asks first ---------- */
+X.askLeave=t=>askLeave(t);
 function askLeave(then){
   const {el,close}=popup(`<div class="rmlv" style="display:grid;gap:10px"><div class="i">🚪</div><h2>${esc(tx('Leave the room?','تطلع من الغرفة؟'))}</h2><p>${esc(tx(`You'll leave ${roomName()}. You can join again with the code.`,`بتطلع من ${roomName()}. تقدر ترجع بالرمز.`))}</p><button class="rmbt r" data-y>${esc(tx('Leave room','اطلع'))}</button><button class="rmbt k" data-n>${esc(tx('Stay','خلني'))}</button></div>`,[]);
   el.querySelector('[data-n]').onclick=close;el.querySelector('[data-y]').onclick=async()=>{close();X.roomPeek=false;const c=D.code;await D.leaveRoom();if(then&&c)then()};

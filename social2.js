@@ -79,7 +79,7 @@ function cleanOld(){ // posts disappear after 7 days (the first phone to see an 
 }
 async function openFeed(tab){
   if(tab)fdTab=tab;fdSig=''; // a fresh page is always drawn, also when nothing changed since last time (it used to stay on "…")
-  const el=page('feedPg','📰 '+tx('Feed','الأخبار'),`${hd('📰 '+esc(tx('Feed','الأخبار')))}<div class="s2tabs"><button data-ft="gen" class="${fdTab==='gen'?'on':''}">🌍 ${esc(tx('General','عام'))}</button><button data-ft="fol" class="${fdTab==='fol'?'on':''}">👥 ${esc(tx('Following','أتابعهم'))}</button></div><div class="fdlist" data-fd><p class="s2empty">…</p></div>`);
+  const el=page('feedPg','📰 '+tx('Feed','الأخبار'),`${hd('📰 '+esc(tx('Feed','الأخبار')))}<div class="s2tabs"><button data-ft="gen" class="${fdTab==='gen'?'on':''}">🌍 ${esc(tx('General','عام'))}</button><button data-ft="fol" class="${fdTab==='fol'?'on':''}">👥 ${esc(tx('Following','أتابعهم'))}</button></div><div class="fdlist" data-fd data-keep="fd${fdTab}"><p class="s2empty" data-ph>…</p></div>`);
   el.classList.add('s2pg');
   el.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>openFeed(b.dataset.ft));
   if(!feedOff){feedOff=onValue(query(r('feed'),orderByChild('at'),startAt(D.now()-7*864e5),limitToLast(80)),s=>{const L=[];s.forEach(c=>{const v=c.val();if(v)L.push({k:c.key,...v})});FEED=L.sort((a,b)=>(+b.at||0)-(+a.at||0));const p=$('feedPg');if(p&&!p.hidden)drawFeed()},()=>{});cleanOld()}
@@ -289,6 +289,6 @@ new MutationObserver(()=>{if(!D.me||!D.connected)return;const on=!$('artPg').hid
 // live chats list
 let fcSig='';setInterval(()=>{const p=$('fcPg');if(!p||p.hidden)return;const s=JSON.stringify(D.chats||{}).length+'|'+Object.keys(X.following?X.following():{}).length;if(s!==fcSig){const f=!fcSig;fcSig=s;if(!f&&document.activeElement!==p.querySelector('[data-fcq]'))drawFc()}},1000);
 
-// the chat must open on top: hide the Friends or Feed page under it (it comes back when the chat closes)
-function openChat(u,n){const fp=[$('fcPg'),$('feedPg')].find(p=>p&&!p.hidden);if(fp){fp.hidden=true;let seen=false,n=0;const t=setInterval(()=>{const dm=$('dmPg'),open=dm&&!dm.hidden;if(open)seen=true;if((seen&&!open)||(!seen&&++n>15)){clearInterval(t);if(D.me&&$('home')&&!$('home').hidden&&!document.querySelector('.mjpage:not([hidden])'))fp.hidden=false}},300)}D.openDm(u,n)}
+// the chat must open on top: hide the Friends or Feed page under it (Back brings it back, nav.js)
+function openChat(u,n){for(const id of ['fcPg','feedPg']){const p=$(id);if(p&&!p.hidden)p.hidden=true}D.openDm(u,n)}
 export function init(){}

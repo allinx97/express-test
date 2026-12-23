@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=62';
-import {ico} from './icons.js?v=62';
+import {AVATARS2,BANNERS2} from './art.js?v=63';
+import {ico} from './icons.js?v=63';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -218,6 +218,9 @@ function popup(html,btns,opts={}){
   return {el:w,close};
 }
 X.popup=popup;
+// fill a kept list only when it really changed (redrawing the same pictures makes them blink)
+X.fill=(box,html)=>{if(box.__h===html&&box.firstChild)return false;box.innerHTML=html;box.__h=html;return true};
+X.openSettings=()=>openSettings();
 
 /* ---------- drawn avatars and banners ---------- */
 const AVI=id=>AVATARS2.find(a=>a.id===id),BNI=id=>BANNERS2.find(b=>b.id===id);
@@ -292,8 +295,11 @@ function page(id,title,bodyHtml,{onBack}={}){
   let el=$(id);
   if(!el){el=document.createElement('section');el.id=id;el.className='mjpage';el.hidden=true;document.body.appendChild(el)}
   if(el.hidden&&el!==document.body.lastElementChild)document.body.appendChild(el); // a newly opened page always goes on top
+  const keep={};if(el.dataset.nu===(D.me||''))el.querySelectorAll('[data-keep]').forEach(k=>{if(k.firstElementChild&&!k.querySelector(':scope>[data-ph]'))keep[k.dataset.keep]={n:[...k.childNodes],h:k.__h}}); // lists that load a moment later keep what they showed before, so the page doesn't blink
+  el.dataset.nu=D.me||'';
   const wasOpen=!el.hidden,y1=el.scrollTop,y2=el.firstElementChild?el.firstElementChild.scrollTop:0;
   el.innerHTML=`<div class="scr"><div class="mjhead"><button class="mini" data-mjback>‹ ${esc(T('back')||tx('Back','رجوع'))}</button><h1>${esc(title)}</h1><span style="width:64px"></span></div>${bodyHtml}</div>`;
+  el.querySelectorAll('[data-keep]').forEach(k=>{const o=keep[k.dataset.keep];if(o){k.replaceChildren(...o.n);k.__h=o.h}});
   el.hidden=false;el.scrollTop=wasOpen?y1:0;if(wasOpen&&el.firstElementChild)el.firstElementChild.scrollTop=y2;
   el.querySelector('[data-mjback]').onclick=()=>{el.hidden=true;openRefreshers.delete(id);if(onBack)onBack()};
   return el;
@@ -940,9 +946,9 @@ let startedFor='';
 export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
-  {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=62`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=62`);m.init&&m.init()}catch(e){console.warn(f,e)}
+  {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav'];
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=63`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=63`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}
