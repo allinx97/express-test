@@ -8,7 +8,7 @@ let trail=[],cur=null,gone=null,gest=0,quiet=-1; // cur = the page on top now ·
 const pages=()=>[...document.querySelectorAll('.mjpage,section.page')].filter(p=>!p.hidden);
 const top=()=>pages().pop()||null;
 const keyOf=el=>el.id==='prPg2'||el.id==='ptPg'?el.dataset.pid||'':el.id==='folPg'?el.dataset.fl||'':el.id==='dmPg'?D.dmWith||'':'';
-const scr=el=>[el.scrollTop,el.firstElementChild?el.firstElementChild.scrollTop:0];
+const scr=el=>X.scrollOf?X.scrollOf(el):[el.scrollTop,0];
 function view(el){if(!el)return null;const v={id:el.id,key:keyOf(el),s:scr(el),n:el.classList.contains('mjpage')?el.firstElementChild:null,u:D.me}; // n = the page itself: it is put back as it was
   if(v.id==='prPg2')v.a=X.prState&&X.prState();else if(v.id==='folPg')v.a=X.flState&&X.flState();else if(v.id==='dmPg')v.a={id:D.dmWith,n:D.dmName};return v}
 const same=(a,b)=>!!a&&!!b&&a.id===b.id&&a.key===b.key;

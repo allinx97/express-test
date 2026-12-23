@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=63';
-import {ico} from './icons.js?v=63';
+import {AVATARS2,BANNERS2} from './art.js?v=64';
+import {ico} from './icons.js?v=64';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -297,13 +297,19 @@ function page(id,title,bodyHtml,{onBack}={}){
   if(el.hidden&&el!==document.body.lastElementChild)document.body.appendChild(el); // a newly opened page always goes on top
   const keep={};if(el.dataset.nu===(D.me||''))el.querySelectorAll('[data-keep]').forEach(k=>{if(k.firstElementChild&&!k.querySelector(':scope>[data-ph]'))keep[k.dataset.keep]={n:[...k.childNodes],h:k.__h}}); // lists that load a moment later keep what they showed before, so the page doesn't blink
   el.dataset.nu=D.me||'';
-  const wasOpen=!el.hidden,y1=el.scrollTop,y2=el.firstElementChild?el.firstElementChild.scrollTop:0;
+  const wasOpen=!el.hidden,[y1,y2]=wasOpen?X.scrollOf(el):[0,0];el.__b=title+'|'+bodyHtml;
   el.innerHTML=`<div class="scr"><div class="mjhead"><button class="mini" data-mjback>‹ ${esc(T('back')||tx('Back','رجوع'))}</button><h1>${esc(title)}</h1><span style="width:64px"></span></div>${bodyHtml}</div>`;
   el.querySelectorAll('[data-keep]').forEach(k=>{const o=keep[k.dataset.keep];if(o){k.replaceChildren(...o.n);k.__h=o.h}});
-  el.hidden=false;el.scrollTop=wasOpen?y1:0;if(wasOpen&&el.firstElementChild)el.firstElementChild.scrollTop=y2;
+  el.hidden=false;if(y1)el.scrollTop=y1;else if(!wasOpen&&el.__sc&&el.__sc[0])el.scrollTop=0;if(y2)el.firstElementChild.scrollTop=y2;el.__sc=[y1,y2]; // only when needed: asking for or setting the scroll makes the phone lay the whole page out at once
   el.querySelector('[data-mjback]').onclick=()=>{el.hidden=true;openRefreshers.delete(id);if(onBack)onBack()};
   return el;
 }
+// where a page is scrolled to, remembered while it scrolls
+document.addEventListener('scroll',e=>{const t=e.target,p=t&&t.closest&&t.closest('.mjpage');if(!p)return;const s=p.__sc=p.__sc||[0,0];if(t===p)s[0]=t.scrollTop;else if(t===p.firstElementChild)s[1]=t.scrollTop},{capture:true,passive:true});
+X.scrollOf=el=>el.__sc?[...el.__sc]:[0,0];
+// the page already shows exactly this: nothing to rebuild (a tap inside it always allows a rebuild)
+document.addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('.mjpage');if(p)p.__b=''},true);
+X.samePage=(id,title,bodyHtml)=>{const el=$(id);return el&&!el.hidden&&el.dataset.nu===D.me&&el.__b===title+'|'+bodyHtml?el:null};
 const closeMj=id=>{const el=$(id);if(el){el.hidden=true;openRefreshers.delete(id)}};
 
 /* ---------- main menu: title badge, banner, background, daily reward, buttons ---------- */
@@ -762,6 +768,7 @@ function openSettings(){
     ${row('priv','🔒','#fff3c4',tx('Privacy policy','سياسة الخصوصية'))}${row('out','🚪','#eceaf3',tx('Log out','تسجيل خروج'))}</div>
     ${D.isAdmin?'':`<button class="stdel" data-del>🗑️ ${esc(tx('Delete my account','احذف حسابي'))}</button>`}
     <p class="stver">${esc(tx('Version','الإصدار'))} ${esc(X.APP_VER||X.VERSION)}</p>`;
+  if(X.samePage('setPg','⚙️ '+tx('Settings','الإعدادات'),body))return;
   const el=page('setPg','⚙️ '+tx('Settings','الإعدادات'),body);el.classList.add('stpg');
   el.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{const t=b.dataset.theme;try{localStorage.setItem('dg_theme',t)}catch(e){}document.documentElement.style.colorScheme=t==='auto'?'':t;if(t==='auto')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=t;openSettings()});
   el.querySelector('[data-t="snd"]').onclick=()=>{localStorage.setItem('dg_sound',X.soundOn()?'0':'1');openSettings()};
@@ -947,8 +954,8 @@ export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
   {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=63`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=63`);m.init&&m.init()}catch(e){console.warn(f,e)}
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=64`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=64`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}

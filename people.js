@@ -197,9 +197,10 @@ async function openProfile(id,name){
     :`<div class="prsw"><span class="swlab">🖼️ ${esc(tx('Showroom','المعرض'))} · ${show.length+wall.length} ${esc((show.length+wall.length)===1?tx('painting','لوحة'):tx('paintings','لوحات'))}</span></div>`;
   h+=`${me&&prTab==='fav'&&!prArr?`<p class="mjsub" style="text-align:center">🔒 ${esc(tx('Only you can see your Favorites','بس إنت تشوف مفضّلتك'))}</p>`:''}
     ${prTab==='show'&&me&&prArr?`<div class="arrbar"><span>↕️ ${esc(tx('Hold and drag, or use the arrows','اضغط مطوّل واسحب، أو استخدم الأسهم'))}</span><button data-arrdone>✓ ${esc(tx('Done','تم'))}</button></div>`:''}
-    <div class="mjgrid" data-pgrid>…</div>`;
+    <div class="mjgrid" data-pgrid${prArr?'':` data-keep="pg${esc(id)}${prTab}"`}>…</div>`;
   if(adm)h+=`<p class="admfoot">${esc(me?tx("No level, no XP, no stats — the Admin doesn't compete.",'لا مستوى ولا نقاط ولا إحصائيات — الأدمن ما ينافس.'):tx('Paintings the Admin picked to show everyone.','لوحات اختارها الأدمن عشان يشوفها الكل.'))}</p>`;
-  const el=page('prPg2',name,h);el.dataset.pid=id;el.dataset.full='1';flWire(el);
+  const bs=(()=>{const p=$('prPg2');return p&&p.dataset.pid===id&&p.dataset.full&&p.querySelector('[data-ban]')?p.querySelector('[data-ban]').style.cssText:''})();
+  const el=X.samePage('prPg2',name,h)||page('prPg2',name,h);if(bs)el.querySelector('[data-ban]').style.cssText=bs;el.dataset.pid=id;el.dataset.full='1';flWire(el);
   {const b=el.querySelector('[data-prback]');if(b)b.onclick=e=>{e.stopPropagation();const n=FS.length;el.querySelector('[data-mjback]').click();if(!n&&!inG){const f=LP;LP='';const G={musePg2:X.openMuseum,alertsPg:X.openAlerts,feedPg:X.openFeed,fcPg:X.openFriends}[f];if(G)G()}}}
   watchProfile(id);
   { // the top bar stays; once the banner scrolls away it gets a solid background and the player's name
@@ -230,13 +231,15 @@ async function openProfile(id,name){
   if(prTab==='show'&&me&&prArr){ // arrange mode: numbered cards with arrows, hold-and-drag
     const L=showList;cards=(await Promise.all(L.map(async(it,i)=>{const c=await X.cardHtml(it.pid);if(!c)return '';return `<div class="arrc" data-ak="${esc(it.ak)}">${it.wk?`<span class="featured" style="position:absolute;top:-6px;right:-4px;z-index:3">⭐</span>`:''}<span class="arrn">${i+1}</span>${c.replace('data-open=','data-noopen=')}<div class="arrctl"><button data-mv="-1" ${i?'':'disabled'}>${D.ui==='ar'?'▶':'◀'}</button><button class="f" data-mv="first" ${i?'':'disabled'}>⭐ ${esc(tx('First','الأول'))}</button><button data-mv="1" ${i<L.length-1?'':'disabled'}>${D.ui==='ar'?'◀':'▶'}</button></div></div>`}))).join('');
   }
-  grid.innerHTML=cards||`<p class="mjsub" style="grid-column:1/-1;text-align:center">${esc(prTab==='fav'?(me?tx('Saw a painting that stuck in your mind? Open it and tap ☆ Add to Favorites.','شفت لوحة علقت في بالك؟ افتحها واضغط ☆ أضف للمفضّلة.'):tx('No favorites yet.','ما في مفضّلة للحين.')):(me?D.T('noDrafts'):tx('Nothing here yet.','ما في شي هني للحين.')))}</p>`;
+  const nf=X.fill(grid,cards||`<p class="mjsub" style="grid-column:1/-1;text-align:center">${esc(prTab==='fav'?(me?tx('Saw a painting that stuck in your mind? Open it and tap ☆ Add to Favorites.','شفت لوحة علقت في بالك؟ افتحها واضغط ☆ أضف للمفضّلة.'):tx('No favorites yet.','ما في مفضّلة للحين.')):(me?D.T('noDrafts'):tx('Nothing here yet.','ما في شي هني للحين.')))}</p>`);
   grid.className=prTab==='fav'?'mjgrid':'grid2';
+  if(nf){
   X.wireCards(grid);
   grid.querySelectorAll('[data-gone]').forEach(c=>c.onclick=()=>popup(`<div class="mjpop-ic">🕳️</div><h2>${esc(tx('This painting is gone','هاللوحة راحت'))}</h2><p class="mjsub">${esc(tx('Its owner broke it, or it was removed.','صاحبها كسرها، أو انشالت.'))}</p>`,[{t:tx('Take it out','شيلها'),pri:1,fn:async()=>{await remove(r(`users/${D.me}/favs/${c.dataset.gone}`)).catch(()=>{});openProfile(id,name)}},{t:tx('Keep it','خلها'),}]));
   if(prTab==='show'&&me&&prArr)wireArrange(grid,show);
   grid.querySelectorAll('[data-oldpin]').forEach(c=>c.onclick=()=>{const x=oldPins[+c.dataset.oldpin];if(x)popup(`<div style="display:flex;justify-content:center">${X.framed({img:x.img,fr:'wood'},260)}</div><p class="mjsub" style="text-align:center">${esc(tx('An older painting, pinned before the update.','لوحة قديمة، مثبّتة قبل التحديث.'))}</p>`,[{t:tx('Close','إغلاق'),pri:1}])});
   if(D.isAdmin&&me)grid.querySelectorAll('[data-wk]').forEach(c=>{c.addEventListener('contextmenu',e=>{e.preventDefault();X.wallMenu&&X.wallMenu(c.dataset.wk)})});
+  }
   D.avRefresh(id,true);
   // wiring
   const on=(s,f)=>el.querySelectorAll(s).forEach(b=>b.onclick=e=>{e.stopPropagation();f(b,e)});

@@ -168,6 +168,7 @@ async function drawAlerts(first){
   let sec='';
   for(const x of L2){const s=x===ann||x.at>=today.getTime()?'t':'e';if(s!==sec){sec=s;h+=`<div class="alsec">${esc(s==='t'?tx('TODAY','اليوم'):tx('EARLIER','قبل'))}</div>`}h+=alRow(x,unread(x))}
   if(!L2.length)h+=`<p class="s2empty">${esc(tx('No alerts yet.','ما في تنبيهات للحين.'))}</p>`;
+  {const e=X.samePage('alertsPg','🔔 '+tx('Alerts','التنبيهات'),h);if(e){liveButtons(e);return}}
   const el=page('alertsPg','🔔 '+tx('Alerts','التنبيهات'),h);el.classList.add('s2pg');
   el.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{alTab=b.dataset.alt;drawAlerts()});
   el.querySelector('[data-alall]').onclick=()=>{markAlerts();alPrevSeen=D.seenAt?D.seenAt():D.now();drawAlerts()};

@@ -1067,9 +1067,9 @@ async function openMuseum(tab){
     <div class="mchips">${filts.map(([k,n])=>`<button data-mf="${k}" class="${mFilt===k?'on':''}">${k==='sale'?n:esc(n)}</button>`).join('')}</div></div>
     ${mTab==='coll'?`<p class="mjsub">${esc(tx('Paintings sold to the game. Anyone can buy them.','لوحات انباعت للعبة. أي أحد يقدر يشتريها.'))} <button class="help" data-help="collection">?</button></p>`:''}
     <div class="grid2" data-mgrid data-keep="mg${mTab}${mFilt}"><p class="mjsub" data-ph>${esc(D.T('connecting')||'…')}</p></div>`;
-  const el=page('musePg2','🏛️ '+tx('Museum','المتحف'),h);
+  const old=X.samePage('musePg2','🏛️ '+tx('Museum','المتحف'),h),el=old||page('musePg2','🏛️ '+tx('Museum','المتحف'),h);
   el.classList.add('mus2');
-  wireHelp(el);
+  if(!old)wireHelp(el);
   el.querySelector('[data-mybids]').onclick=()=>openMyBids();
   el.querySelector('[data-hofall]').onclick=e=>{e.stopPropagation();openHof()};
   el.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{mTab=b.dataset.mt;openMuseum()});
