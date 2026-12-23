@@ -5,7 +5,7 @@ const X=window.DGX,D=X.D;
 const {tx,ar,lvl,fmt,E,S,FR,popup,page,closeMj,eco,wireHelp}=X;
 const {esc,r,get,set,update,remove,push,onValue,query,orderByChild,limitToLast,limitToFirst,equalTo,startAt,endAt,serverTimestamp,$}=D;
 let FOL={},folOff=null;
-X.following=()=>FOL;
+X.following=()=>FOL;X.followsMe=u=>!!FRS[u];
 const adminUid=()=>X.adminUidVal||null;
 get(r('config/adminUid')).then(s=>{X.adminUidVal=s.val()}).catch(()=>{});
 const isAdminId=id=>!!id&&id===adminUid();

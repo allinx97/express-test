@@ -179,7 +179,7 @@ X.expressCost=function(){
 function ensureExBar(){
   const pg=$('artPg'),bar=pg.querySelector('.bar');bar.classList.add('exbar2');
   let nm=$('exName');if(!nm){nm=document.createElement('input');nm.id='exName';nm.maxLength=30;nm.autocomplete='off';bar.querySelector('.ptitle').after(nm)}
-  nm.placeholder='✏️ '+tx('Name your painting','سمّ لوحتك');nm.hidden=false;
+  nm.placeholder='✏️ '+tx('Name it','سمّها');nm.setAttribute('aria-label',tx('Name your painting','سمّ لوحتك'));nm.hidden=false;
   $('asave').textContent=tx('Done','تم')+' ✓';
   let b=$('exBar');if(!b){b=document.createElement('div');b.id='exBar';bar.after(b)}
   b.innerHTML=`${exChal?`<div id="exChalStrip"><span>🔥 ${esc(tx('Theme:','الموضوع:'))} ${esc(exChal.emo||'')} ${esc(exChal.name||'')}</span><span data-chleft></span></div>`:''}<div id="exCost"></div>`;b.hidden=false;

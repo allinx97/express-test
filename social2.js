@@ -239,7 +239,7 @@ let ONL={},onlOff=null;
 function watchOnline(){if(onlOff)return;onlOff=onValue(r('online'),s=>{ONL=s.val()||{};const p=$('fcPg');if(p&&!p.hidden)drawFc()},()=>{})}
 const status=u=>{const o=ONL[u];if(!o)return null;return o.act==='draw'?tx('drawing','يرسم'):o.room?tx('in a game','في لعبة'):tx('online','متصل')};
 function openFriends(){watchOnline();drawFc(true)}
-X.openFriends=openFriends;
+X.openFriends=openFriends;X.fcRedraw=()=>{const p=$('fcPg');if(p&&!p.hidden)drawFc()};
 let fcQ='',fcRes=null;
 function drawFc(first){
   const fol=X.following?X.following():{},bl=D.myBlocks||{};
@@ -249,12 +249,12 @@ function drawFc(first){
   const h=hd('💬 '+esc(tx('Friends & chat','الأصدقاء والشات')),true)+
     `<input class="fcsearch" data-fcq placeholder="🔍 ${esc(tx('Find players by name','دوّر لاعبين بالاسم'))}" value="${esc(fcQ)}"><div class="fcres" data-fcres></div>
     <div class="fcsec"><span>🟢 ${esc(tx('ONLINE NOW','متصلين الحين'))} · ${on.length}</span>${on.length>5?`<button class="s2link" data-fcall>${esc(tx('See all','الكل'))}</button>`:''}</div>
-    <div class="fcon">${on.map(u=>`<button data-fco="${esc(u)}"><span class="ring">${av(u,fol[u].name)}<i class="gd"></i></span><b>${esc(D.n15(fol[u].name||D.nameOf(u)))}</b><small>${esc(status(u)||'')}</small></button>`).join('')||`<p style="color:#8a86a3;font-weight:700;margin:4px">${esc(tx('Nobody you follow is online right now.','محد من اللي تتابعهم متصل الحين.'))}</p>`}</div>
+    <div class="fcon">${on.map(u=>`<button data-fco="${esc(u)}"><span class="ring">${av(u,fol[u].name)}<i class="gd"></i></span><b>${esc(D.n15(fol[u].name||D.nameOf(u)))}</b><small>${esc(status(u)||'')}</small>${X.joinPill?X.joinPill(u,ONL[u]):''}</button>`).join('')||`<p style="color:#8a86a3;font-weight:700;margin:4px">${esc(tx('Nobody you follow is online right now.','محد من اللي تتابعهم متصل الحين.'))}</p>`}</div>
     <div class="fcsec"><span>💬 ${esc(tx('CHATS','المحادثات'))}</span></div>
     ${ids.map(c=>{const x=CH[c],u=x.with,ur=x.unread|0;return `<div class="fcchat" data-dm="${esc(u)}" data-n="${esc(x.name||'')}"><span class="s2av">${D.avFor(u,x.name)}${ONL[u]?'<i class="gd"></i>':''}</span><div class="tx"><b>${esc(D.n15(x.name||'?'))}</b><span class="last${ur?' ur':''}">${esc(last(x))}</span></div><div class="rt"><small>${esc(ago(x.at))}</small>${ur?`<i>${ur}</i>`:''}</div></div>`}).join('')||`<p class="s2empty" style="margin-top:10px">${esc(tx('No chats yet. Tap someone to send a message!','ما في محادثات. اضغط على أحد وأرسل له رسالة!'))}</p>`}`;
   const el=page('fcPg','💬 '+tx('Friends & chat','الأصدقاء والشات'),h);el.classList.add('s2pg');wireBack(el,'fcPg');
   const q=el.querySelector('[data-fcq]');let t=0;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{fcQ=q.value.trim();search(el)},300)};if(fcQ)search(el);
-  el.querySelectorAll('[data-fco]').forEach(b=>b.onclick=()=>personSheet(b.dataset.fco,(fol[b.dataset.fco]||{}).name));
+  el.querySelectorAll('[data-fco]').forEach(b=>b.onclick=e=>{const u=b.dataset.fco,n=(fol[u]||{}).name;if(e.target.closest('[data-jn]')){X.joinTap(u,ONL[u],n);return}personSheet(u,n)});
   el.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>openChat(b.dataset.dm,b.dataset.n));
   const sa=el.querySelector('[data-fcall]');if(sa)sa.onclick=()=>{const L=el.querySelector('.fcon');L.style.flexWrap='wrap'};
   if(first)setTimeout(()=>{},0);
@@ -272,7 +272,8 @@ async function personSheet(u,n){
   n=n||D.nameOf(u);let lv='';try{lv=D.levelOf(+(await get(r(`users/${u}/xp`))).val()||0)}catch(e){}
   const st=status(u);
   const {el,close}=popup(`<div class="fcsheet"><div class="who">${av(u,n)}<div><b>${esc(D.n15(n))}</b><small style="${st?'':'color:#8a86a3'}">${st?'🟢 '+esc(st[0].toUpperCase()+st.slice(1)):esc(tx('Offline','غير متصل'))}${lv?` · ${esc(tx('Level','مستوى'))} ${lv} · ${esc(D.titleOf(lv))}`:''}</small></div></div>
-    <button class="inv" data-inv>🎮 ${esc(tx('Invite to my game','ادعُه للعبتي'))}</button><button data-msg>💬 ${esc(tx('Message','رسالة'))}</button><button data-pr>👤 ${esc(tx('Open profile','افتح الملف'))}</button></div>`,[],{sheet:1,cls:'fcpop'});
+    ${X.joinPill?X.joinPill(u,ONL[u]).replace('jpill','jbig'):''}<button class="inv" data-inv>🎮 ${esc(tx('Invite to my game','ادعُه للعبتي'))}</button><button data-msg>💬 ${esc(tx('Message','رسالة'))}</button><button data-pr>👤 ${esc(tx('Open profile','افتح الملف'))}</button></div>`,[],{sheet:1,cls:'fcpop'});
+  {const j=el.querySelector('[data-jn]');if(j)j.onclick=()=>{close();X.joinTap(u,ONL[u],n)}}
   el.querySelector('[data-msg]').onclick=()=>{close();openChat(u,n)};
   el.querySelector('[data-pr]').onclick=()=>{close();D.openProfile(u,n)};
   el.querySelector('[data-inv]').onclick=async()=>{close();await invite(u,n)};

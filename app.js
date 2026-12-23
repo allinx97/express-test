@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=57';
-import * as W from './words.js?v=57';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=58';
+import * as W from './words.js?v=58';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -237,14 +237,14 @@ if(auth)onAuthStateChanged(auth,async u=>{
 });
 
 /* ---------- invites & player search ---------- */
-let invites=[],invUnsub=null;
+let invites=[],invUnsub=null,invRaw={};
 function watchInvites(){
   if(invUnsub){invUnsub();invUnsub=null}
   invites=[];renderInvites();if(!db||!acct)return;
   invUnsub=onValue(r('invites/'+acct.uid),s=>{
-    const v=s.val()||{},t=now();invites=[];
-    for(const c of Object.keys(v)){const x=v[c]||{};if(t-(x.at||0)>3600000){remove(r('invites/'+acct.uid+'/'+c)).catch(()=>{});continue}invites.push({...x,code:c})}
-    invites.sort((a,b)=>(b.at||0)-(a.at||0));renderInvites();invitePop();
+    const v=s.val()||{},t=now();invites=[];invRaw=v;
+    for(const c of Object.keys(v)){const x=v[c]||{};if(t-(x.at||0)>3600000){remove(r('invites/'+acct.uid+'/'+c)).catch(()=>{});continue}if(/^[A-Z]{4}$/.test(c))invites.push({...x,code:c})} // other names here are join requests and answers (join.js)
+    invites.sort((a,b)=>(b.at||0)-(a.at||0));renderInvites();invitePop();if(window.DGX&&DGX.onInvites)try{DGX.onInvites(v)}catch(e){console.warn(e)}
   },()=>{});
 }
 function renderInvites(){
@@ -971,9 +971,9 @@ new ResizeObserver(layout).observe($('bw'));
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#16171b';
 function cleanStroke(v){
   if(v.t==='f')return {t:'f',c:okColor(v.c),x:Math.max(0,Math.min(1000,+v.x||0)),y:Math.max(0,Math.min(1000,+v.y||0))};
-  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(Math.max(-600,Math.min(1600,x|0)));return {t:'g',c:okColor(v.c),p}} // solid shape fill
+  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(rd1(Math.max(-600,Math.min(1600,x))));return {t:'g',c:okColor(v.c),p}} // solid shape fill
   const w=Math.min(120,Math.max(1,+v.w||8));
-  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(Math.max(-600,Math.min(1600,x|0)));
+  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(rd1(Math.max(-600,Math.min(1600,x))));
   return {t:'s',c:okColor(v.c),w,p};
 }
 function putStroke(key,v){
@@ -1866,16 +1866,17 @@ const GLYPHS=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=16)=>{const o=[];for
    '٨':[[-.48,1,0,-1,.48,1]],
    '٩':[[.3,-.12,-.08,-.15,-.23,-.18,-.34,-.22,-.42,-.26,-.49,-.31,-.54,-.38,-.57,-.46,-.59,-.6,-.57,-.69,-.55,-.76,-.51,-.82,-.46,-.87,-.4,-.92,-.34,-.96,-.26,-.98,-.16,-1,0,-.98,.06,-.96,.12,-.93,.23,-.82,.29,-.72,.33,-.61,.34,-.47,.36,-.17,.39,-.06,.47,.46,.59,1]]};
   const out={};for(const [c,v] of Object.entries(G))out['g'+c]=v;for(const [c,v] of Object.entries(A))out['g'+c]=v;for(const [c,v] of Object.entries(N))out['g'+c]=v;return out})();
-window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(Math.round(Math.max(-600,Math.min(1600,cx+seg[i]*s))),Math.round(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
+const rd1=v=>Math.round(v*10)/10; // a tenth of a unit: whole numbers made small curves bumpy
+window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(rd1(Math.max(-600,Math.min(1600,cx+seg[i]*s))),rd1(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
 function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
-  const P=[],add=(x,y)=>P.push(Math.round(Math.max(-600,Math.min(1600,x))),Math.round(Math.max(-600,Math.min(1600,y))));
+  const P=[],add=(x,y)=>P.push(rd1(Math.max(-600,Math.min(1600,x))),rd1(Math.max(-600,Math.min(1600,y))));
   if(k==='line'){add(cx,cy);add(ex,ey);return P}
-  if(k==='circle'){for(let i=0;i<=48;i++){const a=i/48*Math.PI*2;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
+  if(k==='circle'){for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
   else if(k==='square'){[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='rectangle'){[[-1,-.6],[1,-.6],[1,.6],[-1,.6],[-1,-.6]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='triangle'){[[0,-1],[1,.8],[-1,.8],[0,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='star'){for(let i=0;i<=10;i++){const r=i%2?s*.45:s,a=-Math.PI/2+i*Math.PI/5;add(cx+r*Math.cos(a),cy+r*Math.sin(a))}}
-  else if(k==='egg'){for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;add(cx+.74*s*Math.sin(t)*(1-.16*Math.cos(t)),cy-s*Math.cos(t))}}
+  else if(k==='egg'){for(let i=0;i<=72;i++){const t=i/72*Math.PI*2;add(cx+.74*s*Math.sin(t)*(1-.16*Math.cos(t)),cy-s*Math.cos(t))}}
   else if(k==='rsquare'||k==='rrect'||k==='rtri'){ // soft corners: each corner is a small arc
     const C=k==='rsquare'?[[-1,-1],[1,-1],[1,1],[-1,1]]:k==='rrect'?[[-1,-.6],[1,-.6],[1,.6],[-1,.6]]:[[0,-1],[1,.8],[-1,.8]];
     const r=(k==='rtri'?.28:.3)*s,V=C.map(([a,b])=>[cx+a*s,cy+b*s]),n=V.length,out=[];
@@ -1895,13 +1896,13 @@ function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
   else if(k==='hexagon'){for(let i=0;i<=6;i++){const a=i*Math.PI/3;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
   else if(k==='diamond'){[[0,-1],[.7,0],[0,1],[-.7,0],[0,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
   else if(k==='bolt'){[[.2,-1],[-.5,.15],[-.02,.15],[-.25,1],[.55,-.25],[.08,-.25],[.2,-1]].forEach(([a,b])=>add(cx+a*s,cy+b*s))}
-  else if(k==='drop'){for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;add(cx+.82*s*Math.sin(t)*Math.sin(t/2),cy-s*Math.cos(t))}}
-  else if(k==='cone'){const by=cy+.75*s,rx=.65*s,ry=.2*s;add(cx-rx,by);for(let i=0;i<=40;i++){const a=Math.PI+i/40*Math.PI*2;add(cx+rx*Math.cos(a),by+ry*Math.sin(a))}add(cx,cy-s);add(cx+rx,by)}
+  else if(k==='drop'){for(let i=0;i<=72;i++){const t=i/72*Math.PI*2;add(cx+.82*s*Math.sin(t)*Math.sin(t/2),cy-s*Math.cos(t))}}
+  else if(k==='cone'){const by=cy+.75*s,rx=.65*s,ry=.2*s;add(cx-rx,by);for(let i=0;i<=64;i++){const a=Math.PI+i/64*Math.PI*2;add(cx+rx*Math.cos(a),by+ry*Math.sin(a))}add(cx,cy-s);add(cx+rx,by)}
   return P;
 }
 function shapeIcon(k){const SG=k==='line'?[[6,26,26,6]]:shapeSegs(k,16,16,11);let d='';for(const P of SG)for(let i=0;i<P.length;i+=2)d+=(i?'L':'M')+P[i]+' '+P[i+1];
   return `<svg viewBox="0 0 32 32"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(Math.round(Math.max(-600,Math.min(1600,cx+x*c-y*s))),Math.round(Math.max(-600,Math.min(1600,cy+x*s+y*c))))}return Q}
+function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(rd1(Math.max(-600,Math.min(1600,cx+x*c-y*s))),rd1(Math.max(-600,Math.min(1600,cy+x*s+y*c))))}return Q}
 function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   let sh='star',fill=false,size=45,pl=null,pick=null,ov=null,shTab='shapes';
   const L=()=>SH_NAME[ui==='ar'?'ar':'en'];
@@ -2709,6 +2710,7 @@ window.DG={setBadLive,BAD_BASE,normW,
   FRAMES,AVATARS,ownedItem,buyItem:(k,it)=>buyItem(k,it),drawAvatar:()=>{artMode='avatar';cardId=me;openArtStudio()},openReport:(...a)=>openReport(...a),blockUser:(...a)=>blockUser(...a),
   get friendsMap(){return friends},get chats(){return chats},seenAt:()=>seenAt(),isHost:()=>isHost(),nameOf:id=>nameOf(id),get online(){return online},catName,isCustom,
   get presenceReady(){return presenceReady},leaveRoom:()=>leaveRoom(),saveSet:(p,w)=>saveSet(p,w),CATS,GROUPS,
+  get invRaw(){return invRaw},tryJoin:c=>tryJoin(c),
   goLobbyLocal:()=>{if(M){lobbyGid=M.gid;render()}},
   curGuesses:()=>curGuesses(),get likes(){return likes},get rdone(){return rdone},myDraws,turnPics,turnLikes:n=>turnLikes(n),closeRecap:()=>closeRecap(),amDrawer:()=>amDrawer(),live:()=>live(),
   ensurePost:d=>ensurePost(d),draftFull:()=>draftFull(),myName:()=>myName(),get chat(){return chat},renderChat:()=>renderChat(),kickedSet:()=>kickedSet(),gone:id=>gone(id),get armedKey(){return armed.key},
@@ -2724,4 +2726,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=57').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=58').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
