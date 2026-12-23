@@ -154,7 +154,7 @@ async function openProfile(id,name){
   if(!D.okId(id))return;if(prId!==id){prTab='show';prArr=false}prId=id;prName=name||'';
   const me=id===D.me,adm=isAdminId(id)||(me&&D.isAdmin);
   // open the page at once (no waiting on the network), then fill it: everything is fetched together
-  {const pg=$('prPg2');if(!pg||pg.hidden||pg.dataset.pid!==id){const el=page('prPg2',name||'',`<div class="mjptop" style="padding:16px"><span class="avwrap">${D.avTag(id,name||'?','big')}</span><div class="ptxt"><div class="mjpname">${esc(name||'')}</div><div class="plvl" style="opacity:.5">…</div></div></div><div class="prskel"><i></i><i></i><i></i></div>`);el.dataset.pid=id}}
+  {const pg=$('prPg2');if(!pg||pg.hidden||pg.dataset.pid!==id){const el=page('prPg2',name||'',`<div class="mjptop" style="padding:16px"><span class="avwrap">${D.avTag(id,name||'?','big')}</span><div class="ptxt"><div class="mjpname">${esc(name||'')}</div><div class="plvl" style="opacity:.5">…</div></div></div><div class="prskel"><i></i><i></i><i></i></div>`);el.dataset.pid=id;flWire(el)}}
   const _g=p=>get(r(p)).then(s=>s.val()).catch(()=>null);
   const [_u,_av,_fr,_fo,_dv]=await Promise.all([_g('users/'+id),_g('avatars/'+id),_g('followers/'+id),_g('follows/'+id),_g('drafts/'+id)]);
   let u=_u||{};
@@ -196,7 +196,7 @@ async function openProfile(id,name){
     ${prTab==='show'&&me&&prArr?`<div class="arrbar"><span>↕️ ${esc(tx('Hold and drag, or use the arrows','اضغط مطوّل واسحب، أو استخدم الأسهم'))}</span><button data-arrdone>✓ ${esc(tx('Done','تم'))}</button></div>`:''}
     <div class="mjgrid" data-pgrid>…</div>`;
   if(adm)h+=`<p class="admfoot">${esc(me?tx("No level, no XP, no stats — the Admin doesn't compete.",'لا مستوى ولا نقاط ولا إحصائيات — الأدمن ما ينافس.'):tx('Paintings the Admin picked to show everyone.','لوحات اختارها الأدمن عشان يشوفها الكل.'))}</p>`;
-  const el=page('prPg2',name,h);
+  const el=page('prPg2',name,h);flWire(el);
   watchProfile(id);
   { // the top bar stays; once the banner scrolls away it gets a solid background and the player's name
     const bt=el.querySelector('.bntop'),bn=el.querySelector('.prban');
@@ -246,14 +246,14 @@ async function openProfile(id,name){
   on('[data-gift]',()=>{if(lvl()>=20||D.isAdmin)X.openGift(id,name);else popup(`<div class="mjpop-ic">🔒</div><h2>${esc(tx('Gifting unlocks at Sketcher (level 20). Keep playing!','الإهداء ينفتح بلقب رسّام مشهور (مستوى ٢٠). كمّل لعب!'))}</h2>`,[{t:tx('OK','تمام'),pri:1}])});
   on('[data-menu]',()=>profMenu(id,name,iFollow,!!fr&&!!(fo&&fo[D.me])));
   on('[data-pt]',b=>{prTab=b.dataset.pt;openProfile(id,name)});
-  on('[data-fl]',b=>openFollows(b.dataset.fl,id,name));
+  on('[data-fl]',b=>{closeMj('folPg');FS.push({p:id,n:name});openFollows(b.dataset.fl,id,name)});
   if(me&&!D.isAdmin)X.paintWallet&&X.paintWallet();
   wireHelp(el);
 }
 // opening a profile from anywhere closes whatever is on top first, so pages never pile up
 X.refreshProfile=()=>{const p=$('prPg2');if(p&&!p.hidden&&prId)openProfile(prId,prName)};
 X.openProfile=(id,name)=>{
-  if(!D.okId(id))return;
+  if(!D.okId(id))return;FS=[];
   document.querySelectorAll('.mjwrap').forEach(w=>w.remove());
   document.querySelectorAll('.mjpage').forEach(p=>{if(p.id!=='prPg2'&&!p.hidden)X.closeMj(p.id)});
   try{D.closePages&&D.closePages()}catch(e){}
@@ -290,6 +290,12 @@ function bannerView(bgi,credit){
 
 /* ---------- Following / Followers page ---------- */
 let flTab='following';
+let FS=[]; // where Back goes: {p:id,n:name} = that profile, {l:tab,id,name} = that list
+X.flReset=()=>{FS=[]};
+function flWire(el){const b=el.querySelector('[data-mjback]');if(!b)return;const hide=b.onclick;
+  b.onclick=e=>{const t=FS[FS.length-1],isL=el.id==='folPg';if(!t||isL!==!!t.p){hide&&hide(e);return}FS.pop();
+    if(isL){hide&&hide(e);const pg=$('prPg2');if(!pg||pg.hidden||pg.dataset.pid!==t.p)openProfile(t.p,t.n)}
+    else openFollows(t.l,t.id,t.name).then(()=>hide&&hide(e)).catch(()=>hide&&hide(e))}}
 const lastFl={own:false};
 async function openFollows(tab,id,name){ // Friends and chat - idea, part 3: slim switch, search, purple names, Follow back
   id=id||D.me;name=name||D.acct.name;if(tab)flTab=tab;
@@ -300,7 +306,7 @@ async function openFollows(tab,id,name){ // Friends and chat - idea, part 3: sli
   const h=`<div class="flhd"><button class="s2back" data-flback aria-label="${esc(tx('Back','رجوع'))}">‹</button><h1>${esc(D.n15(name))}</h1></div>
     <div class="flsw"><button data-ft="following" class="${flTab==='following'?'on':''}">${esc(tx('Following','يتابع'))} ${Object.keys(fg).length}</button><button data-ft="followers" class="${flTab==='followers'?'on':''}">${esc(tx('Followers','المتابعين'))} ${Object.keys(fr).length}</button></div>
     <input class="fcsearch" data-fsq placeholder="🔍 ${esc(flTab==='following'?tx('Search following','دوّر في اللي يتابعهم'):tx('Search followers','دوّر في المتابعين'))}"><div data-fl></div>`;
-  const el=page('folPg',D.n15(name),h);el.classList.add('flpg');
+  const el=page('folPg',D.n15(name),h);el.classList.add('flpg');flWire(el);
   el.querySelector('[data-flback]').onclick=()=>{const b=el.querySelector('[data-mjback]');if(b)b.click()};
   el.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>openFollows(b.dataset.ft,id,name));
   const ids=Object.keys(list).filter(D.okId).filter(u=>!(D.myBlocks||{})[u]).sort((a,b)=>(+list[b].at||0)-(+list[a].at||0));
@@ -311,7 +317,8 @@ async function openFollows(tab,id,name){ // Friends and chat - idea, part 3: sli
       const btn=me?'':FOL[u]?`<button class="fg" data-uf="${esc(u)}">${esc(tx('Following','أتابعه'))}</button>`:`<button class="fb" data-fw="${esc(u)}" data-n="${esc(n)}">${esc(fy?tx('Follow back','تابعه'):tx('Follow','تابع'))}</button>`;
       return `<div class="fcrow">${D.avFor(u,n)}<div class="tx" data-op="${esc(u)}" data-n="${esc(n)}"><b>${esc(D.n15(n))}</b><small>${esc(tx('Level','مستوى'))} ${lv[u]||1}${fy&&!me?' · '+esc(tx('follows you','يتابعك')):''}</small></div>${btn}</div>`}).join('')
       ||`<p class="s2empty">${esc(flTab==='following'?tx('Not following anyone yet.','ما يتابع أحد للحين.'):tx('No followers yet.','ما في متابعين للحين.'))}</p>`;
-    box.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>openProfile(b.dataset.op,b.dataset.n));
+    box.querySelectorAll('.fcrow').forEach(w=>w.onclick=e=>{const b=w.querySelector('[data-op]');if(!b||e.target.closest('button[data-uf],button[data-fw]'))return;e.stopPropagation(); // the list used to stay on top and hide the profile
+      FS.push({l:flTab,id,name});closeMj('folPg');closeMj('prPg2');openProfile(b.dataset.op,b.dataset.n)});
     box.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>popup(`<h2>${esc(tx('Unfollow?','تلغي المتابعة؟'))}</h2>`,[{t:tx('Unfollow','إلغاء المتابعة'),danger:1,fn:async()=>{await unfollow(b.dataset.uf);openFollows(flTab,id,name)}},{t:tx('Cancel','إلغاء')}]));
     box.querySelectorAll('[data-fw]').forEach(b=>b.onclick=async()=>{b.disabled=true;await follow(b.dataset.fw,b.dataset.n);openFollows(flTab,id,name)});
   };
@@ -344,7 +351,7 @@ async function migrateFriends(){
     try{localStorage.setItem(key,'1')}catch(e){}
   }catch(e){}
 }
-X.openFollows=()=>{const hasNew=Object.values(FRS).some(x=>x&&(+x.at||0)>seen('fseen'));markSeen('fseen');return openFollows(hasNew?'followers':'following')};
+X.openFollows=()=>{const hasNew=Object.values(FRS).some(x=>x&&(+x.at||0)>seen('fseen'));markSeen('fseen');FS=[];return openFollows(hasNew?'followers':'following')};
 X.markSeen=markSeen;
 setInterval(()=>{if(D.acct)X.redBadges()},5000);
 

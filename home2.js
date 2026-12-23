@@ -36,13 +36,14 @@ const isOpen=id=>{const e=$(id);return !!e&&!e.hidden};
 
 function closeAll(){
   try{D.closePages()}catch(e){}
-  document.querySelectorAll('.mjpage').forEach(p=>{if(!p.hidden){const b=p.querySelector('[data-mjback]');if(b)b.click();p.hidden=true}});
+  X.flReset&&X.flReset();document.querySelectorAll('.mjpage').forEach(p=>{if(!p.hidden){const b=p.querySelector('[data-mjback]');if(b)b.click();p.hidden=true}});
   document.querySelectorAll('.mjwrap,.popwrap,.pfull').forEach(w=>w.remove());
   document.querySelectorAll('.sheetwrap').forEach(w=>w.hidden=true);
 }
 const TABPG={musePg2:'museum',prPg2:'profile',setPg:'settings',alertsPg:'alerts',notifPg:'alerts'};
 const tabOf=id=>TABPG[id]||(/^(musePg|mjMuse|museum)/i.test(id)?'museum':/prof|^prPg/i.test(id)?(id==='prPg2'&&$('prPg2').dataset.pid&&$('prPg2').dataset.pid!==D.me?'':'profile'):/^set/i.test(id)?'settings':'');
 let navT='',navAt=0;
+document.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#xbar'))navT=''},true); // the player tapped something on the page itself: whatever opens now is wanted, never hide it
 function topPage(){const v=[...document.querySelectorAll('.mjpage,section.page')].filter(p=>!p.hidden);return v.length?v[v.length-1]:null}
 function markTab(){
   const bar=$('xbar');if(!bar)return;

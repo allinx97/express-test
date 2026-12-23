@@ -278,7 +278,7 @@ async function personSheet(u,n){
   el.querySelector('[data-inv]').onclick=async()=>{close();await invite(u,n)};
 }
 async function invite(u,n){ // in a room: invite them there; not in one: make a room for you, then invite — always one tap
-  if(!D.code){try{document.querySelectorAll('.mjpage').forEach(p=>{if(!p.hidden){const b=p.querySelector('[data-mjback]');if(b)b.click()}});D.closePages&&D.closePages();$('create').click()}catch(e){}
+  if(!D.code){try{X.flReset&&X.flReset();document.querySelectorAll('.mjpage').forEach(p=>{if(!p.hidden){const b=p.querySelector('[data-mjback]');if(b)b.click()}});D.closePages&&D.closePages();$('create').click()}catch(e){}
     for(let i=0;i<40&&!D.code;i++)await new Promise(r2=>setTimeout(r2,150))}
   if(!D.code){D.toast(tx("Couldn't make a room. Try again.",'ما قدرت أسوي غرفة. جرّب مرة ثانية.'),true);return}
   try{await set(r(`invites/${u}/${D.code}`),{from:D.me,fromName:D.acct.name,code:D.code,at:serverTimestamp()});D.toast('🎮 '+tx('Invite sent to','انرسلت الدعوة لـ')+' '+D.n15(n))}catch(e){D.wErr(e)}
