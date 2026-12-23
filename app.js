@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=58';
-import * as W from './words.js?v=58';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=59';
+import * as W from './words.js?v=59';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1148,11 +1148,11 @@ function flush(){
 setInterval(()=>{if(cur)flush()},90);
 
 /* ---------- colors, tools, color wheel ---------- */
-const COLORS=['#232038','#e23a4b','#ff8a1f','#ffd23f','#2ecc71','#3b5bfd','#7b5cff','#ff5fa2','#8a5a2b'];
+const COLORS=['#232038','#e23a4b','#ff8a1f','#ffd23f','#2ecc71','#3b5bfd','#7b5cff','#ff5fa2','#8a5a2b','#ffffff'];
 const SIZES=[5,12,26];
 let customColor=ls.get('dg_custom');if(!/^#[0-9a-f]{6}$/i.test(customColor||''))customColor=null;
 function renderColors(){
-  // 2.0: 9 ready colours, the rainbow picker, then the last colour picked from the rainbow
+  // 2.0: 10 ready colours (white is the last one), the rainbow picker, then the last colour picked from the rainbow
   const one=(c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="color ${i+1}" aria-pressed="${tool!=='eraser'&&c===color}"></button>`;
   $('colors').innerHTML=COLORS.map(one).join('')+`<button class="wheel" id="openWheel" aria-label="${esc(T('pickColor'))}"></button>`+(customColor&&!COLORS.includes(customColor)?one(customColor,10).replace('<button ','<button class="lastc" '):'');
 }
@@ -1977,9 +1977,9 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     panel.classList.toggle('pmin',pMin);
     panel.innerHTML=`<button type="button" class="phide" data-phide>${pMin?(AR()?'▴ أظهر الأدوات':'▴ Show controls'):(AR()?'▾ أخفِ الأدوات':'▾ Hide controls')}</button><div class="shprow"><span class="nm">${AR()?'الحجم':'Size'}</span><button type="button" class="sb" data-pzs="-1">−</button><input type="range" min="0" max="100" step="1" data-pz><button type="button" class="sb" data-pzs="1">+</button><b data-pzv></b></div>
       <div class="shprow"><span class="nm">${AR()?'السماكة':'Thickness'}</span><button type="button" class="sb" data-pws="-1">−</button><input type="range" min="1" max="60" step="1" data-pw><button type="button" class="sb" data-pws="1">+</button><b data-pwv></b></div>
-      <div class="shprow"><span class="nm">${AR()?'الدوران':'Turn'}</span><button type="button" class="sb" data-pts="-1">↺</button><input type="range" min="-180" max="180" step="1" data-pt><button type="button" class="sb" data-pts="1">↻</button><b data-ptv></b></div>
+      <div class="shprow keep"><span class="nm">${AR()?'الدوران':'Turn'}</span><button type="button" class="sb" data-pts="-1">↺</button><input type="range" min="-180" max="180" step="1" data-pt><button type="button" class="sb" data-pts="1">↻</button><b data-ptv></b></div>
       <div class="shprow"><span class="nm">${AR()?'تحريك':'Move'}</span><button type="button" class="mvtog${mvOpen?' on':''}" data-pmv>✥ ${AR()?'تحريك دقيق':'Move exactly'}</button></div>
-      ${mvOpen?`<div class="dpad"><button type="button" data-mvd="-1,0">◀</button><button type="button" data-mvd="0,-1">▲</button><button type="button" data-mvd="0,1">▼</button><button type="button" data-mvd="1,0">▶</button><button type="button" class="dpc" data-mvx aria-label="Close">✕</button></div>`:''}
+      ${mvOpen||pMin?`<div class="dpad"><button type="button" data-mvd="-1,0">◀</button><button type="button" data-mvd="0,-1">▲</button><button type="button" data-mvd="0,1">▼</button><button type="button" data-mvd="1,0">▶</button><button type="button" class="dpc" data-mvx aria-label="Close">✕</button></div>`:''}
       <div class="shprow"><span class="nm">${AR()?'اقلب':'Flip'}</span><span class="two"><button type="button" data-flip="x">⇋ ${AR()?'يمين ويسار':'Left–right'}</button><button type="button" data-flip="y">⇅ ${AR()?'فوق وتحت':'Up–down'}</button></span></div>
       <div class="shprow"><span class="nm">${AR()?'الشكل':'Style'}</span><span class="two"><button type="button" data-pf="0">◯ ${AR()?'إطار':'Outline'}</button><button type="button" data-pf="1">● ${AR()?'معبّى':'Filled'}</button></span></div>
       <div class="shpacts"><button type="button" class="dup" data-pdup>⧉ ${AR()?'نسخ':'Duplicate'}</button><button type="button" class="newsh" data-pnew>⭐ ${AR()?'شكل ثاني':'New shape'}</button><button type="button" class="no" data-shno>✕</button><button type="button" class="ok" data-shok>✓</button></div>`;
@@ -2010,7 +2010,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     const it=cur();
     // no circles or handles: drag to move, hold it + a second finger to resize/turn, or use the panel
     ov.innerHTML=`<svg width="${w.width}" height="${w.height}">${box}${paths}${hs}</svg>
-      <div class="shhint" style="top:6px">${esc(AR()?(items.length>1?'اسحب عشان تحرّك · امسك الشكل وكبّر أو لفّ بإصبع ثاني بأي مكان · إصبعين بعيد عنه للتقريب':'اسحب عشان تحرّك · امسك الشكل وكبّر أو لفّ بإصبع ثاني بأي مكان · إصبعين بعيد عنه للتقريب'):(items.length>1?'Drag to move · hold the shape and pinch or twist with a second finger anywhere · two fingers off it zoom':'Drag to move · hold the shape and pinch or twist with a second finger anywhere · two fingers off it zoom'))}</div>`;
+      <div class="shhint" style="top:6px"><span>${esc(AR()?'اسحب للتحريك · إصبع ثاني يكبّر ويلف':'Drag to move · second finger: size and turn')}</span></div>`;
   }
   const _close=close;close=()=>{mvOpen=false;pMin=false;if(panel){panel.remove();panel=null}items=[];sel=-1;_close()};
   if(o.wrap&&getComputedStyle(o.wrap).position==='static')o.wrap.style.position='relative';
@@ -2726,4 +2726,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=58').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=59').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

@@ -25,7 +25,8 @@ const css=document.createElement('style');css.textContent=`
 #game #gword{width:100%;text-align:center;box-sizing:border-box;padding-bottom:.16em}
 #game #gword.w2l{white-space:normal;text-wrap:balance;text-overflow:clip;line-height:1.16;overflow-wrap:anywhere;letter-spacing:0}
 #game #gsub{font-size:12px!important}
-#game #gcat{order:3;background:#eceaff;color:#5b3fd8;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px;margin-top:2px}
+#game #wlen{order:3;font-size:13px;font-weight:800;color:#8a86a3;line-height:1.2;margin-top:-1px}#game #wlen:empty{display:none}body.kb #game #wlen{font-size:12px}
+#game #gcat{order:4;background:#eceaff;color:#5b3fd8;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px;margin-top:2px}
 #game #wordbox.tapw #gword{text-decoration:underline dotted #b9b4d6 3px;text-underline-offset:6px}
 #game #timer.circ{width:56px!important;height:56px!important;background:conic-gradient(#ff4f8b calc(var(--tp,1)*360deg),#ecebf3 0)!important}
 #game #timer.circ::after{background:#fff!important;inset:6px!important}
@@ -43,7 +44,10 @@ const css=document.createElement('style');css.textContent=`
 #game .boardwrap.gzoomed{overflow:hidden}
 /* shape panel: Hide controls folds it down to the action row */
 .shpanel .phide{display:block;margin:-4px auto 8px;border:0;background:#eef0fb;color:#3b3f8f;font:800 13px system-ui;padding:6px 16px;border-radius:999px}
-.shpanel.pmin .shprow,.shpanel.pmin .dpad{display:none!important}
+.shpanel.pmin .shprow:not(.keep),.shpanel.pmin .dpc{display:none!important}
+.shpanel.pmin .keep .nm{width:auto;min-width:38px}.shpanel.pmin .dpad{grid-template-columns:repeat(4,1fr);grid-template-rows:auto;margin:6px 0 8px;direction:ltr}.shpanel.pmin .phide{margin-bottom:4px}.shpanel .dpad{direction:ltr}.shpanel.pmin .shpacts{margin-top:8px}
+.shhint span{display:inline-block;background:#ffffffe6;border-radius:99px;padding:3px 12px}
+.colors button[data-c="#ffffff"]:not([aria-pressed="true"]){box-shadow:0 0 0 1.5px #b9b4d6!important}
 #game .gzbar{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.93);border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 #game .gzbar[hidden]{display:none}
 #game .gzbar button{width:32px;height:32px;border-radius:10px;border:1px solid #dfe1ee;background:#f4f4f8;font:800 20px system-ui;color:#1d1b2e;padding:0}
@@ -66,7 +70,7 @@ const css=document.createElement('style');css.textContent=`
 #drawDock [data-brushes] button[aria-pressed="true"]{background:#3b5bfd!important;color:#fff}
 #drawDock [data-brushes] svg,#drawDock .bre{width:22px;height:22px;font-size:19px;font-style:normal;line-height:22px}
 #drawDock .colors{display:flex!important;gap:4px;justify-content:space-between;flex-wrap:nowrap}
-#drawDock .colors button{width:28px!important;height:28px!important;min-width:0;border-radius:50%!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #dcdae6;padding:0;flex:none}
+#drawDock .colors button{width:auto!important;height:auto!important;aspect-ratio:1;flex:1 1 0!important;max-width:30px;min-height:0;min-width:0;border-radius:50%!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #dcdae6;padding:0;flex:none}
 #drawDock .colors button[aria-pressed="true"]{box-shadow:0 0 0 3px #3b5bfd!important}
 #drawDock .colors .wheel{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)!important}
 #drawDock .colors .lastc{box-shadow:0 0 0 1.5px #dcdae6,0 0 0 4px #fff,0 0 0 5.5px #cfcce0}
@@ -185,8 +189,13 @@ X.onGame=function(){
   if(t.choosing){$('gword').textContent='…';$('gsub').textContent=rl}
   else if(dr){$('gword').textContent=t.word;$('gword').className='word';$('gsub').textContent=rl}
   else{$('gword').textContent=D.T('guessIt')+' 🤔';$('gword').className='word guessit';$('gsub').textContent=rl+' · '+D.nameOf(t.drawer)+' '+tx('is drawing','يرسم')}
-  players(M,t);guessCard(M,t);keepDraws(M);fitWord();
+  /* letterCount(t): waiting for the owner's OK (Example 6) */ players(M,t);guessCard(M,t);keepDraws(M);fitWord();
 };
+/* how many letters the word has, under the word (drawer and guessers): two words = 6 + 7 */
+function letterCount(t){let e=$('wlen');if(!e){e=document.createElement('div');e.id='wlen';$('gcat').before(e)}
+  const n=t.choosing?[]:String(t.word||'').replace(/\([^)]*\)/g,' ').split(/\s+/).map(w=>[...w.normalize('NFC').replace(/[\u0640\u064B-\u0652\u0670]/g,'')].filter(c=>/[\p{L}\p{N}]/u.test(c)).length).filter(Boolean),s=n.reduce((a,b)=>a+b,0);
+  const x=!s?'':D.ui==='ar'?(n.length>1?n.join(' + ')+' ':s===1||s===2?'':s+' ')+(n.length<2&&s===1?'حرف واحد':n.length<2&&s===2?'حرفين':n[n.length-1]>=3&&n[n.length-1]<=10?'حروف':'حرف'):n.join(' + ')+(s===1?' letter':' letters');
+  if(e.textContent!==x)e.textContent=x}
 /* a long word gets smaller, and then two lines, until all of it shows */
 function fitWord(){const w=$('gword');if(!w)return;const t=w.textContent,W=w.parentElement?w.parentElement.clientWidth:0,k=t+'|'+W+'|'+w.className;if(!W||fitWord.k===k)return;fitWord.k=k;
   w.style.fontSize='';w.classList.remove('w2l');const base=parseFloat(getComputedStyle(w).fontSize)||28,wide=()=>w.scrollWidth>w.clientWidth+1,lines=()=>Math.floor(w.getBoundingClientRect().height/(parseFloat(getComputedStyle(w).fontSize)*1.16)+.1);let f=base;
@@ -439,7 +448,7 @@ const xcss=document.createElement('style');xcss.textContent=`
 #artPg [data-brushes] svg,#artPg .bre{width:22px;height:22px;font-size:19px;font-style:normal;line-height:22px}
 #artPg [data-brushes] button{overflow:visible}#artPg [data-brushes] .ct{position:absolute;top:-7px;right:-3px;display:flex;align-items:center;gap:2px;font-size:11px;font-weight:900;color:#7b5cff;background:#efeaff;border:1.5px solid #fff;box-shadow:0 1px 3px #0002;border-radius:8px;padding:1px 5px 1px 3px;line-height:1.3}#artPg [data-brushes] .ct[hidden]{display:none}#artPg [data-brushes] .ct i{font-style:normal;font-size:11px;line-height:1}#artPg [data-brushes] .ct i *{width:12px!important;height:12px!important;font-size:11px!important}
 #artPg #acolors{display:flex!important;gap:4px;justify-content:space-between;flex-wrap:nowrap}
-#artPg #acolors button{width:28px!important;height:28px!important;min-width:0;border-radius:50%!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #dcdae6;padding:0;flex:none}
+#artPg #acolors button{width:auto!important;height:auto!important;aspect-ratio:1;flex:1 1 0!important;max-width:30px;min-height:0;min-width:0;border-radius:50%!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #dcdae6;padding:0;flex:none}
 #artPg #acolors button[aria-pressed="true"]{box-shadow:0 0 0 3px #3b5bfd!important}
 #artPg #acolors .wheel{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)!important}
 #artPg #acolors .lastc{box-shadow:0 0 0 1.5px #dcdae6,0 0 0 4px #fff,0 0 0 5.5px #cfcce0}
