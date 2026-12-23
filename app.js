@@ -1,8 +1,8 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=60';
-import * as W from './words.js?v=60';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=61';
+import * as W from './words.js?v=61';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -1359,7 +1359,7 @@ $('lpok').addEventListener('click',()=>{$('lvSheet').hidden=true});
 /* ---------- pages (full-screen, on top of the game) ---------- */
 const PAGES=['friendsPg','inboxPg','dmPg','lbPg','adminPg','artPg'];
 let pageStack=[];
-function showPage(){const top=pageStack[pageStack.length-1];for(const p of PAGES)$(p).hidden=p!==top;document.body.classList.toggle('pg',!!top)}
+function showPage(){const top=pageStack[pageStack.length-1];for(const p of PAGES)$(p).hidden=p!==top;document.body.classList.toggle('pg',!!top);if(top!=='artPg'&&window.__artShapes)window.__artShapes.close()} // the shape tools never stay behind on another page
 function openPage(id){pageStack=pageStack.filter(x=>x!==id);pageStack.push(id);showPage();$(id).scrollTop=0}
 function backPage(){const top=pageStack.pop();if(top==='dmPg')closeDm();if(top==='adminPg')stopAdminOnline();showPage();if(pageStack[pageStack.length-1]==='adminPg')loadAdmin()}
 function closePages(){if(pageStack.includes('dmPg'))closeDm();stopAdminOnline();pageStack=[];showPage()}
@@ -2015,7 +2015,8 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   const _close=close;close=()=>{mvOpen=false;pMin=false;if(panel){panel.remove();panel=null}items=[];sel=-1;_close()};
   if(o.wrap&&getComputedStyle(o.wrap).position==='static')o.wrap.style.position='relative';
   if(o.btn)o.btn.addEventListener('click',openPick);
-  return {close:()=>close(),isOpen:()=>!!(pick||ov)};
+  // keep(): a shape that isn't placed yet stays where it is, and the tools close
+  return {close:()=>close(),isOpen:()=>!!(pick||ov),keep:()=>{if(!pick&&!ov)return;const ops=items.map(opsOf).flat();closeAll();if(ops.length)o.commit(ops)}};
 }
 // game board (only the drawer, during the turn)
 const gameShapes=makeShapeTool({wrap:$('bw'),canvas:cv,btn:document.querySelector('#drawDock [data-shape]'),can:()=>canDraw(),color:()=>color,width:()=>curW(),
@@ -2030,9 +2031,11 @@ const artShapes=makeShapeTool({glyphs:1,wrap:$('abw'),canvas:acv,view:()=>{const
   move(P){if(!shZ)return;const [a,b]=P,d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;aZ=Math.max(ZMIN,Math.min(ZMAX,shZ.z*d/shZ.d));aTx=mx-shZ.L-aZ*shZ.ux;aTy=my-shZ.T-aZ*shZ.uy;aZoomApply()},
   end(){shZ=null}},btn:document.querySelector('#artPg [data-shape]'),can:()=>true,color:()=>color,width:()=>curW(),
   commit:ops=>{aRedo=[];for(const s of ops){aStrokes.push(s);paintOp(abctx,s)}artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}});
+window.__artShapes=artShapes;
 function openArtStudio(){if(!acct)return;setTimeout(()=>{try{if(!ls.get('dg_zoomTip')){ls.set('dg_zoomTip','1');const w=document.createElement('div');w.className='aztip';w.innerHTML=`<b>🔍 ${esc(ui==='ar'?'تقدر تقرّب!':'You can zoom!')}</b><span>${esc(ui==='ar'?'حط إصبعين على المكان اللي تبيه وبعّدهم عن بعض. حرّك بإصبعين. اضغط ⤢ عشان ترجع للوحة كاملة.':'Put two fingers where you want and spread them apart. Slide two fingers to move. Tap ⤢ to see the whole painting again.')}</span><button type="button">${esc(ui==='ar'?'تمام':'Got it')}</button>`;$('abw').appendChild(w);w.querySelector('button').onclick=()=>w.remove();setTimeout(()=>w.remove(),9000)}}catch(e){}},400);$('card').hidden=true;if(tool==='bucket')tool='brush';artReset();$('anote').textContent='';syncTools();openPage('artPg');setTimeout(artLayout,30)}
 $('cart').addEventListener('click',()=>{if(!acct||cardId!==me)return;if(artMode!=='avatar'&&window.DGX&&DGX.openExpress){DGX.openExpress();return}openArtStudio()});
 $('asave').addEventListener('click',async()=>{
+  artShapes.keep();
   if(artMode==='avatar')return;
   if(window.DGX&&DGX.exSaveAny){DGX.exSaveAny();return} // every painting goes to the Showroom now (no more folded papers)
   if(!aStrokes.length){$('anote').textContent=T('artEmpty');return}
@@ -2706,7 +2709,7 @@ window.DG={setBadLive,BAD_BASE,normW,
   openArtStudio,paintBanner,get tool(){return tool},avTag,avFor,avLoad,avPaint,avRefresh,tBadge,openProfile,openDm,openPost,show,render,applyLang,renderHome,showLevelPop,COIN,ADMIN_EMAIL,
   get socUnsubs(){return socUnsubs},
   startAt,endAt,orderByValue,limitToFirst,onChildAdded,
-  get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
+  keepShape:()=>artShapes.keep(),get aStrokes(){return aStrokes},artBase,artReset,artRebuild,artLayout,smallImg,IMG_RE,postCache,likePost,openComment,weekId,okPid,
   FRAMES,AVATARS,ownedItem,buyItem:(k,it)=>buyItem(k,it),drawAvatar:()=>{artMode='avatar';cardId=me;openArtStudio()},openReport:(...a)=>openReport(...a),blockUser:(...a)=>blockUser(...a),
   get friendsMap(){return friends},get chats(){return chats},seenAt:()=>seenAt(),isHost:()=>isHost(),nameOf:id=>nameOf(id),get online(){return online},catName,isCustom,
   get presenceReady(){return presenceReady},leaveRoom:()=>leaveRoom(),saveSet:(p,w)=>saveSet(p,w),CATS,GROUPS,
@@ -2726,4 +2729,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=60').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=61').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

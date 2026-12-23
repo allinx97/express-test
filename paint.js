@@ -247,7 +247,7 @@ X.expressCost=function(){
 };
 // Cancel while drawing: keep it for later, throw it away, or keep drawing
 $('artPg').querySelector('[data-back]').addEventListener('click',e=>{
-  if(!exOn)return;const st=D.aStrokes||[];
+  if(!exOn)return;D.keepShape();const st=D.aStrokes||[];
   if(exPaintOver||(!st.length&&!curName())){clearUnfinIfEmpty();exOff();return}
   e.stopImmediatePropagation();e.preventDefault();const nm=curName();
   popup(`<div class="mjpop-ic">🎨</div><h2>${esc(tx('Leave your painting?','تطلع من لوحتك؟'))}</h2><p class="mjsub">${esc(nm?tx(`"${nm}" isn't saved to your Showroom yet.`,`"${nm}" ما انحفظت في معرضك للحين.`):tx("It isn't saved to your Showroom yet.",'ما انحفظت في معرضك للحين.'))}</p>`,
@@ -256,9 +256,9 @@ $('artPg').querySelector('[data-back]').addEventListener('click',e=>{
 },true);
 function clearUnfinIfEmpty(){}
 function leaveStudio(msg){exOff();try{D.backPage()}catch(e){}if(msg)D.toast(msg)}
-X.exPark=()=>{if(!exOn)return;const st=D.aStrokes||[];if(st.length&&!exPaintOver)saveUnfin(true).catch(()=>{});try{closeMj('exLastPg')}catch(e){}leaveStudio()}; // a game starts while you draw: the painting waits for you as unfinished
+X.exPark=()=>{if(!exOn)return;D.keepShape();const st=D.aStrokes||[];if(st.length&&!exPaintOver)saveUnfin(true).catch(()=>{});try{closeMj('exLastPg')}catch(e){}leaveStudio()}; // a game starts while you draw: the painting waits for you as unfinished
 // Done runs first while Express is on
-$('asave').addEventListener('click',e=>{if(!exOn)return;e.stopImmediatePropagation();exSave()},true);
+$('asave').addEventListener('click',e=>{if(!exOn)return;e.stopImmediatePropagation();D.keepShape();exSave()},true);
 function exSave(force){
   const strokes=D.aStrokes||[];
   if(!strokes.length&&!exPaintOver){$('anote').textContent=tx('Draw something first!','ارسم شي أول!');return}
