@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=61';
-import {ico} from './icons.js?v=61';
+import {AVATARS2,BANNERS2} from './art.js?v=62';
+import {ico} from './icons.js?v=62';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -331,6 +331,8 @@ async function banPat(el,bn){ // true when the pattern is on
   el.classList.toggle('bpat',!!t);if(t)el.style.setProperty('--bp',t);else el.style.removeProperty('--bp');return !!t}
 const banPatOff=el=>{el._bp=(el._bp||0)+1;el.classList.remove('bpat');el.style.removeProperty('--bp')};
 Object.assign(X,{banTile,banPat,banPatOff});
+/* the same pattern behind every other page of mine (not the game, the drawing pages, admin pages or somebody else's profile) */
+function allPat(on){const v=on?$('home').style.getPropertyValue('--bp'):'';document.body.classList.toggle('mybp',!!v);if(v)document.documentElement.style.setProperty('--mbp',v);else document.documentElement.style.removeProperty('--mbp')}
 {const c=document.createElement('style');c.textContent=`.bpat{background-color:#fff!important;background-image:linear-gradient(rgba(255,255,255,.48),rgba(255,255,255,.48)),var(--bp)!important;background-size:auto,118px 118px!important;background-repeat:repeat!important;background-position:0 0!important}
 #home.bpat .mfoot,#home.bpat .mfoot button,#home.bpat #homeVer{color:#1d1b2e!important;opacity:1}#home.bpat .mfoot button,#home.bpat #homeVer{background:rgba(255,255,255,.86);border-radius:12px;padding:3px 10px}#home.bpat #homeVer{width:max-content;margin-inline:auto}
 #home .pcard #lvxp{color:#fff!important;text-shadow:0 1px 3px #000a}
@@ -338,12 +340,22 @@ Object.assign(X,{banTile,banPat,banPatOff});
 #prPg2.bpat{--bcard:rgba(255,255,255,.9)}#prPg2.bpat.bdk{--bcard:rgba(28,25,46,.82)}
 #prPg2.bpat .mjstats.thin{background:var(--bcard)!important}#prPg2.bpat .mjstats.thin>div{background:none!important}
 #prPg2.bpat .mywal,#prPg2.bpat .pbio,#prPg2.bpat .swlab,#prPg2.bpat .prbody>.mjsub,#prPg2.bpat .scr>.mjsub,#prPg2.bpat .mjgrid>.mjsub{background:rgba(255,255,255,.9);border-radius:16px;padding:7px 12px}#prPg2.bpat .pbio{background:var(--bcard)}#prPg2.bpat .swlab{padding:5px 14px;color:#16171b}
-#prPg2.bpat .prbtns .big:not(.pri){background:#fff!important}`;document.head.appendChild(c)}
+#prPg2.bpat .prbtns .big:not(.pri){background:#fff!important}
+body.mybp :is(.mjpage:not(#prPg2,.admpg,.exl2,.exs2),#friendsPg,#inboxPg,#dmPg,#lbPg),body.mybp:has(#lobby:not([hidden])){background-color:#fff!important;background-image:linear-gradient(rgba(255,255,255,.48),rgba(255,255,255,.48)),var(--mbp)!important;background-size:auto,118px 118px!important;background-repeat:repeat!important;background-position:0 0!important}
+body.mybp:has(#lobby:not([hidden])){min-height:100vh}body.mybp #lobby:not([hidden]),body.mybp #lobby:not([hidden])::before{background:none!important}
+body.mybp .rmph,body.mybp .rmpl{background:var(--rc)}body.mybp .rmph{margin:0;padding:10px 14px 4px;border-radius:22px 22px 0 0}body.mybp .rmpl{margin-top:0;padding:20px 8px 12px;border-radius:0 0 22px 22px}
+body.mybp :is(.mshead,.s2hd,.flhd,.chhd,.rmtop)>:is(h1,b),body.mybp #lobby h1{color:#1d1b2e!important;text-shadow:0 0 3px #fff,0 0 5px #fff,0 0 8px #fff,0 0 12px #fff,0 0 16px #fff}
+body.mybp :is(.alsec,.stsec,.stver,.fcsec,.fcon>p,.chnone,.mosub,.s2link,.s2none,.molist>.mjsub,.road>.mjsub,.mjpage:not(#prPg2,.admpg,.exl2,.exs2)>.scr>.mjsub,.mjpage:not(#prPg2,.admpg)>.scr>.mjsec){background:rgba(255,255,255,.92)!important;border-radius:14px;padding:5px 12px!important;width:fit-content;max-width:100%;box-sizing:border-box;color:#4d4a66}
+body.mybp :is(.chnone,.molist>.mjsub,.stver,.fcon>p){margin-inline:auto}
+body.mybp #workPg .mjrow{background:rgba(255,255,255,.94);color:#1d1b2e;opacity:1!important}body.mybp #workPg .mjrow b{color:#1d1b2e}body.mybp #workPg .mjrow.off>*{opacity:.55}body.mybp .podium{color:#1d1b2e;background:rgba(255,255,255,.92);border-radius:22px;padding:14px 10px 0}
+body.mybp .dmhead{background:var(--bg,#fff);border-radius:18px;padding:6px 8px}body.mybp .dmwrap>.note:not(:empty){background:rgba(255,255,255,.92);color:#4d4a66;border-radius:14px;padding:4px 12px;width:fit-content;margin-inline:auto}
+body.mybp #privPg>.scr>div:not(.mjhead){color:#1d1b2e;background:rgba(255,255,255,.94);border-radius:20px;padding:14px 16px;margin-top:12px}
+body.mybp .fcon:has([data-fco]){background:rgba(255,255,255,.92);border-radius:20px;padding:10px}`;document.head.appendChild(c)}
 function applyMenuLook(){
   if(!D.acct)return;
   const l=lvl();$('mTitleN').textContent=D.isAdmin?'Admin':D.titleOf(l);
   const bg=BGS.find(b=>b.id===S.prof.bg)||BGS[0];
-  const home=$('home');if(S.prof.bg==='banner')banPat(home,S.prof.bn);else banPatOff(home);home.style.background=bg.id==='white'?'':bg.css;home.classList.toggle('darkbg',DARK_BG.has(bg.id));
+  const home=$('home');if(S.prof.bg==='banner')banPat(home,S.prof.bn).then(on=>allPat(on&&S.prof.bg==='banner'));else{banPatOff(home);allPat(false)}home.style.background=bg.id==='white'?'':bg.css;home.classList.toggle('darkbg',DARK_BG.has(bg.id));
   D.paintBanner&&D.paintBanner($('pcBan'),document.createElement('span'),S.prof.bn).catch(()=>{});
 }
 X.onHome=()=>{if(D.acct){wireMenu();applyMenuLook();paintWallet();renderDaily()}};
@@ -929,8 +941,8 @@ export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
   {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=61`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=61`);m.init&&m.init()}catch(e){console.warn(f,e)}
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=62`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=62`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}
