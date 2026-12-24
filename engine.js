@@ -38,6 +38,7 @@ export function paintStroke(c,s,k,st){
   else if(s.b==='c'){const R=rnd(Math.round(p[0]*131+p[1]*7)+3);c.globalAlpha=.55;c.lineWidth=w*.8;trace(c,p,k);c.stroke();
     c.globalAlpha=.35;c.lineWidth=Math.max(1,w*.25);for(let j=0;j<4;j++){const dx=(R()-.5)*w*.7,dy=(R()-.5)*w*.7;trace(c,p,k,dx,dy);c.stroke()}
     c.globalAlpha=.5;c.beginPath();const n=Math.max(2,Math.round(s.w/3)),z=1.5*k;walk(p,3,{},(x,y)=>{for(let j=0;j<n;j++)c.rect(x*k+(R()-.5)*w,y*k+(R()-.5)*w,z,z)});c.fill()}
+  else if(s.b==='H'){c.lineCap='square';c.lineWidth=w*1.4;trace(c,p,k);c.stroke()} // the marker's shape, solid
   else if(s.b==='h'){c.globalAlpha=.38;c.globalCompositeOperation='multiply';c.lineCap='square';c.lineWidth=w*1.4;trace(c,p,k);c.stroke()}
   c.restore();
 }
@@ -60,22 +61,85 @@ function finish(d,m,W,H,T,F){
   const u=new Uint32Array(d.buffer),f32=(255<<24|fb<<16|fg<<8|fr)>>>0;for(let q=0;q<m.length;q++)if(m[q]===1)u[q]=f32;
   for(let j=0;j<E.length;j++){const i=E[j]*4;d[i]=out[j*3];d[i+1]=out[j*3+1];d[i+2]=out[j*3+2];d[i+3]=255}
 }
-/* fill from a point. Gives back the area in rows (y, from, to), so a zoomed picture can fill the same area sharply */
-export function flood(c,x,y,hex){
-  const W=c.canvas.width,H=c.canvas.height;x=Math.min(W-1,Math.max(0,x|0));y=Math.min(H-1,Math.max(0,y|0));
-  const img=c.getImageData(0,0,W,H),d=img.data,u=new Uint32Array(d.buffer),F=rgb(hex),i0=(y*W+x)*4,T=[d[i0],d[i0+1],d[i0+2]],t32=u[y*W+x];
+/* A picture has two layers: the PAPER (fills only, flat colours that go on under the lines) and the INK (every line, with its own soft edge).
+   A fill changes the paper under the lines and never the lines themselves, so refilling a shape again and again cannot wear its outline away.
+   Ink of the very colour that is tapped (a thick line, a solid shape, eraser marks) is recoloured, keeping its soft edge. */
+const toRows=(k,W,H)=>{const o=[];for(let y=0,q=0;y<H;y++){let from=-1;for(let x=0;x<W;x++,q++){if(k[q]){if(from<0)from=x}else if(from>=0){o.push(y,from,x-1);from=-1}}if(from>=0)o.push(y,from,W-1)}return Int16Array.from(o)};
+const paintRows=(c,R,hex,s,ox,oy)=>{const W=c.canvas.width,H=c.canvas.height;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=hex;
+  for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)),y1=Math.min(H,Math.ceil((R[j]+1)*s+oy-.5));if(y1<=y0)continue;const x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)),x1=Math.min(W,Math.ceil((R[j+2]+1)*s+ox-.5));if(x1>x0)c.fillRect(x0,y0,x1-x0,y1-y0)}
+  c.restore()};
+const near=(d,i,T,t)=>Math.abs(d[i]-T[0])+Math.abs(d[i+1]-T[1])+Math.abs(d[i+2]-T[2])<=t;
+const inkIs=(d,i,T)=>d[i+3]>2&&near(d,i,T,TOL+400/d[i+3]); // faint ink has rough colours, so it gets more slack
+/* a pixel where another line crosses ink that is being recoloured: split it once into that line (how much of it, 0..1) and the colour under it */
+function split(d,q,W,H,T,F){const x=q%W,y=(q/W)|0;let L=0,b=q;const df=i=>Math.abs(d[i]-T[0])+Math.abs(d[i+1]-T[1])+Math.abs(d[i+2]-T[2]);
+  for(let yy=Math.max(0,y-2);yy<=Math.min(H-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(W-1,x+2);xx++){const j=yy*W+xx;if(d[j*4+3]<250)continue;const v=df(j*4);if(v>L){L=v;b=j}}
+  if(L<=TOL)return null;const v=Math.min(1,df(q*4)/L);if(v>.97)return null;return [q,d[b*4],d[b*4+1],d[b*4+2],Math.round(v*255)]}
+const putSplit=(d,S)=>{for(const [q,r,g,b,a] of S){const i=q*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=a}};
+/* fill the full picture from a point. pic: c (what you see), i (ink), u (paper). Gives back what changed, in rows, so a zoomed picture changes exactly the same places */
+function flood(pic,x,y,hex){
+  const W=pic.c.width,H=pic.c.height;x=Math.min(W-1,Math.max(0,x|0));y=Math.min(H-1,Math.max(0,y|0));pic.flush();
+  const D=pic.x.getImageData(0,0,W,H).data,inkImg=pic.ix.getImageData(0,0,W,H),I=inkImg.data,papImg=pic.u.x.getImageData(0,0,W,H),P=papImg.data,D32=new Uint32Array(D.buffer),F=rgb(hex);
+  let B=pic.u.b,s0=y*W+x;
+  if(B&&B[s0]){ // tapped right on an outline that has the colour of its own fill: use the fill beside it
+    let bd=1e9,bq=-1;for(let yy=Math.max(0,y-12);yy<=Math.min(H-1,y+12);yy++)for(let xx=Math.max(0,x-12);xx<=Math.min(W-1,x+12);xx++){const q=yy*W+xx;if(!B[q]&&I[q*4+3]<8){const v=(yy-y)**2+(xx-x)**2;if(v<bd){bd=v;bq=q}}}if(bq>=0)s0=bq}
+  const i0=s0*4,onInk=I[i0+3]>=128,T=onInk?[I[i0],I[i0+1],I[i0+2]]:[P[i0],P[i0+1],P[i0+2]];
   if(Math.abs(T[0]-F[0])+Math.abs(T[1]-F[1])+Math.abs(T[2]-F[2])<8)return null;
-  const m=new Uint8Array(W*H),ok=p=>{if(u[p]===t32)return true;const i=p*4;return Math.abs(d[i]-T[0])+Math.abs(d[i+1]-T[1])+Math.abs(d[i+2]-T[2])<=TOL};
-  const st=[y*W+x],rows=[];
-  while(st.length){const p=st.pop();if(m[p])continue;const row=(p/W)|0,a=row*W,z=a+W-1;let l=p,r=p;while(l>a&&!m[l-1]&&ok(l-1))l--;while(r<z&&!m[r+1]&&ok(r+1))r++;m.fill(1,l,r+1);rows.push(row,l-a,r-a);
+  const t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),ok=p=>{if(B&&B[p])return false;return D32[p]===t32||near(D,p*4,T,TOL)||(onInk&&I[p*4+3]>76&&inkIs(I,p*4,T))};
+  const st=[s0];
+  while(st.length){const p=st.pop();if(m[p])continue;const row=(p/W)|0,a=row*W,z=a+W-1;let l=p,r=p;while(l>a&&!m[l-1]&&ok(l-1))l--;while(r<z&&!m[r+1]&&ok(r+1))r++;m.fill(1,l,r+1);
     // look one step past both ends too: a thin slanted gap only touches itself corner to corner
     const L=l>a?l-1:l,Q=r<z?r+1:r;
     if(row>0){let run=false;for(let q=L-W;q<=Q-W;q++){if(!m[q]&&ok(q)){if(!run){st.push(q);run=true}}else run=false}}
     if(row<H-1){let run=false;for(let q=L+W;q<=Q+W;q++){if(!m[q]&&ok(q)){if(!run){st.push(q);run=true}}else run=false}}}
-  finish(d,m,W,H,T,F);c.putImageData(img,0,0);return {rows:Int16Array.from(rows),T,W};
+  const pap=new Uint8Array(W*H),ink=new Uint8Array(W*H),S=[],white=F[0]+F[1]+F[2]>740;let anyInk=false,flag=null,ring=[],from=[];
+  const setInk=q=>{ink[q]=1;anyInk=true};
+  const wide=(q,f)=>{const x=q%W;if(x>0&&!m[q-1]){m[q-1]=2;ring.push(q-1);from.push(f)}if(x<W-1&&!m[q+1]){m[q+1]=2;ring.push(q+1);from.push(f)}if(q>=W&&!m[q-W]){m[q-W]=2;ring.push(q-W);from.push(f)}if(q<W*(H-1)&&!m[q+W]){m[q+W]=2;ring.push(q+W);from.push(f)}};
+  for(let q=0,i=0;q<m.length;q++,i+=4){if(m[q]!==1)continue;const a=I[i+3];if(!a||near(P,i,T,TOL))pap[q]=1;if(a>2){if(inkIs(I,i,T))setInk(q);else if(!white&&inkIs(I,i,F))(flag=flag||[]).push(q)}
+    const x=q%W;if((x>0&&m[q-1]!==1)||(x<W-1&&m[q+1]!==1)||(q>=W&&m[q-W]!==1)||(q<W*(H-1)&&m[q+W]!==1))wide(q,a>=250&&ink[q]?-1:a)}
+  /* go on under the edge of every line, uphill only: to the middle of a thin line, just inside a thick one, never out on the other side */
+  for(let pass=0;pass<200&&ring.length;pass++){const R=ring,G=from;ring=[];from=[];
+    for(let j=0;j<R.length;j++){const q=R[j],i=q*4,a=I[i+3],hard=G[j]>=512,f=hard?G[j]-512:G[j],same=a>2&&inkIs(I,i,T)&&!(B&&B[q]),pt=near(P,i,T,TOL);
+      if(same){setInk(q);if(pt)pap[q]=1;if(pass<6)wide(q,a>=250?-1:G[j]);continue}
+      if(f===-1){if(a>=250){const v=pass<3?split(I,q,W,H,T,F):null;if(v){S.push(v);pap[q]=1;wide(q,-1)}continue}if(!pt||!a)continue}
+      else if(!pt||!a)continue;
+      if(!white&&inkIs(I,i,F))(flag=flag||[]).push(q); // this line now has the colour of the fill beside it: remember it is a line, so the next fill still stops there
+      if(f>2&&(hard?a<=f:a<f-3))continue; // downhill: this is the other side of the line (a soft glow rises slowly and unevenly, so it gets a little slack)
+      pap[q]=1;
+      if(a<250)wide(q,a-f>25?a+512:a)}}
+  const u=pic.paper();
+  if(u.soft){const M=new Uint8Array(W*H);for(let q=0;q<M.length;q++)if(pap[q]&&near(P,q*4,T,TOL))M[q]=1;const keep=new Uint8Array(M);finish(P,M,W,H,T,F);for(const v of S){const i=v[0]*4;P[i]=F[0];P[i+1]=F[1];P[i+2]=F[2];P[i+3]=255}u.x.putImageData(papImg,0,0);pap.set(keep)}
+  if(flag){if(!u.b)u.b=new Uint8Array(W*H);for(const q of flag){u.b[q]=1;for(const n of [q-1,q+1,q-W,q+W])if(n>=0&&n<m.length&&m[n]!==1&&I[n*4+3]>2&&inkIs(I,n*4,F))u.b[n]=1}} // one pixel thicker, so nothing slips through corner to corner
+  const rows=toRows(pap,W,H);if(!u.soft)paintRows(u.x,rows,hex,1,0,0);
+  let inkRows=null;if(anyInk||S.length){for(let q=0,i=0;q<ink.length;q++,i+=4)if(ink[q]){I[i]=F[0];I[i+1]=F[1];I[i+2]=F[2]}putSplit(I,S);pic.ix.putImageData(inkImg,0,0);if(anyInk)inkRows=toRows(ink,W,H)}
+  for(let q=0;q<m.length;q++)if(m[q]!==1)pap[q]=0;pic.stale=true;return {rows,core:toRows(pap,W,H),inkRows,T,W};
 }
-/* the same fill in a zoomed window: the area comes from the full picture, its edges from the sharp lines in the window */
-function floodView(c,info,hex,k,ox,oy){
+/* zoomed in a lot: one pixel of the full picture is wider than a thin line, so the colour goes up to the line and stops, without peeping out on its other side */
+function thinEdge(pic,info,hex,s,ox,oy){
+  const W=pic.c.width,H=pic.c.height,m=new Uint8Array(W*H),put=(R,v)=>{for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)),y1=Math.min(H,Math.ceil((R[j]+1)*s+oy-.5)),x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)),x1=Math.min(W,Math.ceil((R[j+2]+1)*s+ox-.5));if(x1>x0)for(let y=y0;y<y1;y++)m.fill(v,y*W+x0,y*W+x1)}};
+  put(info.rows,1);put(info.core,2);const d=pic.ix.getImageData(0,0,W,H).data;let fr=[];
+  const t=(q,L)=>{if(m[q]===1){m[q]=2;if(d[q*4+3]<250)L.push(q)}},all=(q,L)=>{const x=q%W;if(x>0)t(q-1,L);if(x<W-1)t(q+1,L);if(q>=W)t(q-W,L);if(q<W*(H-1))t(q+W,L)};
+  const C=[];for(let q=0;q<m.length;q++)if(m[q]===2){const x=q%W;if((x>0&&m[q-1]===1)||(x<W-1&&m[q+1]===1)||(q>=W&&m[q-W]===1)||(q<W*(H-1)&&m[q+W]===1))C.push(q)}
+  for(const q of C)all(q,fr);while(fr.length){const nx=[];for(const q of fr)all(q,nx);fr=nx}
+  // the edge of the window can cut an area off from its middle: keep whatever touches it
+  for(let q=0;q<m.length;q++)if(m[q]===1){const x=q%W,y=(q/W)|0;if((x<1||y<1||x>W-2||y>H-2)&&d[q*4+3]<250){m[q]=2;fr.push(q)}}
+  while(fr.length){const nx=[];for(const q of fr)all(q,nx);fr=nx}
+  for(let q=0;q<m.length;q++)if(m[q]===1)m[q]=0;
+  paintRows(pic.u.x,toRows(m,W,H),hex,1,0,0);
+}
+/* the same fill in a zoomed window: the same places as in the full picture, with the sharp edges of the window's own lines */
+function floodView(pic,info,hex,k,ox,oy){
+  const s=k*1000/info.W,W=pic.c.width,H=pic.c.height,T=info.T,F=rgb(hex),u=pic.paper();
+  if(u.soft)softView(u.x,info,hex,k,ox,oy);else if(s<2.5)paintRows(u.x,info.rows,hex,s,ox,oy);else thinEdge(pic,info,hex,s,ox,oy);
+  if(info.inkRows){const img=pic.ix.getImageData(0,0,W,H),d=img.data,may=new Uint8Array(W*H),R=info.inkRows,g=Math.ceil(s*1.2);let any=false;
+    for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)-g),y1=Math.min(H-1,Math.ceil((R[j]+1)*s+oy-.5)-1+g),x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)-g),x1=Math.min(W-1,Math.ceil((R[j+2]+1)*s+ox-.5)-1+g);if(y1<y0||x1<x0)continue;any=true;for(let y=y0;y<=y1;y++)may.fill(1,y*W+x0,y*W+x1+1)}
+    if(any){const hit=[];for(let q=0,i=0;q<may.length;q++,i+=4)if(may[q]===1&&inkIs(d,i,T)){may[q]=2;hit.push(q)}
+      const S=[];let fr=hit;for(let p=0;p<3&&fr.length;p++){const nx=[];const t=q=>{if(may[q]===1){may[q]=3;if(d[q*4+3]>=250){const v=split(d,q,W,H,T,F);if(v){S.push(v);nx.push(q)}}}};for(const q of fr){if(d[q*4+3]<250)continue;const x=q%W;if(x>0)t(q-1);if(x<W-1)t(q+1);if(q>=W)t(q-W);if(q<W*(H-1))t(q+W)}fr=nx}
+      for(const q of hit){const i=q*4;d[i]=F[0];d[i+1]=F[1];d[i+2]=F[2]}putSplit(d,S);pic.ix.putImageData(img,0,0);
+      if(S.length){u.x.fillStyle=hex;for(const v of S)u.x.fillRect(v[0]%W,(v[0]/W)|0,1,1)}}}
+  pic.stale=true;
+}
+/* the paper has soft edges of its own (a photo under it, or marker on it): find the area again by colour in the window */
+function softView(c,info,hex,k,ox,oy){
   const W=c.canvas.width,H=c.canvas.height,img=c.getImageData(0,0,W,H),d=img.data,u=new Uint32Array(d.buffer),T=info.T,F=rgb(hex),t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),s=k*1000/info.W,R=info.rows;
   const ok=p=>{if(u[p]===t32)return true;const i=p*4;return d[i+3]===255&&Math.abs(d[i]-T[0])+Math.abs(d[i+1]-T[1])+Math.abs(d[i+2]-T[2])<=TOL};
   let any=false;for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)),y1=Math.min(H-1,Math.ceil((R[j]+1)*s+oy-.5)-1);if(y1<0||y0>=H||y1<y0)continue;const x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)),x1=Math.min(W-1,Math.ceil((R[j+2]+1)*s+ox-.5)-1);if(x1<x0)continue;
@@ -85,7 +149,6 @@ function floodView(c,info,hex,k,ox,oy){
   for(let g=Math.ceil(3*s);g>0&&fr.length;g--){const nx=[];for(const q of fr){const x=q%W;if(x>0&&!m[q-1]&&ok(q-1)){m[q-1]=1;nx.push(q-1)}if(x<W-1&&!m[q+1]&&ok(q+1)){m[q+1]=1;nx.push(q+1)}if(q>=W&&!m[q-W]&&ok(q-W)){m[q-W]=1;nx.push(q-W)}if(q<W*(H-1)&&!m[q+W]&&ok(q+W)){m[q+W]=1;nx.push(q+W)}}fr=nx}
   finish(d,m,W,H,T,F);c.putImageData(img,0,0);
 }
-export function paintOp(c,s){const k=c.canvas.width/1000;if(s.t==='f')return flood(c,s.x*k,s.y*k,s.c);if(s.t==='g')paintPoly(c,s,k);else paintStroke(c,s,k)}
 
 /* ---------- a picture made of ops, with quick undo ----------
    It keeps a few copies from along the way (always one from just before the newest op). Undo goes back to the nearest copy instead of painting everything again. */
@@ -93,35 +156,49 @@ const lost=c=>{try{return c.width>2&&c.getContext('2d').getImageData(0,0,1,1).da
 const FILL=new WeakMap(); // fill op -> the area it covered in the full picture
 const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 export class Picture{
-  constructor(w,h,keep=3){this.c=mkC(w,h);this.x=this.c.getContext('2d');this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
-  free(){for(const s of [...this.snaps,...this.fut])this.pool.push(s.c);this.snaps=[];this.fut=[];this.done=[];this.fresh=false;this.pool.forEach(c=>{c.width=c.height=0});this.pool=[]} // give the memory back when the board closes
-  reset(){for(const s of [...this.snaps,...this.fut])this.pool.push(s.c);this.snaps=[];this.fut=[];this.done=[];this.fresh=false}
-  view(w,h,k,ox,oy){const v=this.v;if(v&&v.k===k&&v.ox===ox&&v.oy===oy&&this.c.width===w&&this.c.height===h)return;this.reset();if(this.c.width!==w||this.c.height!==h){this.c.width=w;this.c.height=h;this.pool=[]}this.v={k,ox,oy}}
-  _clear(){const x=this.x,W=this.c.width,H=this.c.height;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';if(this.v){const {k,ox,oy}=this.v;x.clearRect(0,0,W,H);x.fillStyle='#fff';x.fillRect(ox,oy,1000*k,1000*k);if(this.bg)x.drawImage(this.bg,ox,oy,1000*k,1000*k)}else{x.fillStyle='#fff';x.fillRect(0,0,W,H);if(this.bg)x.drawImage(this.bg,0,0,W,H)}this.fresh=true}
-  _snap(n){if(!n||this.snaps.some(s=>s.n===n))return;let c;if(this.snaps.length>=this.keep){ // drop the one closest to its neighbour, keep the newest
-      let bi=0,bd=1e9;for(let i=0;i<this.snaps.length-1;i++){const d=this.snaps[i+1].n-(i?this.snaps[i-1].n:0);if(d<bd){bd=d;bi=i}}c=this.snaps.splice(bi,1)[0].c}else c=this.pool.pop()||mkC(this.c.width,this.c.height);
-    const x=c.getContext('2d');x.globalCompositeOperation='copy';x.drawImage(this.c,0,0);this.snaps.push({n,c});this.snaps.sort((a,b)=>a.n-b.n)}
-  _copy(){const c=this.pool.pop()||mkC(this.c.width,this.c.height),x=c.getContext('2d');x.globalCompositeOperation='copy';x.drawImage(this.c,0,0);return c}
-  _op(s){const x=this.x;if(!this.v){if(s.t==='f'){const f=paintOp(x,s);if(f)FILL.set(s,f);else FILL.delete(s)}else paintOp(x,s);return}
-    const {k,ox,oy}=this.v;if(s.t==='f'){const f=FILL.get(s);if(f)floodView(x,f,s.c,k,ox,oy);return}
-    x.save();x.beginPath();x.rect(ox,oy,1000*k,1000*k);x.clip();x.setTransform(1,0,0,1,ox,oy);if(s.t==='g')paintPoly(x,s,k);else paintStroke(x,s,k);x.restore()}
+  constructor(w,h,keep=2){this.c=mkC(w,h);this.x=this.c.getContext('2d');this.i=mkC(1,1);this.ix=this.i.getContext('2d');this.u=null;this.stale=false;this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
+  /* the paper is shared between copies and only copied when a fill is about to change it (n = how many use it) */
+  _new(){const c=this.pool.pop()||mkC(this.c.width,this.c.height),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';return {c,x,b:null,soft:false,n:1}}
+  _drop(u){if(u&&--u.n<=0)this.pool.push(u.c)}
+  _let(s){this.pool.push(s.c);this._drop(s.u)}
+  paper(){const u=this.u;if(u.n<2)return u;const v=this._new();v.x.globalCompositeOperation='copy';v.x.drawImage(u.c,0,0);v.x.globalCompositeOperation='source-over';v.soft=u.soft;v.b=u.b&&u.b.slice();u.n--;return this.u=v}
+  flush(){if(!this.stale)return;const x=this.x;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='copy';x.drawImage(this.u.c,0,0);x.globalCompositeOperation='source-over';x.drawImage(this.i,0,0);this.stale=false}
+  free(){this.reset();this.pool.forEach(c=>{c.width=c.height=0});this.pool=[];this.i.width=this.i.height=1} // give the memory back when the board closes
+  reset(){for(const s of [...this.snaps,...this.fut])this._let(s);if(this.u){this._drop(this.u);this.u=null}this.snaps=[];this.fut=[];this.done=[];this.fresh=false}
+  view(w,h,k,ox,oy){const v=this.v;if(v&&v.k===k&&v.ox===ox&&v.oy===oy&&this.c.width===w&&this.c.height===h)return;this.reset();if(this.c.width!==w||this.c.height!==h){this.c.width=w;this.c.height=h;this.pool.forEach(c=>{c.width=c.height=0});this.pool=[]}this.v={k,ox,oy}}
+  _clear(){const W=this.c.width,H=this.c.height;if(this.i.width!==W||this.i.height!==H){this.i.width=W;this.i.height=H}else{this.ix.setTransform(1,0,0,1,0,0);this.ix.clearRect(0,0,W,H)}
+    this._drop(this.u);const u=this.u=this._new(),x=u.x,v=this.v||{k:W/1000,ox:0,oy:0};u.soft=!!this.bg;x.clearRect(0,0,W,H);x.fillStyle='#fff';if(this.v){x.fillRect(v.ox,v.oy,1000*v.k,1000*v.k);if(this.bg)x.drawImage(this.bg,v.ox,v.oy,1000*v.k,1000*v.k)}else{x.fillRect(0,0,W,H);if(this.bg)x.drawImage(this.bg,0,0,W,H)}this.fresh=true;this.stale=true}
+  _copy(){const c=this.pool.pop()||mkC(this.c.width,this.c.height),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='copy';x.drawImage(this.i,0,0);x.globalCompositeOperation='source-over';this.u.n++;return {c,u:this.u}}
+  _back(s){const x=this.ix;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(s.c,0,0);x.globalCompositeOperation='source-over';if(this.u!==s.u){this._drop(this.u);s.u.n++;this.u=s.u}this.stale=true}
+  _snap(n){if(!n||this.snaps.some(s=>s.n===n))return;if(this.snaps.length>=this.keep){ // drop the one closest to its neighbour, keep the newest
+      let bi=0,bd=1e9;for(let i=0;i<this.snaps.length-1;i++){const d=this.snaps[i+1].n-(i?this.snaps[i-1].n:0);if(d<bd){bd=d;bi=i}}this._let(this.snaps.splice(bi,1)[0])}
+    this.snaps.push({n,...this._copy()});this.snaps.sort((a,b)=>a.n-b.n)}
+  _on(x,s){const v=this.v;x.save();if(v){x.beginPath();x.rect(v.ox,v.oy,1000*v.k,1000*v.k);x.clip();x.setTransform(1,0,0,1,v.ox,v.oy)}const k=v?v.k:this.c.width/1000;if(s.t==='g')paintPoly(x,s,k);else paintStroke(x,s,k);x.restore()}
+  _op(s){
+    if(s.t==='f'){if(!this.v){const k=this.c.width/1000,f=flood(this,s.x*k,s.y*k,s.c);if(f)FILL.set(s,f);else FILL.delete(s)}else{const f=FILL.get(s);if(f)floodView(this,f,s.c,this.v.k,this.v.ox,this.v.oy)}return}
+    if(s.b==='h'){ // the marker tints what is under it, lines too: that part of the picture goes to the paper as it looks now
+      this.flush();const u=this.paper(),t=this._new(),z={...s,b:'H'};this._on(t.x,z);
+      const m=this._new();m.x.globalCompositeOperation='copy';m.x.drawImage(this.c,0,0);m.x.globalCompositeOperation='source-over';this._on(m.x,s);m.x.globalCompositeOperation='destination-in';m.x.drawImage(t.c,0,0);
+      u.x.setTransform(1,0,0,1,0,0);u.x.drawImage(m.c,0,0);u.soft=true;const x=this.ix;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-out';x.drawImage(t.c,0,0);x.globalCompositeOperation='source-over';this._drop(t);this._drop(m)}
+    else this._on(this.ix,s);
+    this.stale=true}
   /* bring the picture to this list of ops. ms = stop after about that long (true = finished) */
   render(list,ms){
     let p=0;const D=this.done;while(p<D.length&&p<list.length&&D[p]===list[p])p++;
-    if(this.fresh&&p===list.length&&D.length>p&&D.length-p<=2&&D[D.length-1].t==='f'){this.fut.push({c:this._copy(),L:D.slice()});if(this.fut.length>1)this.pool.push(this.fut.shift().c)} // undoing a fill: remember how it looked, so Redo is instant
-    if(p<D.length||!this.fresh){while(this.snaps.length&&this.snaps[this.snaps.length-1].n>p)this.pool.push(this.snaps.pop().c);
-      const s=this.snaps[this.snaps.length-1];if(s){this.x.setTransform(1,0,0,1,0,0);this.x.globalCompositeOperation='copy';this.x.drawImage(s.c,0,0);this.x.globalCompositeOperation='source-over';p=s.n}else{this._clear();p=0}}
+    if(this.fresh&&p===list.length&&D.length>p&&D.length-p<=2&&D[D.length-1].t==='f'){this.fut.push({...this._copy(),L:D.slice()});if(this.fut.length>1)this._let(this.fut.shift())} // undoing a fill: remember how it looked, so Redo is instant
+    if(p<D.length||!this.fresh){while(this.snaps.length&&this.snaps[this.snaps.length-1].n>p)this._let(this.snaps.pop());
+      const s=this.snaps[this.snaps.length-1];if(s){this._back(s);p=s.n}else{this._clear();p=0}}
     const t0=performance.now();this.done=list.slice(0,p);
     for(let i=p;i<list.length;i++){if(ms&&i>p&&performance.now()-t0>ms)return false;if(i===list.length-1||list[i].t==='f'||i%12===0)this._snap(i);
       const fi=list[i].t==='f'?this.fut.findIndex(f=>f.L.length===i+1&&f.L.every((o,j)=>o===list[j])):-1;
-      if(fi>=0){const x=this.x;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(this.fut[fi].c,0,0);x.globalCompositeOperation='source-over';this.pool.push(this.fut.splice(fi,1)[0].c)}else this._op(list[i]);this.done.push(list[i])}
-    return true}
+      if(fi>=0){const f=this.fut.splice(fi,1)[0];this._back(f);this._let(f)}else this._op(list[i]);this.done.push(list[i])}
+    this.flush();return true}
 }
 
 /* ---------- what you see: the board on the screen, the line under your finger, and a sharp picture while zoomed ----------
    o.cv the board canvas · o.wrap the box around it · o.ops() the list · o.cur() the line being drawn · o.zoom() {z,x,y} · o.size() its size on screen · o.pic the full Picture */
 export function makeScreen(o){
-  const {cv,wrap,pic}=o,ctx=cv.getContext('2d'),vw=document.createElement('canvas'),vx=vw.getContext('2d'),V=new Picture(2,2,2);vw.className='zoomv';vw.hidden=true;vw.style.cssText='position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0';cv.after(vw);
+  const {cv,wrap,pic}=o,ctx=cv.getContext('2d'),vw=document.createElement('canvas'),vx=vw.getContext('2d'),V=new Picture(2,2,1);vw.className='zoomv';vw.hidden=true;vw.style.cssText='position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0';cv.after(vw);
   let live=null,liveFor=null,liveSt=null,at=null,ready=false,job=0,t=0,dpr=1;
   // the spray line being drawn only adds its new dots
   const curOn=(x,W,H,k,ox,oy)=>{const cur=o.cur();if(!cur){liveFor=null;return}
@@ -133,7 +210,7 @@ export function makeScreen(o){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cv.offsetParent)setTimeout(()=>{if(heal())moved();else soon()},60)}); // back from another app
   function build(){ // paint the zoomed window sharply, a little per frame, then show it
     const id=++job,Z=o.zoom();ready=false;if(cv.offsetParent)heal();if(!(Z.z>1.001)||!cv.offsetParent){vw.hidden=true;at=null;return}
-    const P=place();dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(3e6/(P.w*P.h)));const W=Math.round(P.w*dpr),H=Math.round(P.h*dpr),k=o.size()*P.z*dpr/1000;V.bg=pic.bg;V.view(W,H,k,P.x*dpr,P.y*dpr);
+    const P=place();dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(2e6/(P.w*P.h)));const W=Math.round(P.w*dpr),H=Math.round(P.h*dpr),k=o.size()*P.z*dpr/1000;V.bg=pic.bg;V.view(W,H,k,P.x*dpr,P.y*dpr);
     const go=()=>{if(id!==job)return;pic.render(o.ops());if(!V.render(o.ops(),9)){requestAnimationFrame(go);return}
       at=P;ready=true;if(vw.width!==W||vw.height!==H){vw.width=W;vw.height=H;vw.style.width=P.w+'px';vw.style.height=P.h+'px'}vw.style.transform='';paintView();vw.hidden=false};go()}
   function paintView(){V.render(o.ops());const {k,ox,oy}=V.v;vx.setTransform(1,0,0,1,0,0);vx.globalCompositeOperation='copy';vx.drawImage(V.c,0,0);vx.globalCompositeOperation='source-over';curOn(vx,vw.width,vw.height,k,ox,oy)}

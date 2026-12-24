@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=72';
-import * as W from './words.js?v=72';
-import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=72';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=73';
+import * as W from './words.js?v=73';
+import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=73';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -2225,18 +2225,18 @@ async function replayPost(pid){
   const img=$('pvimg'),cv=$('pvcv'),sz=Math.round(img.getBoundingClientRect().width)||300,d=Math.min(devicePixelRatio||1,2.5);
   cv.style.width=cv.style.height=sz+'px';cv.width=cv.height=Math.round(sz*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);
   img.hidden=true;cv.hidden=false;
-  const off=document.createElement('canvas');off.width=off.height=OFF;const oc=off.getContext('2d',{willReadFrequently:true});oc.fillStyle='#fff';oc.fillRect(0,0,OFF,OFF);
+  const rp=new Picture(OFF,OFF,1),off=rp.c;rp.render([]);
   const total=st.reduce((a,s)=>a+((s.t==='f'||s.t==='g')?6:Math.max(1,s.p.length/2)),0),per=Math.max(1,Math.ceil(total/(4000/16)));
   let i=0,j=0;
   (function step(){
-    if(run!==rpRun)return;
+    if(run!==rpRun){rp.free();return}
     let budget=per;
     while(budget>0&&i<st.length){const s=st[i];
-      if(s.t==='f'||s.t==='g'){paintOp(oc,s);i++;budget-=6;continue}
-      const n=s.p.length/2;j=Math.min(n,j+budget);budget-=n;if(j>=n){paintOp(oc,s);i++;j=0}else break}
+      if(s.t==='f'||s.t==='g'){i++;rp.render(st.slice(0,i));budget-=6;continue}
+      const n=s.p.length/2;j=Math.min(n,j+budget);budget-=n;if(j>=n){i++;rp.render(st.slice(0,i));j=0}else break}
     c.drawImage(off,0,0,sz,sz);
     if(i<st.length&&j>0){const s=st[i];paintStroke(c,{...s,p:s.p.slice(0,j*2)},sz/1000)}
-    if(i<st.length)requestAnimationFrame(step);
+    if(i<st.length)requestAnimationFrame(step);else rp.free();
   })();
 }
 
@@ -2702,4 +2702,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=72').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=73').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
