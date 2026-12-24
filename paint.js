@@ -185,7 +185,7 @@ function ensureExBar(){
   nm.placeholder='✏️ '+tx('Name it','سمّها');nm.setAttribute('aria-label',tx('Name your painting','سمّ لوحتك'));nm.hidden=false;
   $('asave').textContent=tx('Done','تم')+' ✓';
   let b=$('exBar');if(!b){b=document.createElement('div');b.id='exBar';bar.after(b)}
-  b.innerHTML=`${exChal?`<div id="exChalStrip"><span>🔥 ${esc(tx('Theme:','الموضوع:'))} ${esc(exChal.emo||'')} ${esc(exChal.name||'')}</span><span data-chleft></span></div>`:''}<div id="exCost"></div>`;b.hidden=false;
+  b.innerHTML=`${exChal?`<div id="exChalStrip"><span class="thn">🔥 <i class="thl">${esc(tx('Theme:','الموضوع:'))}</i> ${esc(exChal.emo||'')} ${esc(exChal.name||'')}</span><span data-chleft></span></div>`:''}<div id="exCost"></div>`;b.hidden=false;
   if(exChal){const tick=()=>{const el=b.querySelector('[data-chleft]');if(!el||!exChal){clearInterval(t);return}el.textContent='⏱️ '+(X.chalLeft?X.chalLeft():'')};tick();const t=setInterval(tick,30000)}
   const pv=$('abw').querySelector('.exprev');if(pv)pv.style.display='none'; // the frame is picked on Last touch
 }
@@ -244,9 +244,9 @@ function openExpress(opts={}){
 X.openExpress=openExpress;
 X.exSaveAny=()=>{exOn=true;exPaintOver=null;ensureExBar();exSave()};
 X.expressCost=function(){
-  if(!exOn)return;{const used=new Set();for(const s of D.aStrokes||[])if(s.b)used.add(s.b);window.D_used=used;document.querySelectorAll('#artPg [data-br]').forEach(b=>{const c=b.querySelector('.ct');if(c&&c.hidden!==used.has(b.dataset.br))c.hidden=used.has(b.dataset.br)})} /* a brush's paint tag goes away once you've used it in this painting */const el=$('exCost');if(!el)return;const c=exCostNow(),a=D.isAdmin;
+  if(!exOn)return;{const used=new Set();for(const s of D.aStrokes||[])if(s.b)used.add(s.b);window.D_used=used;if(!$('artPg').hidden&&document.querySelector('#artPg [data-br]')&&!document.querySelector('#artPg [data-br] .ct')&&window.__renderBrushes)window.__renderBrushes(); /* the row was drawn before the page opened: put the paint tags on */document.querySelectorAll('#artPg [data-br]').forEach(b=>{const c=b.querySelector('.ct');if(c&&c.hidden!==used.has(b.dataset.br))c.hidden=used.has(b.dataset.br)})} /* a brush's paint tag goes away once you've used it in this painting */const el=$('exCost');if(!el)return;const c=exCostNow(),a=D.isAdmin;
   const hc=a?'∞':S.sup.canvas|0,hp=a?'∞':S.sup.paint|0;
-  el.innerHTML=`<span class="excl">${esc(tx('This painting uses','هاللوحة تستخدم'))} 🖼️ <b>${c.canvas}</b> ${esc(tx('canvas','كانفس'))} · 🎨 <b>${c.paint}</b> ${esc(tx('paint','ألوان'))}</span><span class="exch">${esc(tx('You have','عندك'))} 🖼️ ${hc} · 🎨 ${hp}</span>`;
+  el.innerHTML=`<span class="excl"><i class="lg">${esc(tx('This painting uses','هاللوحة تستخدم'))}</i><i class="sm">${esc(tx('Uses','تستخدم'))}</i> 🖼️ <b>${c.canvas}</b> <i class="lg">${esc(tx('canvas','كانفس'))}</i> · 🎨 <b>${c.paint}</b> <i class="lg">${esc(tx('paint','ألوان'))}</i></span><span class="exch">${esc(tx('You have','عندك'))} 🖼️ ${hc} · 🎨 ${hp}</span>`;
 };
 // Cancel while drawing: keep it for later, throw it away, or keep drawing
 $('artPg').querySelector('[data-back]').addEventListener('click',e=>{

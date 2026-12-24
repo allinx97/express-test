@@ -89,10 +89,11 @@ export function paintOp(c,s){const k=c.canvas.width/1000;if(s.t==='f')return flo
 
 /* ---------- a picture made of ops, with quick undo ----------
    It keeps a few copies from along the way (always one from just before the newest op). Undo goes back to the nearest copy instead of painting everything again. */
+const lost=c=>{try{return c.width>2&&c.getContext('2d').getImageData(0,0,1,1).data[3]===0}catch(e){return false}}; // older phones can throw a picture away when memory is short
 const FILL=new WeakMap(); // fill op -> the area it covered in the full picture
 const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 export class Picture{
-  constructor(w,h,keep=4){this.c=mkC(w,h);this.x=this.c.getContext('2d');this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
+  constructor(w,h,keep=3){this.c=mkC(w,h);this.x=this.c.getContext('2d');this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
   free(){for(const s of [...this.snaps,...this.fut])this.pool.push(s.c);this.snaps=[];this.fut=[];this.done=[];this.fresh=false;this.pool.forEach(c=>{c.width=c.height=0});this.pool=[]} // give the memory back when the board closes
   reset(){for(const s of [...this.snaps,...this.fut])this.pool.push(s.c);this.snaps=[];this.fut=[];this.done=[];this.fresh=false}
   view(w,h,k,ox,oy){const v=this.v;if(v&&v.k===k&&v.ox===ox&&v.oy===oy&&this.c.width===w&&this.c.height===h)return;this.reset();if(this.c.width!==w||this.c.height!==h){this.c.width=w;this.c.height=h;this.pool=[]}this.v={k,ox,oy}}
@@ -107,7 +108,7 @@ export class Picture{
   /* bring the picture to this list of ops. ms = stop after about that long (true = finished) */
   render(list,ms){
     let p=0;const D=this.done;while(p<D.length&&p<list.length&&D[p]===list[p])p++;
-    if(this.fresh&&p===list.length&&D.length>p&&D.length-p<=2&&D[D.length-1].t==='f'){this.fut.push({c:this._copy(),L:D.slice()});if(this.fut.length>2)this.pool.push(this.fut.shift().c)} // undoing a fill: remember how it looked, so Redo is instant
+    if(this.fresh&&p===list.length&&D.length>p&&D.length-p<=2&&D[D.length-1].t==='f'){this.fut.push({c:this._copy(),L:D.slice()});if(this.fut.length>1)this.pool.push(this.fut.shift().c)} // undoing a fill: remember how it looked, so Redo is instant
     if(p<D.length||!this.fresh){while(this.snaps.length&&this.snaps[this.snaps.length-1].n>p)this.pool.push(this.snaps.pop().c);
       const s=this.snaps[this.snaps.length-1];if(s){this.x.setTransform(1,0,0,1,0,0);this.x.globalCompositeOperation='copy';this.x.drawImage(s.c,0,0);this.x.globalCompositeOperation='source-over';p=s.n}else{this._clear();p=0}}
     const t0=performance.now();this.done=list.slice(0,p);
@@ -120,7 +121,7 @@ export class Picture{
 /* ---------- what you see: the board on the screen, the line under your finger, and a sharp picture while zoomed ----------
    o.cv the board canvas · o.wrap the box around it · o.ops() the list · o.cur() the line being drawn · o.zoom() {z,x,y} · o.size() its size on screen · o.pic the full Picture */
 export function makeScreen(o){
-  const {cv,wrap,pic}=o,ctx=cv.getContext('2d'),vw=document.createElement('canvas'),vx=vw.getContext('2d'),V=new Picture(2,2,3);vw.className='zoomv';vw.hidden=true;vw.style.cssText='position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0';cv.after(vw);
+  const {cv,wrap,pic}=o,ctx=cv.getContext('2d'),vw=document.createElement('canvas'),vx=vw.getContext('2d'),V=new Picture(2,2,2);vw.className='zoomv';vw.hidden=true;vw.style.cssText='position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0';cv.after(vw);
   let live=null,liveFor=null,liveSt=null,at=null,ready=false,job=0,t=0,dpr=1;
   // the spray line being drawn only adds its new dots
   const curOn=(x,W,H,k,ox,oy)=>{const cur=o.cur();if(!cur){liveFor=null;return}
@@ -128,8 +129,10 @@ export function makeScreen(o){
     const key=W+'/'+H+'/'+k+'/'+ox+'/'+oy;if(liveFor!==cur||liveSt.key!==key){live=live||mkC(W,H);if(live.width!==W||live.height!==H){live.width=W;live.height=H}else live.getContext('2d').clearRect(0,0,W,H);liveFor=cur;liveSt={key}}
     const l=live.getContext('2d');l.save();l.beginPath();l.rect(ox,oy,1000*k,1000*k);l.clip();l.setTransform(1,0,0,1,ox,oy);paintStroke(l,cur,k,liveSt);l.restore();x.drawImage(live,0,0)};
   const place=()=>{const w=wrap.clientWidth,h=wrap.clientHeight,Z=o.zoom();return {w,h,z:Z.z,x:cv.offsetLeft+Z.x,y:cv.offsetTop+Z.y}};
+  const heal=()=>{if(pic.fresh&&lost(pic.c)){pic.reset();V.reset();soon();return true}};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cv.offsetParent)setTimeout(()=>{if(heal())moved();else soon()},60)}); // back from another app
   function build(){ // paint the zoomed window sharply, a little per frame, then show it
-    const id=++job,Z=o.zoom();ready=false;if(!(Z.z>1.001)||!cv.offsetParent){vw.hidden=true;at=null;return}
+    const id=++job,Z=o.zoom();ready=false;if(cv.offsetParent)heal();if(!(Z.z>1.001)||!cv.offsetParent){vw.hidden=true;at=null;return}
     const P=place();dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(3e6/(P.w*P.h)));const W=Math.round(P.w*dpr),H=Math.round(P.h*dpr),k=o.size()*P.z*dpr/1000;V.bg=pic.bg;V.view(W,H,k,P.x*dpr,P.y*dpr);
     const go=()=>{if(id!==job)return;pic.render(o.ops());if(!V.render(o.ops(),9)){requestAnimationFrame(go);return}
       at=P;ready=true;if(vw.width!==W||vw.height!==H){vw.width=W;vw.height=H;vw.style.width=P.w+'px';vw.style.height=P.h+'px'}vw.style.transform='';paintView();vw.hidden=false};go()}
@@ -139,8 +142,9 @@ export function makeScreen(o){
     ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(pic.c,0,0,cv.width,cv.height);curOn(ctx,cv.width,cv.height,cv.width/1000,0,0)}
   let q=0;const soon=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;paint()})};
   function moved(){ // the board moved or changed its zoom: slide the sharp picture along, then paint a new one
-    const Z=o.zoom();job++;if(at&&ready&&Z.z>1.001){const P=place(),s=P.z/at.z;vw.style.transform=`translate(${P.x-s*at.x}px,${P.y-s*at.y}px) scale(${s})`;under()}else{vw.hidden=true;ready=false;soon()}
+    const Z=o.zoom();job++;if(at&&ready&&Z.z>1.001){const P=place(),s=P.z/at.z;vw.style.transform=`translate(${P.x-s*at.x}px,${P.y-s*at.y}px) scale(${s})`;under()}else{if(!vw.hidden&&cv.width)base();vw.hidden=true;ready=false;soon()} /* the normal picture is brought up to date before the sharp one goes away, so nothing flashes in old colours */
     clearTimeout(t);t=setTimeout(()=>{if(o.busy&&o.busy()){moved();return}build()},140)}
+  function base(){pic.render(o.ops());ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingQuality='high';ctx.drawImage(pic.c,0,0,cv.width,cv.height)}
   let uq=0;function under(){if(uq)return;uq=requestAnimationFrame(()=>{uq=0;ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(pic.c,0,0,cv.width,cv.height)})} // what shows around it while you slide
   return {soon,paint,moved,rebuild:build,off(){job++;ready=false;at=null;vw.hidden=true},free(){this.off();V.reset();V.free();pic.free()}};
 }

@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=71';
-import * as W from './words.js?v=71';
-import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=71';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=72';
+import * as W from './words.js?v=72';
+import {N as OFF,paintStroke,paintOp,Picture,makeScreen} from './engine.js?v=72';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -964,11 +964,15 @@ const gPic=new Picture(OFF,OFF),offC=gPic.c; // the whole game drawing (engine.j
 const gOps=()=>{if(gOps.v!==strokes||gOps.n!==strokeVer){gOps.v=strokes;gOps.n=strokeVer;gOps.L=[...strokes.keys()].sort().map(k=>strokes.get(k))}return gOps.L};let strokeVer=0;
 const gScr=makeScreen({cv,wrap:$('bw'),pic:gPic,ops:()=>gOps(),cur:()=>cur,zoom:()=>window.__gView?window.__gView():{z:1,x:0,y:0},size:()=>S,busy:()=>!!(window.__gTwo&&window.__gTwo())});
 function layout(){
+  if(typeof gameFit==='function'&&gameFit.wait&&!cur){gameFit();return}
   const bw=$('bw');const w=bw.clientWidth-24,h=bw.clientHeight-8;const s=Math.max(120,Math.floor(Math.min(w,h)));
   const d=Math.min(devicePixelRatio||1,2.5);
   if(s!==S||cv.width!==Math.round(s*d)){S=s;cv.style.width=cv.style.height=s+'px';cv.width=cv.height=Math.round(s*d);dirty=true;gScr.moved()}
 }
-new ResizeObserver(layout).observe($('bw'));
+/* same idea as the drawing page (artFit): the bars, players and buttons get slimmer step by step (gfit1-gfit5) until the board is as wide as the phone. Never while someone is drawing a line or typing */
+function gameFit(){const g=$('game'),bw=$('bw');if(g.hidden||!bw.clientWidth)return;if(cur||document.body.classList.contains('kb')||document.activeElement===$('ginp')||(window.__gTwo&&window.__gTwo())){layout();gameFit.wait=!!cur;return}
+  gameFit.wait=false;for(let l=0;l<=5;l++){for(let i=1;i<=5;i++)g.classList.toggle('gfit'+i,i<=l);if(bw.clientHeight-8>=Math.min(bw.clientWidth-24,560))break}layout()}
+{const ro=new ResizeObserver(()=>gameFit());ro.observe($('bw'));ro.observe($('game'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>gameFit()).catch(()=>{})}
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#16171b';
 function cleanStroke(v){
   if(v.t==='f')return {t:'f',c:okColor(v.c),x:Math.max(0,Math.min(1000,+v.x||0)),y:Math.max(0,Math.min(1000,+v.y||0))};
@@ -999,7 +1003,7 @@ Object.assign(L.ar,{pen:'قلم',glow:'توهّج',spray:'بخّاخ',crayon:'ش
 const BRUSHES=[['p','pen'],['g','glow'],['s','spray'],['c','crayon'],['h','highlighter']];
 const BR_ICON={p:'<i class="bre">🖊️</i>',g:'<i class="bre">✨</i>',c:'<i class="bre">🖍️</i>',
   s:'<svg viewBox="0 0 24 24" class="brc"><rect x="7" y="9" width="10" height="13" rx="2.5" fill="#e23a4b"/><rect x="9" y="5.5" width="6" height="3.5" rx="1" fill="#9aa0b4"/><rect x="10.5" y="3" width="3" height="2.5" fill="#55516e"/><circle cx="4" cy="4" r="1" fill="#e23a4b"/><circle cx="6" cy="2.5" r=".8" fill="#e23a4b"/><circle cx="3.5" cy="7" r=".8" fill="#e23a4b"/><rect x="7" y="13" width="10" height="3" fill="#fff" opacity=".5"/></svg>',
-  h:'<svg viewBox="0 0 24 24" class="brc"><path d="M14.5 3.5l6 6-9.5 9.5-6-6z" fill="#3b5bfd"/><path d="M5 13l6 6-3 1.5-4.5-4.5z" fill="#1d1b2e"/><path d="M14.5 3.5l2-2 6 6-2 2z" fill="#232038"/></svg>'};
+  h:'<svg viewBox="0 0 24 24" class="brc"><path d="M14.5 3.5l6 6-9.5 9.5-6-6z" fill="#ffd23f" stroke="#fff" stroke-width="1.6" paint-order="stroke"/><path d="M5 13l6 6-3 1.5-4.5-4.5z" fill="#1d1b2e" stroke="#fff" stroke-width="1.6" paint-order="stroke"/><path d="M14.5 3.5l2-2 6 6-2 2z" fill="#ff8a1f" stroke="#fff" stroke-width="1.6" paint-order="stroke"/></svg>'};
 let brush='p';const bSize={p:12,g:14,s:24,c:14,h:26,e:28};try{Object.assign(bSize,JSON.parse(ls.get('dg_bsize')||'{}'))}catch(e){}
 const curW=()=>Math.max(1,Math.min(100,tool==='eraser'?bSize.e:bSize[brush]||12));
 // slider is gentle for small sizes: 0..100 position -> 1..100 width
@@ -1007,12 +1011,15 @@ const szW=pos=>Math.max(1,Math.round(1+99*(pos/100)**2)),szPos=w=>Math.round(100
 const szStep=(w,d)=>{const st=w<10?1:w<30?2:5;return Math.max(1,Math.min(100,w+d*st))};
 const curB=()=>tool==='brush'&&brush!=='p'?brush:null;
 const FANCY_COST={g:1,s:1,c:1,h:1};
+window.__renderBrushes=()=>renderBrushes();
 function renderBrushes(){
   const art=!$('artPg').hidden&&window.DGX&&DGX.expressOn&&DGX.expressOn();
   document.querySelectorAll('[data-brushes]').forEach(box=>{box.innerHTML=BRUSHES.map(([b,n])=>`<button type="button" data-br="${b}" aria-pressed="${tool==='brush'&&brush===b}">${BR_ICON[b]}<span>${esc(T(n))}</span>${art&&FANCY_COST[b]?`<span class="ct" title="uses 1 paint"${(window.D_used||new Set()).has(b)?' hidden':''}><i>🎨</i>1</span>`:''}</button>`).join('')});
   const v=curW();document.querySelectorAll('[data-bsize]').forEach(i=>i.value=szPos(v));document.querySelectorAll('[data-szval]').forEach(b=>b.textContent=v);
   document.querySelectorAll('[data-szdot]').forEach(d=>{const z=Math.max(2,Math.min(28,2+v*.26));d.innerHTML=`<i style="width:${z}px;height:${z}px;color:${tool==='eraser'?'#bbb':color}"></i>`});
 }
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-br],[data-at],#bucket,#eraser');if(b&&typeof keepShapes==='function')keepShapes()},true); // picking a tool while a shape is still being placed: the shape stays where it is and the tool works straight away
+function keepShapes(){try{artShapes.keep();if(canDraw())gameShapes.keep()}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-br]');if(!b)return;brush=b.dataset.br;tool='brush';syncTools()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-szstep]');if(!b)return;const v=szStep(curW(),+b.dataset.szstep);if(tool==='eraser')bSize.e=v;else bSize[brush]=v;ls.set('dg_bsize',JSON.stringify(bSize));renderBrushes()});
 document.addEventListener('input',e=>{const i=e.target.closest('[data-bsize]');if(!i)return;const v=szW(+i.value);if(tool==='eraser')bSize.e=v;else bSize[brush]=v;ls.set('dg_bsize',JSON.stringify(bSize));renderBrushes()});
@@ -1058,14 +1065,14 @@ cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',e
   window.__gTwo=()=>!!pin;
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-gz]');if(!b)return;const r0=cv.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;
     if(b.dataset.gz==='fit')window.__gZoomReset();else zoomAt(G.z*(b.dataset.gz==='in'?1.5:1/1.5),cx,cy)});
-  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);
+  cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&pts.size){pts.clear();pin=null;if(window.__gCancelStroke)window.__gCancelStroke()} /* forget any finger the phone lost track of */ pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){window.__gCancelStroke&&window.__gCancelStroke();const [a,c]=[...pts.values()];pin={d:Math.hypot(a[0]-c[0],a[1]-c[1])||1,z:G.z,mx:(a[0]+c[0])/2,my:(a[1]+c[1])/2,x:G.x,y:G.y}}},true);
   cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!pin||pts.size<2)return;e.preventDefault();e.stopImmediatePropagation();
     const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1])||1,mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2;
     const nz=Math.max(1,Math.min(ZM,pin.z*d/pin.d)),k=nz/pin.z;G.z=nz;
     const b=cv.getBoundingClientRect(),ox=b.left-G.x,oy=b.top-G.y; // where the board sits with no zoom
     G.x=mx-ox-(pin.mx-ox-pin.x)*k;G.y=my-oy-(pin.my-oy-pin.y)*k;apply()},true);
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2&&pin){pin=null;apply()}};
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2&&pin){pin=null;if(G.z<1.12){G.z=1;G.x=G.y=0}apply()}};
   cv.addEventListener('pointerup',up,true);cv.addEventListener('pointercancel',up,true);
 })();
 function flush(){
@@ -1666,12 +1673,16 @@ const aPic=new Picture(OFF,OFF),artBase=aPic.c;
 const aScr=makeScreen({cv:acv,wrap:$('abw'),pic:aPic,ops:()=>aStrokes,cur:()=>aCur,zoom:()=>({z:aZ,x:aTx,y:aTy}),size:()=>aS,clip:1,busy:()=>!!aPinch});
 function artReset(){aRedo=[];if(typeof aZoomReset==='function')try{aZoomReset()}catch(e){}aStrokes=[];aCur=null;artRebuild()}
 function artRebuild(){const b=(window.DGX&&DGX.artBg)||null;if(b!==aPic.bg){aPic.bg=b;aPic.reset()}aPic.render(aStrokes);aScr.soon();if(aZ>1.001)aScr.moved()} // quick: it goes back to the nearest copy instead of painting everything again
+/* the board comes first: it is as wide as the screen allows on every phone. On shorter screens the bars and buttons get slimmer, step by step (fit1-fit5), until the full-width board fits */
+function artFit(){const pg=$('artPg'),hb=$('abh');if(pg.hidden)return;const nm=$('exName');if(nm&&document.activeElement===nm&&artFit.h&&pg.clientHeight<artFit.h-120)return; // the keyboard is open
+  artFit.h=pg.clientHeight;for(let l=1;l<=5;l++){for(let i=1;i<=5;i++)pg.classList.toggle('fit'+i,i<=l);if(hb.clientHeight>=Math.min(hb.clientWidth,l>1?560:640))break}artLayout()}
 function artLayout(){
-  const w=$('abw').clientWidth-8,h=$('abw').clientHeight-8,s=Math.max(120,Math.floor(Math.min(w,h))),d=Math.min(devicePixelRatio||1,2.5);
+  const hb=$('abh'),c=Math.max(128,Math.floor(Math.min(hb.clientWidth,hb.clientHeight)));$('abw').style.width=$('abw').style.height=c+'px';
+  const s=c-8,d=Math.min(devicePixelRatio||1,2.5);
   if(s!==aS||acv.width!==Math.round(s*d)){aS=s;acv.style.width=acv.style.height=s+'px';acv.width=acv.height=Math.round(s*d);aScr.moved()}
   artDraw();
 }
-new ResizeObserver(()=>{if(!$('artPg').hidden)artLayout()}).observe($('abw'));
+{const ro=new ResizeObserver(()=>artFit());ro.observe($('abh'));ro.observe($('artPg'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>artFit()).catch(()=>{})}
 function artDraw(){aScr.soon()} // at most once per frame, however many touch events arrive
 function apt(e){const b=acv.getBoundingClientRect();return [rd1(Math.max(0,Math.min(1000,(e.clientX-b.left)/b.width*1000))),rd1(Math.max(0,Math.min(1000,(e.clientY-b.top)/b.height*1000)))]}
 /* zoom: pinch with two fingers (or the + / − buttons) to draw small details; one finger draws */
@@ -1684,8 +1695,8 @@ function aZoomBy(f,cx,cy){const b=acv.getBoundingClientRect(),L=b.left-aTx,T=b.t
   const ux=(cx-L-aTx)/aZ,uy=(cy-T-aTy)/aZ;aZ=Math.max(ZMIN,Math.min(ZMAX,aZ*f));aTx=cx-L-aZ*ux;aTy=cy-T-aZ*uy;aZoomApply()}
 function aZoomReset(){aZ=1;aTx=0;aTy=0;aZoomApply()}
 {const zb=document.createElement('div');zb.className='azbar';zb.innerHTML='<button type="button" data-az="out" aria-label="Zoom out">−</button><span id="azlvl">100%</span><button type="button" data-az="in" aria-label="Zoom in">+</button><button type="button" class="azfit" data-az="fit" hidden>⤢ <b class="azft">Full view</b></button>';
-  $('abw').after(zb);zb.addEventListener('click',e=>{const b=e.target.closest('[data-az]');if(!b)return;const k=b.dataset.az;if(k==='in')aZoomBy(1.5);else if(k==='out')aZoomBy(1/1.5);else aZoomReset()});}
-acv.addEventListener('pointerdown',e=>{aPts.set(e.pointerId,[e.clientX,e.clientY]);
+  $('abw').appendChild(zb);zb.addEventListener('click',e=>{const b=e.target.closest('[data-az]');if(!b)return;const k=b.dataset.az;if(k==='in')aZoomBy(1.5);else if(k==='out')aZoomBy(1/1.5);else aZoomReset()});}
+acv.addEventListener('pointerdown',e=>{if(e.isPrimary&&aPts.size){aPts.clear();aPinch=null;aWaitAll=false;aCur=null;aFill=null} /* the first finger of a new touch: forget any finger the phone lost track of */ aPts.set(e.pointerId,[e.clientX,e.clientY]);
   if(aPts.size>=2){ // second finger: stop drawing, start pinch
     e.preventDefault();aCur=null;aFill=null;artDraw();const [a,b]=[...aPts.values()];const r=acv.getBoundingClientRect();
     aPinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:aZ,L:r.left-aTx,T:r.top-aTy,ux:((a[0]+b[0])/2-r.left)/aZ,uy:((a[1]+b[1])/2-r.top)/aZ};
@@ -1696,7 +1707,7 @@ acv.addEventListener('pointermove',e=>{if(!aPts.has(e.pointerId))return;aPts.set
     aZ=Math.max(ZMIN,Math.min(ZMAX,aPinch.z*d/aPinch.d));aTx=mx-aPinch.L-aZ*aPinch.ux;aTy=my-aPinch.T-aZ*aPinch.uy;aZoomApply()}
 },true);
 let aFill=null; // Fill waits for the finger to lift, so a two-finger zoom never fills
-const aUp=e=>{if(aFill&&aFill.id===e.pointerId){const f=aFill;aFill=null;if(e.type==='pointerup'&&!aPinch&&aPts.size<=1&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){const s={t:'f',x:f.x,y:f.y,c:color};aRedo=[];aStrokes.push(s);aPic.render(aStrokes);artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}}aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
+const aUp=e=>{if(aFill&&aFill.id===e.pointerId){const f=aFill;aFill=null;if(e.type==='pointerup'&&!aPinch&&aPts.size<=1&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){const s={t:'f',x:f.x,y:f.y,c:color};aRedo=[];aStrokes.push(s);aPic.render(aStrokes);artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}}aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;if(aZ!==1&&aZ>.9&&aZ<1.12)aZoomReset(); /* a tiny zoom by accident goes back to the full board */ aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
 let aWaitAll=false;
 acv.addEventListener('pointerup',aUp,true);acv.addEventListener('pointercancel',aUp,true);
 acv.addEventListener('pointerdown',e=>{
@@ -1893,7 +1904,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     renderPanel();render();
     const ptr=new Map(),scr=new Map();let drag=null,two=null,zm=false,firstOn=false;
     const hit=(x,y)=>{let best=-1,bd=1e9;items.forEach((it,n)=>{let d;if(it.k==='line'){const e=ends(it),vx=e[2]-e[0],vy=e[3]-e[1],t=Math.max(0,Math.min(1,((x-e[0])*vx+(y-e[1])*vy)/(vx*vx+vy*vy||1)));d=Math.hypot(x-e[0]-vx*t,y-e[1]-vy*t)-40}else d=Math.hypot(x-it.cx,y-it.cy)-it.s*1.1;if(n===sel)d-=30;if(d<0&&d<bd){bd=d;best=n}});return best};
-    ov.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();ptr.set(e.pointerId,loc(e));try{ov.setPointerCapture(e.pointerId)}catch(_){}
+    ov.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(e.isPrimary&&ptr.size){ptr.clear();scr.clear();drag=two=null;if(zm){zm=false;if(o.zoom)o.zoom.end()}}ptr.set(e.pointerId,loc(e));try{ov.setPointerCapture(e.pointerId)}catch(_){}
       scr.set(e.pointerId,[e.clientX,e.clientY]);
       if(ptr.size===2&&o.zoom){const [p1,p2]=[...ptr.values()],h1=hit(p1[0],p1[1]),h2=hit(p2[0],p2[1]);
         if(!(cur()&&(firstOn||h1===sel||h2===sel))){zm=true;drag=null;two=null;o.zoom.start([...scr.values()]);return}} // two fingers off the shape = zoom the board
@@ -2691,4 +2702,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=71').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=72').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

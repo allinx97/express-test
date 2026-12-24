@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2f5bff">
 <meta name="apple-mobile-web-app-title" content="Express your art">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest?v=71">
+<link rel="manifest" href="manifest.webmanifest?v=72">
 <link rel="apple-touch-icon" sizes="180x180" href="eya-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="eya-icon-192.png">
 <link rel="icon" type="image/svg+xml" href="eya-icon.svg">
@@ -740,8 +740,9 @@ textarea{min-height:130px;resize:vertical}
 #artimg{color:#1b1d24;width:min(100%,420px);aspect-ratio:1;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .rimg{color:#1b1d24;width:140px;height:140px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .artwrap{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:10px 12px 12px;gap:8px}
-#abw{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;position:relative}
-.azbar{position:relative;margin:6px auto 0;width:max-content;z-index:5;display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;box-shadow:0 2px 8px #0002}
+.abh{flex:1;min-height:0;display:grid;place-items:center}
+#abw{display:grid;place-items:center;overflow:hidden;position:relative}
+.azbar{position:absolute;right:10px;bottom:10px;width:max-content;z-index:6;display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;box-shadow:0 2px 8px #0002}
 .azbar button{min-height:34px;min-width:34px;padding:0 8px;font-size:18px;font-weight:800;border-radius:10px}
 .azbar span{font-size:12px;font-weight:700;min-width:40px;text-align:center}
 .azbar .azfit{background:var(--blue);color:#fff;border-color:var(--blue);font-size:14px;padding:0 12px}.azbar .azfit b{font-weight:800}
@@ -751,7 +752,7 @@ textarea{min-height:130px;resize:vertical}
 </style>
 <section id="artPg" class="page" hidden><div class="artwrap">
   <div class="bar"><button class="mini" data-back data-t="cancel">Cancel</button><b class="ptitle" data-t="expressArt">Express your art</b><button class="mini pri" id="asave" data-t="artSave">Save</button></div>
-  <div id="abw"><canvas id="acv"></canvas></div>
+  <div class="abh" id="abh"><div id="abw"><canvas id="acv"></canvas></div></div>
   <p class="note err" id="anote"></p>
   <div class="colors" id="acolors"></div>
   <div class="tools">
@@ -959,6 +960,6 @@ textarea{min-height:130px;resize:vertical}
 </div></div>
 
 <canvas id="confetti"></canvas>
-<script type="module" src="app.js?v=71"></script>
+<script type="module" src="app.js?v=72"></script>
 </body>
 </html>

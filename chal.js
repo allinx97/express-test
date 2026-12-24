@@ -39,7 +39,7 @@ X.chalQueue=(n)=>{const t=today().id,cur=themeFor(t),q=queue(t).all().filter(x=>
 X.chalUsed=()=>Object.entries(ALLDAYS).filter(([d,v])=>d<curId&&v&&v.theme).sort((a,b)=>b[0]<a[0]?-1:1).map(([d,v])=>v.theme);
 X.chalBuilt=()=>BUILT;X.chalSlug=slugT;X.chalList=()=>adminList();
 const thName=t=>t?(D.ui==='ar'?t.ar||t.en:t.en):'';
-const left=()=>{const ms=Math.max(0,dayEnd(curId)-D.now()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?`${h} h ${m} m`:`${m} m`};
+const left=()=>{const ms=Math.max(0,dayEnd(curId)-D.now()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?tx(`${h} h ${m} m`,`${h} س ${m} د`):tx(`${m} m`,`${m} د`)};
 X.chalLeft=()=>tx(`Ends in ${left()}`,`ينتهي بعد ${left()}`).replace('Ends in ','');
 function watch(){
   const id=dayId();if(id===curId&&offs.length)return;offs.forEach(f=>{try{f()}catch(e){}});offs=[];curId=id;
@@ -265,7 +265,7 @@ const css=document.createElement('style');css.textContent=`
 .cyw{text-align:center}.cypod{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;margin-top:10px}
 .cyc{display:flex;flex-direction:column;align-items:center;gap:2px}.cyf{display:block;width:100%;aspect-ratio:1;border:4px solid #aab1bf;border-radius:12px;overflow:hidden;background:#fff}.cyc.p1 .cyf{border-color:#ffc400}.cyc.p3 .cyf{border-color:#d08b4a}.cyf img{width:100%;height:100%;object-fit:contain}
 .cyc b{font-size:13px}.cyc i{font-style:normal;width:100%;border-radius:12px 12px 0 0;color:#fff;font-size:20px;padding:10px 0}.cyc.p1 i{background:#ffb300;padding:22px 0}.cyc.p2 i{background:#aab1bf;padding:14px 0}.cyc.p3 i{background:#d08b4a}
-#exChalStrip{display:flex;justify-content:space-between;background:linear-gradient(90deg,#ff8a3d,#ff5f8f);color:#fff;border-radius:16px;padding:9px 14px;font-weight:900;margin-bottom:6px}#exChalStrip[hidden]{display:none}
+#exChalStrip{display:flex;justify-content:space-between;background:linear-gradient(90deg,#ff8a3d,#ff5f8f);color:#fff;border-radius:16px;padding:9px 14px;font-weight:900;margin-bottom:6px;gap:10px;align-items:center;font-size:15px;line-height:1.3}#exChalStrip [data-chleft]{white-space:nowrap;flex:none}#exChalStrip[hidden]{display:none}
 .ltsave.chal{background:linear-gradient(90deg,#ff8a3d,#ff5f8f)}
 `;document.head.appendChild(css);
 // Feed and Alerts know these kinds
