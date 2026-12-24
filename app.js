@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=73';
-import * as W from './words.js?v=73';
-import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=73';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=74';
+import * as W from './words.js?v=74';
+import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=74';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -2702,4 +2702,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=73').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=74').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

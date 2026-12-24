@@ -47,7 +47,7 @@ const collPrice=p=>{const f=FR(p.fr),b=breakGives(p),bv=b.canvas*E('buyCanvas')+
   return Math.max(Math.ceil(gamePrice(p)*1.5),f?frameVal(f)+10:0,bv+1,E('minPrice'))};
 const feeOf=a=>Math.ceil(a*E('museumFee')/100);
 const afterFee=a=>a-feeOf(a);
-const showroomMax=()=>D.isAdmin?E('showroomMax'):Math.min(E('showroomMax'),E('showroomStart')+Math.floor((lvl()-1)/2));
+const showroomMax=()=>D.isAdmin?E('showroomMax'):Math.min(E('showroomMax'),E('showroomStart')+Math.floor(lvl()/2)); // one more at every even level, the same as the Level road says
 X.showroomMax=showroomMax;
 const feeLine=a=>`<div class="feeline">🏛️ ${esc(tx(`Museum fee ${E('museumFee')}%`,`عمولة المتحف ${E('museumFee')}٪`))} · ${esc(tx("You'll receive",'بيوصلك'))} 🪙 ${fmt(afterFee(a))}</div>`;
 const sleep=ms=>new Promise(f=>setTimeout(f,ms));

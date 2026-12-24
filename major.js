@@ -1,8 +1,8 @@
 // Draw & Guess — Major update features.
 // This file adds everything new from the "Major update" plan on top of app.js.
 // app.js shares its tools through window.DG (see the end of app.js).
-import {AVATARS2,BANNERS2} from './art.js?v=73';
-import {ico} from './icons.js?v=73';
+import {AVATARS2,BANNERS2} from './art.js?v=74';
+import {ico} from './icons.js?v=74';
 const D=window.DG;
 const {$,esc,r,get,set,update,remove,push,onValue,query,limitToLast,orderByChild,runTransaction,serverTimestamp,increment}=D;const equalTo=(...a)=>D.equalTo(...a),limitToFirst=(...a)=>D.limitToFirst(...a);
 const X=window.DGX={};               // hooks that app.js calls back into
@@ -404,7 +404,7 @@ X.PERKS=PERKS;
 function unlocksAt(l){
   const out=[];
   if(l>1)out.push('🪙 '+(E('levelUpCoins')*l)+(l%10===0?' + '+E('titleCoins'):''));
-  if(l%2===0&&l<=96)out.push(tx('+1 Showroom slot','+1 خانة بالمعرض'));
+  if(l%2===0&&E('showroomStart')+l/2<=E('showroomMax'))out.push(tx('+1 Showroom slot','+1 خانة بالمعرض'));
   for(const f of FRAMES2)if(f.lv===l&&!f.event)out.push('🖼 '+frameName(f)+' '+tx('frame','برواز'));
   for(const a of AVATARS2)if(a.lv===l)out.push('🙂 '+itemName(a)+' '+tx('avatar','أفاتار'));
   for(const b of BANNERS2)if(b.lv===l)out.push('🏞 '+itemName(b)+' '+tx('banner','بنر'));
@@ -984,8 +984,8 @@ export function start(){
   // every file is fetched at once, but they start one after another in this order: later files build on earlier ones
   // (with a slow file, the old look used to win: no tool pictures, old players row, end-of-turn card stuck)
   {const F=['paint','people','admin2','adm3','tut','play','room','game2','social2','join','chal','update','home2','nav','share','sounds'];
-    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=73`;document.head.appendChild(l)}
-    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=73`);m.init&&m.init()}catch(e){console.warn(f,e)}
+    for(const f of F){const l=document.createElement('link');l.rel='modulepreload';l.href=`./${f}.js?v=74`;document.head.appendChild(l)}
+    (async()=>{for(const f of F)try{const m=await import(`./${f}.js?v=74`);m.init&&m.init()}catch(e){console.warn(f,e)}
       if(D.code)D.render(); // coming back into a running game: draw it again now that the new look is loaded
     })()}
   try{D.applyLang()}catch(e){}
