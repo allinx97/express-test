@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=75';
-import * as W from './words.js?v=75';
-import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=75';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=76';
+import * as W from './words.js?v=76';
+import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=76';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -769,8 +769,8 @@ function renderGame(){
   if(t.choosing){$('gword').textContent='…';$('gword').className='word';$('gsub').textContent=dr?T('chooseTitle'):nameOf(t.drawer)+' '+T('choosing')}
   else if(dr){$('gword').textContent=t.word;$('gword').className='word';$('gsub').textContent=t.wk&&!t.voted?T('tapWord'):T('yourWord')}
   else{
-    $('gword').textContent=[...t.word].map(ch=>ch===' '?'\u2002':'_').join('\u2009');$('gword').className='word blank';
-    $('gsub').textContent=nameOf(t.drawer)+' '+T('isDrawing')+' · '+[...t.word.replace(/\s/g,'')].length+' '+T('letters');
+    $('gword').textContent=T('guessIt')+' 🤔';$('gword').className='word guessit';
+    $('gsub').textContent=nameOf(t.drawer)+' '+T('isDrawing');
   }
   const ids=M.order.filter(id=>players[id]&&!kickedSet()[id]);
   $('strip').innerHTML=ids.map(id=>`<button class="pchip${id===t.drawer?' dr':''}${online.has(id)&&!gone(id)?'':' off'}" data-card="${esc(id)}">${avHTML(id)}<span class="ps">${M.scores[id]||0}</span>${id===t.drawer?`<span class="pen">${PEN}</span>`:''}<span class="pn">${M.hostId===id?CROWN:''}${esc(nameOf(id))}</span></button>`).join('');
@@ -2734,4 +2734,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=75').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=76').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
