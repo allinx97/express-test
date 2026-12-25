@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=74';
-import * as W from './words.js?v=74';
-import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=74';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=75';
+import * as W from './words.js?v=75';
+import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=75';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -975,10 +975,10 @@ function gameFit(){const g=$('game'),bw=$('bw');if(g.hidden||!bw.clientWidth)ret
 {const ro=new ResizeObserver(()=>gameFit());ro.observe($('bw'));ro.observe($('game'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>gameFit()).catch(()=>{})}
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#16171b';
 function cleanStroke(v){
-  if(v.t==='f')return {t:'f',c:okColor(v.c),x:Math.max(0,Math.min(1000,+v.x||0)),y:Math.max(0,Math.min(1000,+v.y||0))};
-  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(rd1(Math.max(-600,Math.min(1600,x))));return {t:'g',c:okColor(v.c),p}} // solid shape fill
-  const w=Math.min(120,Math.max(1,+v.w||8));
-  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(rd1(Math.max(-600,Math.min(1600,x))));
+  if(v.t==='f')return {t:'f',c:okColor(v.c),x:Math.max(0,Math.min(1000,+v.x||0)),y:Math.max(0,Math.min(1000,+v.y||0)),...(+v.z>1?{z:Math.min(20,+v.z)}:{})};
+  if(v.t==='g'){const p=[];for(const ch of arr(v.p))for(const x of (Array.isArray(ch)||typeof ch==='object'?arr(ch):[ch]))if(typeof x==='number')p.push(rd2(Math.max(-600,Math.min(1600,x))));return {t:'g',c:okColor(v.c),p}} // solid shape fill
+  const w=Math.min(120,Math.max(.3,+v.w||8));
+  const p=[];for(const ch of arr(v.p))for(const x of arr(ch))if(typeof x==='number')p.push(rd2(Math.max(-600,Math.min(1600,x))));
   const o={t:'s',c:okColor(v.c),w,p};if('gsch'.includes(v.b)&&String(v.b).length===1)o.b=v.b;return o; // the brush too: without it every special brush turned into a plain pen
 }
 function putStroke(key,v){
@@ -1026,7 +1026,7 @@ document.addEventListener('input',e=>{const i=e.target.closest('[data-bsize]');i
 function compose(){gPic.render(gOps())}
 (function frame(){if(dirty&&!$('game').hidden){dirty=false;gScr.paint()}requestAnimationFrame(frame)})();
 const gZ=()=>window.__gView?window.__gView().z:1;
-function pt(e){const b=cv.getBoundingClientRect();return [rd1(Math.max(0,Math.min(1000,(e.clientX-b.left)/b.width*1000))),rd1(Math.max(0,Math.min(1000,(e.clientY-b.top)/b.height*1000)))]}
+function pt(e){const b=cv.getBoundingClientRect();return [(window.__gView&&window.__gView().z>2?rd2:rd1)(Math.max(0,Math.min(1000,(e.clientX-b.left)/b.width*1000))),(window.__gView&&window.__gView().z>2?rd2:rd1)(Math.max(0,Math.min(1000,(e.clientY-b.top)/b.height*1000)))]}
 const canDraw=()=>amDrawer()&&live()&&!M.turn.choosing;
 let gRedo=[];window.__gRedo=()=>gRedo; // strokes you undid this turn, so Redo can put them back
 let gFill=null; // Fill waits for the finger to lift, so a two-finger zoom never fills
@@ -1047,7 +1047,7 @@ cv.addEventListener('pointermove',e=>{
 });
 function endStroke(){if(!cur)return;flush();cur=null;dirty=true}
 window.__gCancelStroke=()=>{gFill=null;if(!cur)return;const id=cur.id,st=cur.started;cur=null;dirty=true;if(st)remove(r(base()+'/board/'+id)).catch(()=>{})}; // second finger came down: the line just started is dropped
-cv.addEventListener('pointerup',e=>{if(gFill&&gFill.id===e.pointerId){const f=gFill;gFill=null;if(canDraw()&&!(window.__gTwo&&window.__gTwo())&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){gRedo=[];const k=push(r(base()+'/board')).key;set(r(base()+'/board/'+k),{t:'f',x:f.x,y:f.y,c:color,n:M.turn.n}).catch(()=>{})}}});
+cv.addEventListener('pointerup',e=>{if(gFill&&gFill.id===e.pointerId){const f=gFill;gFill=null;if(canDraw()&&!(window.__gTwo&&window.__gTwo())&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){gRedo=[];const k=push(r(base()+'/board')).key;set(r(base()+'/board/'+k),{t:'f',x:f.x,y:f.y,c:color,n:M.turn.n,...zTag(window.__gView?window.__gView().z:1)}).catch(()=>{})}}});
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
 /* ---- zoom on the game board: two fingers pinch and move, a small bar floats in the corner while zoomed ---- */
 (()=>{const bw=$('bw'),G={z:1,x:0,y:0},ZM=20,pts=new Map();window.__gView=()=>G;let pin=null;
@@ -1105,7 +1105,7 @@ document.querySelectorAll('.sz').forEach(b=>b.addEventListener('click',()=>{size
 $('bucket').addEventListener('click',()=>{tool=tool==='bucket'?'brush':'bucket';syncTools()});
 $('eraser').addEventListener('click',()=>{tool=tool==='eraser'?'brush':'eraser';syncTools()});
 $('undo').addEventListener('click',()=>{if(!amDrawer()||!strokes.size)return;const k=[...strokes.keys()].sort().pop();{const v=strokes.get(k);if(v)gRedo.push({k,n:M.turn.n,v})}strokes.delete(k);strokeVer++;dirty=true;remove(r(base()+'/board/'+k)).catch(()=>{})});
-window.__gameRedo=()=>{if(!amDrawer())return;gRedo=gRedo.filter(o=>o.n===M.turn.n);const o=gRedo.pop();if(!o)return;const v=o.v,d=v.t==='f'?{t:'f',x:v.x,y:v.y,c:v.c,n:o.n}:v.t==='g'?{t:'g',c:v.c,n:o.n,p:{0:v.p}}:{t:'s',c:v.c,w:v.w,n:o.n,p:{0:v.p},...(v.b?{b:v.b}:{})};strokes.set(o.k,v);strokeVer++;dirty=true;set(r(base()+'/board/'+o.k),d).catch(()=>{})};
+window.__gameRedo=()=>{if(!amDrawer())return;gRedo=gRedo.filter(o=>o.n===M.turn.n);const o=gRedo.pop();if(!o)return;const v=o.v,d=v.t==='f'?{t:'f',x:v.x,y:v.y,c:v.c,n:o.n,...zTag(v.z)}:v.t==='g'?{t:'g',c:v.c,n:o.n,p:{0:v.p}}:{t:'s',c:v.c,w:v.w,n:o.n,p:{0:v.p},...(v.b?{b:v.b}:{})};strokes.set(o.k,v);strokeVer++;dirty=true;set(r(base()+'/board/'+o.k),d).catch(()=>{})};
 if($('redo'))$('redo').addEventListener('click',()=>window.__gameRedo());
 $('clear').addEventListener('click',()=>{if(!amDrawer())return;ask(T('clearBoardQ'),T('clearT'),()=>{if(!amDrawer())return;strokes=new Map();strokeVer++;dirty=true;remove(r(base()+'/board')).catch(()=>{})})});
 
@@ -1684,7 +1684,7 @@ function artLayout(){
 }
 {const ro=new ResizeObserver(()=>artFit());ro.observe($('abh'));ro.observe($('artPg'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>artFit()).catch(()=>{})}
 function artDraw(){aScr.soon()} // at most once per frame, however many touch events arrive
-function apt(e){const b=acv.getBoundingClientRect();return [rd1(Math.max(0,Math.min(1000,(e.clientX-b.left)/b.width*1000))),rd1(Math.max(0,Math.min(1000,(e.clientY-b.top)/b.height*1000)))]}
+function apt(e){const b=acv.getBoundingClientRect();return [(aZ>2?rd2:rd1)(Math.max(0,Math.min(1000,(e.clientX-b.left)/b.width*1000))),(aZ>2?rd2:rd1)(Math.max(0,Math.min(1000,(e.clientY-b.top)/b.height*1000)))]}
 /* zoom: pinch with two fingers (or the + / − buttons) to draw small details; one finger draws */
 let aZ=1,aTx=0,aTy=0,aPts=new Map(),aPinch=null;
 const ZMIN=.5,ZMAX=20;
@@ -1707,7 +1707,7 @@ acv.addEventListener('pointermove',e=>{if(!aPts.has(e.pointerId))return;aPts.set
     aZ=Math.max(ZMIN,Math.min(ZMAX,aPinch.z*d/aPinch.d));aTx=mx-aPinch.L-aZ*aPinch.ux;aTy=my-aPinch.T-aZ*aPinch.uy;aZoomApply()}
 },true);
 let aFill=null; // Fill waits for the finger to lift, so a two-finger zoom never fills
-const aUp=e=>{if(aFill&&aFill.id===e.pointerId){const f=aFill;aFill=null;if(e.type==='pointerup'&&!aPinch&&aPts.size<=1&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){const s={t:'f',x:f.x,y:f.y,c:color};aRedo=[];aStrokes.push(s);aPic.render(aStrokes);artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}}aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;if(aZ!==1&&aZ>.9&&aZ<1.12)aZoomReset(); /* a tiny zoom by accident goes back to the full board */ aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
+const aUp=e=>{if(aFill&&aFill.id===e.pointerId){const f=aFill;aFill=null;if(e.type==='pointerup'&&!aPinch&&aPts.size<=1&&Math.hypot(e.clientX-f.cx,e.clientY-f.cy)<14){const s={t:'f',x:f.x,y:f.y,c:color,...zTag(aZ)};aRedo=[];aStrokes.push(s);aPic.render(aStrokes);artDraw();if(window.DGX&&DGX.expressCost)DGX.expressCost()}}aPts.delete(e.pointerId);if(aPts.size<2&&aPinch){aPinch=null;if(aZ!==1&&aZ>.9&&aZ<1.12)aZoomReset(); /* a tiny zoom by accident goes back to the full board */ aCur=null;if(!aPts.size)aWaitAll=false;else aWaitAll=true}if(!aPts.size)aWaitAll=false};
 let aWaitAll=false;
 acv.addEventListener('pointerup',aUp,true);acv.addEventListener('pointercancel',aUp,true);
 acv.addEventListener('pointerdown',e=>{
@@ -1757,9 +1757,36 @@ const NEWSH=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=40)=>{const o=[];for(
    leaf:['Leaf','ورقة شجر',[...q([-.85,.85],[-1.05,-.85],[.85,-.85],24),...q([.85,-.85],[1.05,.85],[-.85,.85],24)]],
    crown:['Crown','تاج',shut([[-.85,.72],[-1,-.62],[-.46,.02],[0,-.86],[.46,.02],[1,-.62],[.85,.72]])],
    wave:['Wave','موجة',Array.from({length:61},(_,i)=>[-1+i/30,.32*Math.sin(i/60*4*P)])],zigzag:['Zigzag','متعرج',[[-1,.35],[-.67,-.35],[-.33,.35],[0,-.35],[.33,.35],[.67,-.35],[1,.35]]],
+   para:['Slanted box','متوازي أضلاع',shut([[-.5,-.6],[1,-.6],[.5,.6],[-1,.6]])],
+   kite:['Kite','طيارة ورقية',shut([[0,-1],[.66,-.3],[0,1],[-.66,-.3]])],
+   quarter:['Quarter circle','ربع دائرة',shut([[-.85,.85],...arc(-.85,.85,1.7,1.7,-P/2,0,34)])],
+   arch:['Arch','باب مقوّس',shut([[-.68,1],...arc(0,-.3,.68,.68,P,2*P,34),[.68,1]])],
+   star8:['8-point star','نجمة ثمانية',Array.from({length:17},(_,i)=>{const a=-P/2+i*P/8,r=i%2?.7654:1;return [r*Math.cos(a),r*Math.sin(a)]})],
+   shield:['Shield','درع',[...q([0,-1],[.4,-.7],[.82,-.72]),...q([.82,-.72],[.92,.5],[0,1],20),...q([0,1],[-.92,.5],[-.82,-.72],20),...q([-.82,-.72],[-.4,-.7],[0,-1])]],
+   ribbon:['Ribbon','شريط',shut([[-.62,-.42],[.62,-.42],[.62,-.2],[1,-.2],[.82,.12],[1,.44],[.46,.44],[.46,.24],[-.46,.24],[-.46,.44],[-1,.44],[-.82,.12],[-1,-.2],[-.62,-.2]])],
+   flag:['Flag','علم',shut([[-.8,-1],...q([-.8,-.92],[-.3,-1.12],[.08,-.86],12),...q([.08,-.86],[.45,-.62],[.86,-.86],12),...q([.86,.08],[.45,.32],[.08,.08],12),...q([.08,.08],[-.3,-.18],[-.64,0],12),[-.64,1],[-.8,1]])],
+   gear:['Gear','ترس',(()=>{const o=[];for(let i=0;i<8;i++){const a=-P/2+i*P/4;for(const [d,r] of [[-.27,.74],[-.17,1],[.17,1],[.27,.74]])o.push([r*Math.cos(a+d),r*Math.sin(a+d)])}return shut(o)})()],
+   puzzle:['Puzzle piece','قطعة بازل',shut([[-.9,-.5],[-.42,-.5],...arc(-.2,-.73,.26,.26,P*.7,P*2.3,24),[.02,-.5],[.5,-.5],[.5,-.02],...arc(.73,.2,.26,.26,-P*.8,P*.8,24),[.5,.42],[.5,.9],[.02,.9],...arc(-.2,.67,.26,.26,P*.3,-P*1.3,24),[-.42,.9],[-.9,.9],[-.9,.42],...arc(-.67,.2,.26,.26,P*.8,-P*.8,24),[-.9,-.02]])],
+   flame:['Flame','لهب',[...q([.05,-1],[.12,-.5],[.42,-.28],14),...q([.42,-.28],[.5,-.42],[.46,-.62],8),...q([.46,-.62],[.86,-.1],[.72,.4],16),...q([.72,.4],[.55,1],[0,1],16),...q([0,1],[-.6,1],[-.72,.4],16),...q([-.72,.4],[-.78,0],[-.42,-.34],14),...q([-.42,-.34],[-.4,-.12],[-.22,-.06],8),...q([-.22,-.06],[-.3,-.6],[.05,-1],16)]],
+   bubble:['Square bubble','فقاعة مربعة',shut([...arc(-.75,-.5,.25,.25,P,P*1.5,8),...arc(.75,-.5,.25,.25,-P/2,0,8),...arc(.75,.2,.25,.25,0,P/2,8),[-.1,.45],[-.55,.9],[-.5,.45],...arc(-.75,.2,.25,.25,P/2,P,8)])],
+   pin:['Map pin','دبوس خريطة',shut([[0,1],...arc(0,-.36,.64,.64,P*.86,P*2.14,44)])],
+   house:['House','بيت',shut([[0,-.95],[1,-.08],[.74,-.08],[.74,.9],[-.74,.9],[-.74,-.08],[-1,-.08]])],
+   pine:['Pine tree','شجرة صنوبر',shut([[0,-1],[.42,-.42],[.22,-.42],[.6,.1],[.34,.1],[.78,.64],[.15,.64],[.15,1],[-.15,1],[-.15,.64],[-.78,.64],[-.34,.1],[-.6,.1],[-.22,-.42],[-.42,-.42]])],
+   hills:['Mountains','جبال',shut([[-1,.62],[-.38,-.62],[.02,.12],[.36,-.3],[1,.62]])],
+   fish:['Fish','سمكة',[...q([-1,0],[-.62,-.62],[-.05,-.56],14),...q([-.05,-.56],[.32,-.5],[.5,-.12],12),[1,-.52],...q([1,-.52],[.8,0],[1,.52],10),[.5,.12],...q([.5,.12],[.32,.5],[-.05,.56],12),...q([-.05,.56],[-.62,.62],[-1,0],14)]],
+   cat:['Cat face','وجه قطوة',shut([[-.8,-.95],[-.34,-.52],...q([-.34,-.52],[0,-.62],[.34,-.52],8),[.8,-.95],...q([.8,-.95],[.96,-.3],[.86,.12],10),...q([.86,.12],[.7,.86],[0,.86],18),...q([0,.86],[-.7,.86],[-.86,.12],18),...q([-.86,.12],[-.96,-.3],[-.8,-.95],10)])],
+   ghost:['Ghost','شبح',shut([...arc(0,-.25,.72,.75,P,2*P,34),[.72,.95],...q([.72,.95],[.48,.45],[.24,.95],10),...q([.24,.95],[0,.45],[-.24,.95],10),...q([-.24,.95],[-.48,.45],[-.72,.95],10)])],
+   bone:['Bone','عظمة',shut([...arc(-.72,-.2,.27,.27,P*.734,P*2.083,24),...arc(.72,-.2,.27,.27,P*.917,P*2.266,24),...arc(.72,.2,.27,.27,-P*.266,P*1.083,24),...arc(-.72,.2,.27,.27,-P*.083,P*1.266,24)])],
+   shroom:['Mushroom','فطر',shut([...arc(0,-.05,.95,.88,P,2*P,40),...q([.95,-.05],[.98,.2],[.7,.2],8),[.28,.2],...q([.28,.2],[.24,.6],[.38,.95],10),[-.38,.95],...q([-.38,.95],[-.24,.6],[-.28,.2],10),[-.7,.2],...q([-.7,.2],[-.98,.2],[-.95,-.05],8)])],
+   bow:['Bow','فيونكة',[...q([-.16,-.14],[-.6,-.75],[-.95,-.55],14),...q([-.95,-.55],[-1.05,0],[-.95,.55],12),...q([-.95,.55],[-.6,.75],[-.16,.14],14),...q([-.16,.14],[0,.26],[.16,.14],6),...q([.16,.14],[.6,.75],[.95,.55],14),...q([.95,.55],[1.05,0],[.95,-.55],12),...q([.95,-.55],[.6,-.75],[.16,-.14],14),...q([.16,-.14],[0,-.26],[-.16,-.14],6)]],
+   stairs:['Stairs','درج',[[-1,.8],[-1,.4],[-.5,.4],[-.5,0],[0,0],[0,-.4],[.5,-.4],[.5,-.8],[1,-.8]]],
+   curvef:['Very wide curve','قوس واسع وايد',arc(0,-2.65,2.74,2.74,P*.5+.374,P*.5-.374,30)],curvew:['Wide curve','قوس واسع',arc(0,-1.17,1.4,1.4,P*.5+.796,P*.5-.796,34)],
+   curven:['Narrow curve','قوس ضيق',arc(0,-.85,.55,1.75,P,0,40)],curvet:['Very narrow curve','قوس ضيق وايد',arc(0,-.9,.27,1.85,P,0,40)],
+   loops:['Loops','لفّات',Array.from({length:141},(_,i)=>{const t=i/140*8*P;return [-.72+1.44*i/140-.28*Math.sin(t),-.48*Math.cos(t)]})],
    spiral:['Spiral','حلزون',Array.from({length:111},(_,i)=>{const t=i/110,a=t*5.5*P;return [t*Math.cos(a),t*Math.sin(a)]})],curve:['Curve','قوس',arc(0,-.45,1,.95,P*.95,P*.05,30)]}})();
-const OPENSH=['wave','zigzag','spiral','curve'];
-const SHAPES=['circle','square','rsquare','rectangle','rrect','triangle','rtri','star','egg','cone','line','heart','arrow','moon','cloud','speech','hexagon','diamond','bolt','drop',...Object.keys(NEWSH)]; // 2.0: 11 + 9, then 20 more (NEWSH)
+const OPENSH=['wave','zigzag','spiral','curve','stairs','loops','curvef','curvew','curven','curvet'];
+const NEW3=['house','pine','hills','fish','cat','ghost','bone','shroom','flame','flag','shield','bow','ribbon','pin','bubble','puzzle','gear','star8','kite','arch','quarter','para','stairs','loops','curvef','curvew','curven','curvet']; // 28 more (26 Dec)
+const SHAPES=['circle','square','rsquare','rectangle','rrect','triangle','rtri','star','egg','cone','line','heart','arrow','moon','cloud','speech','hexagon','diamond','bolt','drop',...Object.keys(NEWSH).filter(k=>!NEW3.includes(k)),...NEW3]; // 2.0: 11 + 9, then 20 more (NEWSH)
 const DIGITS=['d0','d1','d2','d3','d4','d5','d6','d7','d8','d9'];
 const ADIG='٠١٢٣٤٥٦٧٨٩'.split('').map(c=>'g'+c),LAT='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>'g'+c),ARB='ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').map(c=>'g'+c);
 const isDigit=k=>/^d\d$/.test(k),isGlyph=k=>isDigit(k)||(typeof k==='string'&&k[0]==='g'&&k.length===2),noFill=k=>k==='line'||OPENSH.includes(k)||isGlyph(k);
@@ -1824,10 +1851,12 @@ const GLYPHS=(()=>{const P=Math.PI,arc=(cx,cy,rx,ry,a0,a1,n=16)=>{const o=[];for
    '٨':[[-.48,1,0,-1,.48,1]],
    '٩':[[.3,-.12,-.08,-.15,-.23,-.18,-.34,-.22,-.42,-.26,-.49,-.31,-.54,-.38,-.57,-.46,-.59,-.6,-.57,-.69,-.55,-.76,-.51,-.82,-.46,-.87,-.4,-.92,-.34,-.96,-.26,-.98,-.16,-1,0,-.98,.06,-.96,.12,-.93,.23,-.82,.29,-.72,.33,-.61,.34,-.47,.36,-.17,.39,-.06,.47,.46,.59,1]]};
   const out={};for(const [c,v] of Object.entries(G))out['g'+c]=v;for(const [c,v] of Object.entries(A))out['g'+c]=v;for(const [c,v] of Object.entries(N))out['g'+c]=v;return out})();
+const rd2=v=>Math.round(v*100)/100; // a hundredth: for small shapes and drawing while zoomed in
+function zTag(z){return z>=1.5?{z:Math.round(z*10)/10}:{}} // a fill remembers how far you were zoomed in, so it is worked out with that much detail
 const rd1=v=>Math.round(v*10)/10; // a tenth of a unit: whole numbers made small curves bumpy
-window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(rd1(Math.max(-600,Math.min(1600,cx+seg[i]*s))),rd1(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
+window.__shapeSegs=(...a)=>shapeSegs(...a);function shapeSegs(k,cx,cy,s){if(isGlyph(k)&&!isDigit(k)){const S=GLYPHS[k]||[[0,-1,0,1]];return S.map(seg=>{const o=[];for(let i=0;i<seg.length;i+=2)o.push(rd2(Math.max(-600,Math.min(1600,cx+seg[i]*s))),rd2(Math.max(-600,Math.min(1600,cy+seg[i+1]*s))));return o})}return [shapePts(k,cx,cy,s)]}
 function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
-  const P=[],add=(x,y)=>P.push(rd1(Math.max(-600,Math.min(1600,x))),rd1(Math.max(-600,Math.min(1600,y))));
+  const P=[],add=(x,y)=>P.push(rd2(Math.max(-600,Math.min(1600,x))),rd2(Math.max(-600,Math.min(1600,y))));
   if(k==='line'){add(cx,cy);add(ex,ey);return P}
   if(NEWSH[k]){NEWSH[k][2].forEach(([a,b])=>add(cx+a*s,cy+b*s));return P}
   if(k==='circle'){for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;add(cx+s*Math.cos(a),cy+s*Math.sin(a))}}
@@ -1861,7 +1890,7 @@ function shapePts(k,cx,cy,s,ex,ey){ // points in board units (0..1000)
 }
 function shapeIcon(k){const SG=k==='line'?[[6,26,26,6]]:shapeSegs(k,16,16,11);let d='';for(const P of SG)for(let i=0;i<P.length;i+=2)d+=(i?'L':'M')+P[i]+' '+P[i+1];
   return `<svg viewBox="0 0 32 32"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(rd1(Math.max(-600,Math.min(1600,cx+x*c-y*s))),rd1(Math.max(-600,Math.min(1600,cy+x*s+y*c))))}return Q}
+function rotPts(P,cx,cy,a){if(!a)return P;const c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=0;i<P.length;i+=2){const x=P[i]-cx,y=P[i+1]-cy;Q.push(rd2(Math.max(-600,Math.min(1600,cx+x*c-y*s))),rd2(Math.max(-600,Math.min(1600,cy+x*s+y*c))))}return Q}
 function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   let sh='star',fill=false,size=45,pl=null,pick=null,ov=null,shTab='shapes';
   const L=()=>SH_NAME[ui==='ar'?'ar':'en'];
@@ -1874,7 +1903,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
     const body=shTab==='num'?`<div class="shrow shnum">${btns(DIGITS)}</div><div class="shrow shnum">${btns(ADIG)}</div>`:shTab==='shapes'?`<div class="shrow">${btns(SHAPES)}</div>`:`<div class="shrow shnum${shTab==='lat'?' shlat':' shar'}">${btns(G4[shTab])}</div>`;
     pick.innerHTML=`<div class="shtop"><span>⭐ ${esc(T('shapesT'))}</span><button type="button" data-shx>✕</button></div>${tabs}<div class="shscroll">${body}</div>
       <div class="two"><button type="button" data-sf="0" class="${fill?'':'on'}">◯ ${esc(ui==='ar'?'إطار':'Outline')}</button><button type="button" data-sf="1" class="${fill?'on':''}">● ${esc(ui==='ar'?'معبّى':'Filled')}</button></div>
-      <div class="shsz">${esc(ui==='ar'?'الحجم':'Size')}<input type="range" min="10" max="100" value="${size}" data-ss><span>${size}</span></div>`;
+      <div class="shsz">${esc(ui==='ar'?'الحجم':'Size')}<input type="range" min="1" max="100" value="${size}" data-ss><span>${size}</span></div>`;
     pick.querySelectorAll('[data-shtab]').forEach(b=>b.onclick=()=>{shTab=b.dataset.shtab;pick.remove();pick=null;openPick()});
     document.body.appendChild(pick); // a sheet at the bottom of the screen; its list scrolls inside it
     pick.querySelector('[data-shx]').onclick=close;
@@ -1889,21 +1918,24 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   const mirror=(P,it)=>{if(!it.fx&&!it.fy)return P;const Q=P.slice();for(let i=0;i<Q.length;i+=2){if(it.fx)Q[i]=2*it.cx-Q[i];if(it.fy)Q[i+1]=2*it.cy-Q[i+1]}return Q}; // flipped like a mirror
   const ptsOf=it=>{if(it.k==='line'){const e=ends(it);return shapePts('line',e[0],e[1],it.s,e[2],e[3])}return rotPts(mirror(shapePts(it.k,it.cx,it.cy,it.s),it),it.cx,it.cy,it.a)};
   const segsOf=it=>it.k==='line'?[ptsOf(it)]:shapeSegs(it.k,it.cx,it.cy,it.s).map(P=>rotPts(mirror(P,it),it.cx,it.cy,it.a));
-  const wOf=q=>Math.max(1,Math.min(60,q.w||o.width()));
+  const wOf=q=>Math.max(.3,Math.min(60,q.w||o.width()));
+  const zNow=()=>{const v=o.view?o.view():null;return v&&v.z>1?v.z:1};
+  const S0=3,toS=v=>S0+(480-S0)*Math.pow(v/100,2),toV=s=>100*Math.sqrt(Math.max(0,s-S0)/(480-S0)); // the size slider: fine steps when small, big steps when big
+  const W1=v=>v<=20?.3+v*.085:2+(v-20)*58/80,W0=w=>w<=2?(w-.3)/.085:20+(w-2)*80/58,showW=w=>w<10?String(Math.round(w*10)/10):String(Math.round(w)); // thickness: the first fifth of the slider is for thin lines
   const opsOf=q=>{const col=o.color(),S=segsOf(q),ops=[];if(q.fill&&!noFill(q.k))ops.push({t:'g',c:col,p:S[0]});for(const P of S)ops.push({t:'s',c:col,w:wOf(q),p:P});return ops}; // filled = a solid shape (not the bucket), so spray or marker underneath can't leave holes
   const snapA=a=>{const st=Math.PI/4,n=Math.round(a/st);return Math.abs(a-n*st)<4*Math.PI/180?n*st:a};
-  const clampIt=it=>{it.cx=Math.max(0,Math.min(1000,it.cx));it.cy=Math.max(0,Math.min(1000,it.cy));it.s=Math.max(15,Math.min(480,it.s))};
+  const clampIt=it=>{it.cx=Math.max(0,Math.min(1000,it.cx));it.cy=Math.max(0,Math.min(1000,it.cy));it.s=Math.max(S0,Math.min(480,it.s))};
   const cur=()=>items[sel];
   const closeAll=()=>{items=[];sel=-1;mvOpen=false;pMin=false;if(panel){panel.remove();panel=null}close()};
   function place(){
     if(pick){pick.remove();pick=null}
     const v=o.view?o.view():null,zz=v&&v.z>1?v.z:1; // zoomed in: put the shape where you're looking, at the same size on screen
-    pl={k:sh,cx:v?v.cx:500,cy:v?v.cy:500,s:(sh==='line'?size*3:size*4)/zz,a:0,fill:fill&&!noFill(sh),w:o.width()};clampIt(pl);items=[pl];sel=0;
+    pl={k:sh,cx:v?v.cx:500,cy:v?v.cy:500,s:(sh==='line'?size*3:size*4)/zz,a:0,fill:fill&&!noFill(sh),w:o.width()};clampIt(pl);pl.w=Math.max(.3,Math.min(pl.w,pl.s*(noFill(sh)?.4:.2))); /* a small shape starts with a line thin enough to see the shape */items=[pl];sel=0;
     ov=document.createElement('div');ov.className='shov';o.wrap.appendChild(ov);
     panel=document.createElement('div');panel.className='shpanel';document.body.appendChild(panel);
     renderPanel();render();
     const ptr=new Map(),scr=new Map();let drag=null,two=null,zm=false,firstOn=false;
-    const hit=(x,y)=>{let best=-1,bd=1e9;items.forEach((it,n)=>{let d;if(it.k==='line'){const e=ends(it),vx=e[2]-e[0],vy=e[3]-e[1],t=Math.max(0,Math.min(1,((x-e[0])*vx+(y-e[1])*vy)/(vx*vx+vy*vy||1)));d=Math.hypot(x-e[0]-vx*t,y-e[1]-vy*t)-40}else d=Math.hypot(x-it.cx,y-it.cy)-it.s*1.1;if(n===sel)d-=30;if(d<0&&d<bd){bd=d;best=n}});return best};
+    const hit=(x,y)=>{let best=-1,bd=1e9;items.forEach((it,n)=>{let d;if(it.k==='line'){const e=ends(it),vx=e[2]-e[0],vy=e[3]-e[1],t=Math.max(0,Math.min(1,((x-e[0])*vx+(y-e[1])*vy)/(vx*vx+vy*vy||1)));d=Math.hypot(x-e[0]-vx*t,y-e[1]-vy*t)-40/zNow()}else d=Math.hypot(x-it.cx,y-it.cy)-it.s*1.1;if(n===sel)d-=30/zNow();if(d<0&&d<bd){bd=d;best=n}});return best};
     ov.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(e.isPrimary&&ptr.size){ptr.clear();scr.clear();drag=two=null;if(zm){zm=false;if(o.zoom)o.zoom.end()}}ptr.set(e.pointerId,loc(e));try{ov.setPointerCapture(e.pointerId)}catch(_){}
       scr.set(e.pointerId,[e.clientX,e.clientY]);
       if(ptr.size===2&&o.zoom){const [p1,p2]=[...ptr.values()],h1=hit(p1[0],p1[1]),h2=hit(p2[0],p2[1]);
@@ -1917,7 +1949,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
       if(two&&ptr.size>=2){const [p1,p2]=[...ptr.values()],d=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])||1,ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);it.s=two.s*d/two.d;it.a=snapA(two.a+(ang-two.ang));clampIt(it);render();syncPanel();return}
       if(!drag)return;const [x,y]=loc(e),dx=x-drag.x,dy=y-drag.y;
       if(drag.h==='move'){it.cx=drag.cx+dx;it.cy=drag.cy+dy}
-      else if(drag.h==='a'||drag.h==='b'){const E=ends(it),fx=drag.h==='a'?E[2]:E[0],fy=drag.h==='a'?E[3]:E[1],ax=drag.h==='a'?x:fx,ay=drag.h==='a'?y:fy,bx=drag.h==='a'?fx:x,by=drag.h==='a'?fy:y;it.cx=(ax+bx)/2;it.cy=(ay+by)/2;it.s=Math.max(8,Math.hypot(bx-ax,by-ay)/2);it.a=Math.atan2(by-ay,bx-ax)}
+      else if(drag.h==='a'||drag.h==='b'){const E=ends(it),fx=drag.h==='a'?E[2]:E[0],fy=drag.h==='a'?E[3]:E[1],ax=drag.h==='a'?x:fx,ay=drag.h==='a'?y:fy,bx=drag.h==='a'?fx:x,by=drag.h==='a'?fy:y;it.cx=(ax+bx)/2;it.cy=(ay+by)/2;it.s=Math.max(S0,Math.hypot(bx-ax,by-ay)/2);it.a=Math.atan2(by-ay,bx-ax)}
       else if(drag.h==='r'){it.a=snapA(Math.atan2(y-it.cy,x-it.cx)+Math.PI/2)}
       else{const c=Math.cos(-it.a),sn=Math.sin(-it.a),u=(x-it.cx)*c-(y-it.cy)*sn,v=(x-it.cx)*sn+(y-it.cy)*c;it.s=Math.max(Math.abs(u),Math.abs(v))}
       clampIt(it);render();syncPanel()});
@@ -1927,7 +1959,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
   }
   const deg=a=>{let d=Math.round(a*180/Math.PI)%360;if(d>180)d-=360;if(d<-180)d+=360;return d};
   function syncPanel(){if(!panel||!cur())return;const it=cur();const z=panel.querySelector('[data-pz]'),t=panel.querySelector('[data-pt]');
-    z.value=Math.round((it.s-15)/465*100);{const pw=panel.querySelector('[data-pw]');if(pw){pw.value=wOf(it);panel.querySelector('[data-pwv]').textContent=wOf(it)}}t.value=deg(it.a);panel.querySelector('[data-pzv]').textContent=z.value;panel.querySelector('[data-ptv]').textContent=t.value+'°';
+    z.value=Math.round(toV(it.s));{const pw=panel.querySelector('[data-pw]');if(pw){pw.value=Math.round(W0(wOf(it)));panel.querySelector('[data-pwv]').textContent=showW(wOf(it))}}t.value=deg(it.a);panel.querySelector('[data-pzv]').textContent=z.value;panel.querySelector('[data-ptv]').textContent=t.value+'°';
     panel.querySelectorAll('[data-pf]').forEach(b=>{b.classList.toggle('on',(b.dataset.pf==='1')===!!it.fill);b.disabled=noFill(it.k)})}
   function renderPanel(){if(!panel)return;
     const hold=(b,fn)=>{let t=null,iv=null,n=0;const stop=()=>{clearTimeout(t);clearInterval(iv);t=iv=null};
@@ -1935,7 +1967,7 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));b.onclick=e=>e.preventDefault()};
     panel.classList.toggle('pmin',pMin);
     panel.innerHTML=`<button type="button" class="phide" data-phide>${pMin?(AR()?'▴ أظهر الأدوات':'▴ Show controls'):(AR()?'▾ أخفِ الأدوات':'▾ Hide controls')}</button><div class="shprow"><span class="nm">${AR()?'الحجم':'Size'}</span><button type="button" class="sb" data-pzs="-1">−</button><input type="range" min="0" max="100" step="1" data-pz><button type="button" class="sb" data-pzs="1">+</button><b data-pzv></b></div>
-      <div class="shprow"><span class="nm">${AR()?'السماكة':'Thickness'}</span><button type="button" class="sb" data-pws="-1">−</button><input type="range" min="1" max="60" step="1" data-pw><button type="button" class="sb" data-pws="1">+</button><b data-pwv></b></div>
+      <div class="shprow"><span class="nm">${AR()?'السماكة':'Thickness'}</span><button type="button" class="sb" data-pws="-1">−</button><input type="range" min="0" max="100" step="1" data-pw><button type="button" class="sb" data-pws="1">+</button><b data-pwv></b></div>
       <div class="shprow keep"><span class="nm">${AR()?'الدوران':'Turn'}</span><button type="button" class="sb" data-pts="-1">↺</button><input type="range" min="-180" max="180" step="1" data-pt><button type="button" class="sb" data-pts="1">↻</button><b data-ptv></b></div>
       <div class="shprow"><span class="nm">${AR()?'تحريك':'Move'}</span><button type="button" class="mvtog${mvOpen?' on':''}" data-pmv>✥ ${AR()?'تحريك دقيق':'Move exactly'}</button></div>
       ${mvOpen||pMin?`<div class="dpad"><button type="button" data-mvd="-1,0">◀</button><button type="button" data-mvd="0,-1">▲</button><button type="button" data-mvd="0,1">▼</button><button type="button" data-mvd="1,0">▶</button><button type="button" class="dpc" data-mvx aria-label="Close">✕</button></div>`:''}
@@ -1943,21 +1975,21 @@ function makeShapeTool(o){ // o: {wrap, canvas, can(), commit(ops), btn}
       <div class="shprow"><span class="nm">${AR()?'الشكل':'Style'}</span><span class="two"><button type="button" data-pf="0">◯ ${AR()?'إطار':'Outline'}</button><button type="button" data-pf="1">● ${AR()?'معبّى':'Filled'}</button></span></div>
       <div class="shpacts"><button type="button" class="dup" data-pdup>⧉ ${AR()?'نسخ':'Duplicate'}</button><button type="button" class="newsh" data-pnew>⭐ ${AR()?'شكل ثاني':'New shape'}</button><button type="button" class="no" data-shno>✕</button><button type="button" class="ok" data-shok>✓</button></div>`;
     const it=()=>cur();
-    panel.querySelector('[data-pz]').oninput=e=>{if(!it())return;it().s=15+465*(+e.target.value/100);clampIt(it());render();syncPanel()};
-    panel.querySelector('[data-pw]').oninput=e=>{if(!it())return;it().w=+e.target.value;render();syncPanel()};
-    panel.querySelectorAll('[data-pws]').forEach(b=>hold(b,m=>{if(!it())return;it().w=Math.max(1,Math.min(60,Math.round(wOf(it())+(+b.dataset.pws)*Math.max(1,Math.round(m)))));render();syncPanel()}));
+    panel.querySelector('[data-pz]').oninput=e=>{if(!it())return;it().s=toS(+e.target.value);clampIt(it());render();syncPanel()};
+    panel.querySelector('[data-pw]').oninput=e=>{if(!it())return;it().w=W1(+e.target.value);render();syncPanel()};
+    panel.querySelectorAll('[data-pws]').forEach(b=>hold(b,m=>{if(!it())return;const w0=wOf(it()),dn=+b.dataset.pws<0,st=w0<2||(dn&&w0<=2)?.2:w0<5||(dn&&w0<=5)?.5:Math.max(1,Math.round(m));it().w=Math.max(.3,Math.min(60,Math.round((w0+(+b.dataset.pws)*st)*10)/10));render();syncPanel()}));
     panel.querySelector('[data-pt]').oninput=e=>{if(!it())return;it().a=snapA(+e.target.value*Math.PI/180);render();syncPanel()};
-    panel.querySelectorAll('[data-pzs]').forEach(b=>hold(b,m=>{if(!it())return;it().s+=+b.dataset.pzs*2*m;clampIt(it());render();syncPanel()})); // 2 at a time, faster if held
+    panel.querySelectorAll('[data-pzs]').forEach(b=>hold(b,m=>{if(!it())return;it().s+=+b.dataset.pzs*Math.min(2,Math.max(.25,it().s*.04))*m;clampIt(it());render();syncPanel()})); // 2 at a time, faster if held
     panel.querySelectorAll('[data-pts]').forEach(b=>hold(b,m=>{if(!it())return;it().a+=(+b.dataset.pts)*m*Math.PI/180;render();syncPanel()})); // 1 degree at a time, faster if held
     panel.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{if(!it()||noFill(it().k))return;it().fill=b.dataset.pf==='1';render();syncPanel()});
     panel.querySelector('[data-pmv]').onclick=()=>{mvOpen=!mvOpen;renderPanel()};
     panel.querySelector('[data-phide]').onclick=()=>{pMin=!pMin;renderPanel()};
     {const x=panel.querySelector('[data-mvx]');if(x)x.onclick=()=>{mvOpen=false;renderPanel()}}
-    panel.querySelectorAll('[data-mvd]').forEach(b=>hold(b,m=>{if(!it())return;const [dx,dy]=b.dataset.mvd.split(',').map(Number);it().cx+=dx*1.5*m;it().cy+=dy*1.5*m;clampIt(it());render()})); // tap = tiny step, hold = keeps going (faster)
+    panel.querySelectorAll('[data-mvd]').forEach(b=>hold(b,m=>{if(!it())return;const [dx,dy]=b.dataset.mvd.split(',').map(Number);{const zq=zNow();it().cx+=dx*1.5*m/zq;it().cy+=dy*1.5*m/zq}clampIt(it());render()})); // tap = tiny step, hold = keeps going (faster)
     panel.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>{const q=it();if(!q)return;
       if(q.k==='line'){q.a=b.dataset.flip==='x'?Math.PI-q.a:-q.a}else if(b.dataset.flip==='x'){q.fx=!q.fx;q.a=-q.a}else{q.fy=!q.fy;q.a=-q.a}render();syncPanel()});
     panel.querySelector('[data-pnew]').onclick=()=>openPick(); // sticks this shape, then opens the list
-    panel.querySelector('[data-pdup]').onclick=()=>{if(!it())return;const c={...it()};o.commit(opsOf(it()));items=[];const off=Math.max(50,c.s*1.4);c.cx+=off;c.cy+=off*.3;if(c.cx>970){c.cx-=off*2}if(c.cy>970)c.cy-=off*.6;clampIt(c);items=[c];sel=0;pl=c;renderPanel();render()}; // the old one is stuck on now, only the copy moves
+    panel.querySelector('[data-pdup]').onclick=()=>{if(!it())return;const c={...it()};o.commit(opsOf(it()));items=[];const off=Math.max(50/zNow(),c.s*1.4);c.cx+=off;c.cy+=off*.3;if(c.cx>970){c.cx-=off*2}if(c.cy>970)c.cy-=off*.6;clampIt(c);items=[c];sel=0;pl=c;renderPanel();render()}; // the old one is stuck on now, only the copy moves
     panel.querySelector('[data-shno]').onclick=()=>{items.splice(sel,1);if(!items.length){closeAll();return}sel=items.length-1;pl=cur();renderPanel();render()};
     panel.querySelector('[data-shok]').onclick=()=>{const ops=items.map(opsOf).flat();closeAll();o.commit(ops)};
     syncPanel()}
@@ -2702,4 +2734,4 @@ else{
   onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=74').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=75').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));

@@ -76,21 +76,29 @@ function split(d,q,W,H,T,F){const x=q%W,y=(q/W)|0;let L=0,b=q;const df=i=>Math.a
   if(L<=TOL)return null;const v=Math.min(1,df(q*4)/L);if(v>.97)return null;return [q,d[b*4],d[b*4+1],d[b*4+2],Math.round(v*255)]}
 const putSplit=(d,S)=>{for(const [q,r,g,b,a] of S){const i=q*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=a}};
 /* fill the full picture from a point. pic: c (what you see), i (ink), u (paper). Gives back what changed, in rows, so a zoomed picture changes exactly the same places */
-function flood(pic,x,y,hex){
+/* o.edge: this is only a window on the picture; if the area runs out of the window give back {big} (where it is) and change nothing
+   o.big: start from an area that was found in such a window, so the fill begins on the right side of a line that is thinner than a pixel here */
+function flood(pic,x,y,hex,o={}){
   const W=pic.c.width,H=pic.c.height;x=Math.min(W-1,Math.max(0,x|0));y=Math.min(H-1,Math.max(0,y|0));pic.flush();
   const D=pic.x.getImageData(0,0,W,H).data,inkImg=pic.ix.getImageData(0,0,W,H),I=inkImg.data,papImg=pic.u.x.getImageData(0,0,W,H),P=papImg.data,D32=new Uint32Array(D.buffer),F=rgb(hex);
   let B=pic.u.b,s0=y*W+x;
   if(B&&B[s0]){ // tapped right on an outline that has the colour of its own fill: use the fill beside it
     let bd=1e9,bq=-1;for(let yy=Math.max(0,y-12);yy<=Math.min(H-1,y+12);yy++)for(let xx=Math.max(0,x-12);xx<=Math.min(W-1,x+12);xx++){const q=yy*W+xx;if(!B[q]&&I[q*4+3]<8){const v=(yy-y)**2+(xx-x)**2;if(v<bd){bd=v;bq=q}}}if(bq>=0)s0=bq}
-  const i0=s0*4,onInk=I[i0+3]>=128,T=onInk?[I[i0],I[i0+1],I[i0+2]]:[P[i0],P[i0+1],P[i0+2]];
+  let i0=s0*4,onInk=I[i0+3]>=128,T=onInk?[I[i0],I[i0+1],I[i0+2]]:[P[i0],P[i0+1],P[i0+2]];
+  if(o.big){const G=o.big,k=W/1000;onInk=G.onInk;T=G.T;let bd=1e9,bq=-1,ad=1e9,aq=-1;const X0=Math.max(0,Math.floor(G.x0*k)),X1=Math.min(W-1,Math.ceil((G.x0+G.W/G.q)*k)),Y0=Math.max(0,Math.floor(G.y0*k)),Y1=Math.min(H-1,Math.ceil((G.y0+G.H/G.q)*k));
+    for(let yy=Y0;yy<=Y1;yy++)for(let xx=X0;xx<=X1;xx++){const hx=Math.floor(((xx+.5)/k-G.x0)*G.q),hy=Math.floor(((yy+.5)/k-G.y0)*G.q);if(hx<0||hy<0||hx>=G.W||hy>=G.H||G.m[hy*G.W+hx]!==1)continue;const q=yy*W+xx,a=I[q*4+3],v=(yy-y)**2+(xx-x)**2;
+      if((onInk?a>=250&&inkIs(I,q*4,T):a<3&&near(P,q*4,T,TOL)||(a>=250&&inkIs(I,q*4,T)))&&!(B&&B[q])){if(v<bd){bd=v;bq=q}}else if(v+a*9<ad){ad=v+a*9;aq=q}}
+    s0=bq>=0?bq:aq>=0?aq:s0;i0=s0*4}
+  if(o.at){s0=o.at.s0;onInk=o.at.onInk;T=o.at.T;i0=s0*4} // the same fill as before, painted again
   if(Math.abs(T[0]-F[0])+Math.abs(T[1]-F[1])+Math.abs(T[2]-F[2])<8)return null;
-  const t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),ok=p=>{if(B&&B[p])return false;return D32[p]===t32||near(D,p*4,T,TOL)||(onInk&&I[p*4+3]>76&&inkIs(I,p*4,T))};
+  const t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),ok=p=>{if(B&&B[p])return false;return D32[p]===t32||(D[p*4+3]>250&&near(D,p*4,T,TOL))||(onInk&&I[p*4+3]>76&&inkIs(I,p*4,T))};
   const st=[s0];
   while(st.length){const p=st.pop();if(m[p])continue;const row=(p/W)|0,a=row*W,z=a+W-1;let l=p,r=p;while(l>a&&!m[l-1]&&ok(l-1))l--;while(r<z&&!m[r+1]&&ok(r+1))r++;m.fill(1,l,r+1);
     // look one step past both ends too: a thin slanted gap only touches itself corner to corner
     const L=l>a?l-1:l,Q=r<z?r+1:r;
     if(row>0){let run=false;for(let q=L-W;q<=Q-W;q++){if(!m[q]&&ok(q)){if(!run){st.push(q);run=true}}else run=false}}
     if(row<H-1){let run=false;for(let q=L+W;q<=Q+W;q++){if(!m[q]&&ok(q)){if(!run){st.push(q);run=true}}else run=false}}}
+  if(o.edge){let out=false;for(let q=0;q<W&&!out;q++)out=m[q]===1||m[W*(H-1)+q]===1;for(let q=0;q<H&&!out;q++)out=m[q*W]===1||m[q*W+W-1]===1;if(out)return {big:{m,W,H,T,onInk}}}
   const pap=new Uint8Array(W*H),ink=new Uint8Array(W*H),S=[],white=F[0]+F[1]+F[2]>740;let anyInk=false,flag=null,ring=[],from=[];
   const setInk=q=>{ink[q]=1;anyInk=true};
   const wide=(q,f)=>{const x=q%W;if(x>0&&!m[q-1]){m[q-1]=2;ring.push(q-1);from.push(f)}if(x<W-1&&!m[q+1]){m[q+1]=2;ring.push(q+1);from.push(f)}if(q>=W&&!m[q-W]){m[q-W]=2;ring.push(q-W);from.push(f)}if(q<W*(H-1)&&!m[q+W]){m[q+W]=2;ring.push(q+W);from.push(f)}};
@@ -100,9 +108,9 @@ function flood(pic,x,y,hex){
   for(let pass=0;pass<200&&ring.length;pass++){const R=ring,G=from;ring=[];from=[];
     for(let j=0;j<R.length;j++){const q=R[j],i=q*4,a=I[i+3],hard=G[j]>=512,f=hard?G[j]-512:G[j],same=a>2&&inkIs(I,i,T)&&!(B&&B[q]),pt=near(P,i,T,TOL);
       if(same){setInk(q);if(pt)pap[q]=1;if(pass<6)wide(q,a>=250?-1:G[j]);continue}
+      if(a>2&&!white&&inkIs(I,i,F))(flag=flag||[]).push(q); // this line now has the colour of the fill beside it: remember it is a line, so the next fill still stops there
       if(f===-1){if(a>=250){const v=pass<3?split(I,q,W,H,T,F):null;if(v){S.push(v);pap[q]=1;wide(q,-1)}continue}if(!pt||!a)continue}
       else if(!pt||!a)continue;
-      if(!white&&inkIs(I,i,F))(flag=flag||[]).push(q); // this line now has the colour of the fill beside it: remember it is a line, so the next fill still stops there
       if(f>2&&(hard?a<=f:a<f-3))continue; // downhill: this is the other side of the line (a soft glow rises slowly and unevenly, so it gets a little slack)
       pap[q]=1;
       if(a<250)wide(q,a-f>25?a+512:a)}}
@@ -111,7 +119,9 @@ function flood(pic,x,y,hex){
   if(flag){if(!u.b)u.b=new Uint8Array(W*H);for(const q of flag){u.b[q]=1;for(const n of [q-1,q+1,q-W,q+W])if(n>=0&&n<m.length&&m[n]!==1&&I[n*4+3]>2&&inkIs(I,n*4,F))u.b[n]=1}} // one pixel thicker, so nothing slips through corner to corner
   const rows=toRows(pap,W,H);if(!u.soft)paintRows(u.x,rows,hex,1,0,0);
   let inkRows=null;if(anyInk||S.length){for(let q=0,i=0;q<ink.length;q++,i+=4)if(ink[q]){I[i]=F[0];I[i+1]=F[1];I[i+2]=F[2]}putSplit(I,S);pic.ix.putImageData(inkImg,0,0);if(anyInk)inkRows=toRows(ink,W,H)}
-  for(let q=0;q<m.length;q++)if(m[q]!==1)pap[q]=0;pic.stale=true;return {rows,core:toRows(pap,W,H),inkRows,T,W};
+  for(let q=0;q<m.length;q++)if(m[q]!==1)pap[q]=0;pic.stale=true;let fl=null;if(flag){const f=new Uint8Array(W*H);for(const q of flag)f[q]=1;fl=toRows(f,W,H)}
+  let bx=[1e9,1e9,-1,-1];for(const R of [rows,inkRows||[]])for(let j=0;j<R.length;j+=3){if(R[j+1]<bx[0])bx[0]=R[j+1];if(R[j]<bx[1])bx[1]=R[j];if(R[j+2]+1>bx[2])bx[2]=R[j+2]+1;if(R[j]+1>bx[3])bx[3]=R[j]+1}
+  return {rows,core:toRows(pap,W,H),inkRows,flagRows:fl,at:{s0,onInk,T},T,u:1000/W,x0:0,y0:0,box:bx};
 }
 /* zoomed in a lot: one pixel of the full picture is wider than a thin line, so the colour goes up to the line and stops, without peeping out on its other side */
 function thinEdge(pic,info,hex,s,ox,oy){
@@ -128,7 +138,9 @@ function thinEdge(pic,info,hex,s,ox,oy){
 }
 /* the same fill in a zoomed window: the same places as in the full picture, with the sharp edges of the window's own lines */
 function floodView(pic,info,hex,k,ox,oy){
-  const s=k*1000/info.W,W=pic.c.width,H=pic.c.height,T=info.T,F=rgb(hex),u=pic.paper();
+  const s=k*info.u,W=pic.c.width,H=pic.c.height,T=info.T,F=rgb(hex),B=info.box;ox+=info.x0*k;oy+=info.y0*k;
+  if(B[2]*s+ox<-4||B[3]*s+oy<-4||B[0]*s+ox>W+4||B[1]*s+oy>H+4)return; // nothing of it in this window
+  const u=pic.paper();
   if(u.soft)softView(u.x,info,hex,k,ox,oy);else if(s<2.5)paintRows(u.x,info.rows,hex,s,ox,oy);else thinEdge(pic,info,hex,s,ox,oy);
   if(info.inkRows){const img=pic.ix.getImageData(0,0,W,H),d=img.data,may=new Uint8Array(W*H),R=info.inkRows,g=Math.ceil(s*1.2);let any=false;
     for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)-g),y1=Math.min(H-1,Math.ceil((R[j]+1)*s+oy-.5)-1+g),x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)-g),x1=Math.min(W-1,Math.ceil((R[j+2]+1)*s+ox-.5)-1+g);if(y1<y0||x1<x0)continue;any=true;for(let y=y0;y<=y1;y++)may.fill(1,y*W+x0,y*W+x1+1)}
@@ -136,11 +148,13 @@ function floodView(pic,info,hex,k,ox,oy){
       const S=[];let fr=hit;for(let p=0;p<3&&fr.length;p++){const nx=[];const t=q=>{if(may[q]===1){may[q]=3;if(d[q*4+3]>=250){const v=split(d,q,W,H,T,F);if(v){S.push(v);nx.push(q)}}}};for(const q of fr){if(d[q*4+3]<250)continue;const x=q%W;if(x>0)t(q-1);if(x<W-1)t(q+1);if(q>=W)t(q-W);if(q<W*(H-1))t(q+W)}fr=nx}
       for(const q of hit){const i=q*4;d[i]=F[0];d[i+1]=F[1];d[i+2]=F[2]}putSplit(d,S);pic.ix.putImageData(img,0,0);
       if(S.length){u.x.fillStyle=hex;for(const v of S)u.x.fillRect(v[0]%W,(v[0]/W)|0,1,1)}}}
+  // outlines that now have the colour of their own fill, for the next fill (only pictures that work fills out need it)
+  if(info.flagRows&&(!pic.v||pic.near)){const d=pic.ix.getImageData(0,0,W,H).data,R=info.flagRows;if(!u.b)u.b=new Uint8Array(W*H);for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.floor(R[j]*s+oy)-1),y1=Math.min(H-1,Math.ceil((R[j]+1)*s+oy)),x0=Math.max(0,Math.floor(R[j+1]*s+ox)-1),x1=Math.min(W-1,Math.ceil((R[j+2]+1)*s+ox));for(let y=y0;y<=y1;y++)for(let q=y*W+x0,z=y*W+x1;q<=z;q++)if(d[q*4+3]>2&&inkIs(d,q*4,F))u.b[q]=1}}
   pic.stale=true;
 }
 /* the paper has soft edges of its own (a photo under it, or marker on it): find the area again by colour in the window */
 function softView(c,info,hex,k,ox,oy){
-  const W=c.canvas.width,H=c.canvas.height,img=c.getImageData(0,0,W,H),d=img.data,u=new Uint32Array(d.buffer),T=info.T,F=rgb(hex),t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),s=k*1000/info.W,R=info.rows;
+  const W=c.canvas.width,H=c.canvas.height,img=c.getImageData(0,0,W,H),d=img.data,u=new Uint32Array(d.buffer),T=info.T,F=rgb(hex),t32=(255<<24|T[2]<<16|T[1]<<8|T[0])>>>0,m=new Uint8Array(W*H),s=k*info.u,R=info.rows;
   const ok=p=>{if(u[p]===t32)return true;const i=p*4;return d[i+3]===255&&Math.abs(d[i]-T[0])+Math.abs(d[i+1]-T[1])+Math.abs(d[i+2]-T[2])<=TOL};
   let any=false;for(let j=0;j<R.length;j+=3){const y0=Math.max(0,Math.ceil(R[j]*s+oy-.5)),y1=Math.min(H-1,Math.ceil((R[j]+1)*s+oy-.5)-1);if(y1<0||y0>=H||y1<y0)continue;const x0=Math.max(0,Math.ceil(R[j+1]*s+ox-.5)),x1=Math.min(W-1,Math.ceil((R[j+2]+1)*s+ox-.5)-1);if(x1<x0)continue;
     for(let y=y0;y<=y1;y++)for(let q=y*W+x0,z=y*W+x1;q<=z;q++)if(ok(q)){m[q]=1;any=true}}
@@ -152,30 +166,53 @@ function softView(c,info,hex,k,ox,oy){
 
 /* ---------- a picture made of ops, with quick undo ----------
    It keeps a few copies from along the way (always one from just before the newest op). Undo goes back to the nearest copy instead of painting everything again. */
+const SEEN=new WeakMap(); // fill op -> what came before it and what it covered, so painting again from the start is quick
 const lost=c=>{try{return c.width>2&&c.getContext('2d').getImageData(0,0,1,1).data[3]===0}catch(e){return false}}; // older phones can throw a picture away when memory is short
+/* ---------- a fill worked out up close ----------
+   The full picture is 1600 pixels: a very small or thin shape is only a few of them, too rough to see where it ends. So a fill made while zoomed in (s.z),
+   or one that lands beside a line, is worked out in a detailed window around the finger. If the area is bigger than that window, the full picture does it, starting from the right place. */
+const NEAR=1000,STEPS=[2,3,4,6,8,12,16,20];let near1=null;
+function closeUp(pic,list,i,s){
+  const z=+s.z||1,thin=list.slice(0,i).some(o=>o.t==='s'&&o.w<1.6),r=thin?26:3;
+  if(z<1.5){const W=pic.c.width,k=W/1000,x=Math.min(W-1,s.x*k|0),y=Math.min(pic.c.height-1,s.y*k|0),d=pic.ix.getImageData(x-r,y-r,2*r+1,2*r+1).data;let hit=false;for(let j=3;j<d.length;j+=4)if(d[j]>2){hit=true;break}if(!hit)return null}
+  let out=null;for(const v of [...new Set([...(thin?[20]:[]),z<1.5?6:STEPS.find(v=>v>=z-.01)||20])]){ // very thin lines: look as close as possible first
+    const q=Math.max(2.4,.8*v),st=NEAR/8/q,x0=Math.round((s.x-NEAR/2/q)/st)*st,y0=Math.round((s.y-NEAR/2/q)/st)*st;
+    const L=near1||(near1=new Picture(NEAR,NEAR,0));L.near=true;if(L.bg!==pic.bg){L.reset();L.bg=pic.bg}L.view(NEAR,NEAR,q,-x0*q,-y0*q);L.render(list.slice(0,i));
+    const f=flood(L,(s.x-x0)*q,(s.y-y0)*q,s.c,{edge:true});if(!f)return {none:true};
+    if(f.big){out={big:{...f.big,q,x0,y0}};continue}
+    L.done.push(s);L.flush();f.u=1/q;f.x0=x0;f.y0=y0;return {info:f}}
+  return out;
+}
 const FILL=new WeakMap(); // fill op -> the area it covered in the full picture
 const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 export class Picture{
-  constructor(w,h,keep=2){this.c=mkC(w,h);this.x=this.c.getContext('2d');this.i=mkC(1,1);this.ix=this.i.getContext('2d');this.u=null;this.stale=false;this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
+  constructor(w,h,keep=2){this.near=false;this.c=mkC(w,h);this.x=this.c.getContext('2d');this.i=mkC(1,1);this.ix=this.i.getContext('2d');this.u=null;this.stale=false;this.keep=keep;this.snaps=[];this.pool=[];this.done=[];this.bg=null;this.v=null;this.fresh=false;this.fut=[]}
   /* the paper is shared between copies and only copied when a fill is about to change it (n = how many use it) */
   _new(){const c=this.pool.pop()||mkC(this.c.width,this.c.height),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';return {c,x,b:null,soft:false,n:1}}
   _drop(u){if(u&&--u.n<=0)this.pool.push(u.c)}
   _let(s){this.pool.push(s.c);this._drop(s.u)}
   paper(){const u=this.u;if(u.n<2)return u;const v=this._new();v.x.globalCompositeOperation='copy';v.x.drawImage(u.c,0,0);v.x.globalCompositeOperation='source-over';v.soft=u.soft;v.b=u.b&&u.b.slice();u.n--;return this.u=v}
   flush(){if(!this.stale)return;const x=this.x;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='copy';x.drawImage(this.u.c,0,0);x.globalCompositeOperation='source-over';x.drawImage(this.i,0,0);this.stale=false}
-  free(){this.reset();this.pool.forEach(c=>{c.width=c.height=0});this.pool=[];this.i.width=this.i.height=1} // give the memory back when the board closes
+  free(){if(near1&&near1!==this){near1.free();near1=null}this.reset();this.pool.forEach(c=>{c.width=c.height=0});this.pool=[];this.i.width=this.i.height=1} // give the memory back when the board closes
   reset(){for(const s of [...this.snaps,...this.fut])this._let(s);if(this.u){this._drop(this.u);this.u=null}this.snaps=[];this.fut=[];this.done=[];this.fresh=false}
   view(w,h,k,ox,oy){const v=this.v;if(v&&v.k===k&&v.ox===ox&&v.oy===oy&&this.c.width===w&&this.c.height===h)return;this.reset();if(this.c.width!==w||this.c.height!==h){this.c.width=w;this.c.height=h;this.pool.forEach(c=>{c.width=c.height=0});this.pool=[]}this.v={k,ox,oy}}
   _clear(){const W=this.c.width,H=this.c.height;if(this.i.width!==W||this.i.height!==H){this.i.width=W;this.i.height=H}else{this.ix.setTransform(1,0,0,1,0,0);this.ix.clearRect(0,0,W,H)}
     this._drop(this.u);const u=this.u=this._new(),x=u.x,v=this.v||{k:W/1000,ox:0,oy:0};u.soft=!!this.bg;x.clearRect(0,0,W,H);x.fillStyle='#fff';if(this.v){x.fillRect(v.ox,v.oy,1000*v.k,1000*v.k);if(this.bg)x.drawImage(this.bg,v.ox,v.oy,1000*v.k,1000*v.k)}else{x.fillRect(0,0,W,H);if(this.bg)x.drawImage(this.bg,0,0,W,H)}this.fresh=true;this.stale=true}
   _copy(){const c=this.pool.pop()||mkC(this.c.width,this.c.height),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='copy';x.drawImage(this.i,0,0);x.globalCompositeOperation='source-over';this.u.n++;return {c,u:this.u}}
   _back(s){const x=this.ix;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(s.c,0,0);x.globalCompositeOperation='source-over';if(this.u!==s.u){this._drop(this.u);s.u.n++;this.u=s.u}this.stale=true}
-  _snap(n){if(!n||this.snaps.some(s=>s.n===n))return;if(this.snaps.length>=this.keep){ // drop the one closest to its neighbour, keep the newest
+  _snap(n){if(!n||!this.keep||this.snaps.some(s=>s.n===n))return;if(this.snaps.length>=this.keep){ // drop the one closest to its neighbour, keep the newest
       let bi=0,bd=1e9;for(let i=0;i<this.snaps.length-1;i++){const d=this.snaps[i+1].n-(i?this.snaps[i-1].n:0);if(d<bd){bd=d;bi=i}}this._let(this.snaps.splice(bi,1)[0])}
     this.snaps.push({n,...this._copy()});this.snaps.sort((a,b)=>a.n-b.n)}
   _on(x,s){const v=this.v;x.save();if(v){x.beginPath();x.rect(v.ox,v.oy,1000*v.k,1000*v.k);x.clip();x.setTransform(1,0,0,1,v.ox,v.oy)}const k=v?v.k:this.c.width/1000;if(s.t==='g')paintPoly(x,s,k);else paintStroke(x,s,k);x.restore()}
-  _op(s){
-    if(s.t==='f'){if(!this.v){const k=this.c.width/1000,f=flood(this,s.x*k,s.y*k,s.c);if(f)FILL.set(s,f);else FILL.delete(s)}else{const f=FILL.get(s);if(f)floodView(this,f,s.c,this.v.k,this.v.ox,this.v.oy)}return}
+  _op(s,list,i){
+    if(s.t==='f'){
+      if(this.v){const f=FILL.get(s);if(f)floodView(this,f,s.c,this.v.k,this.v.ox,this.v.oy);return}
+      const k=this.c.width/1000,old=SEEN.get(s);
+      if(old&&old.bg===this.bg&&old.L.length===i&&old.L.every((o,j)=>o===list[j])){if(old.near){FILL.set(s,old.f);floodView(this,old.f,s.c,k,0,0)}else if(old.f)FILL.set(s,flood(this,s.x*k,s.y*k,s.c,{at:old.f.at})||old.f);else FILL.delete(s);return} // the same painting as last time: no need to work it out again
+      const n=closeUp(this,list,i,s);let f=null;
+      if(n&&n.info){f=n.info;FILL.set(s,f);floodView(this,f,s.c,k,0,0)}
+      else if(!(n&&n.none)){f=flood(this,s.x*k,s.y*k,s.c,n?{big:n.big}:{});if(f)FILL.set(s,f)}
+      if(!f)FILL.delete(s);SEEN.set(s,{L:list.slice(0,i),f,near:!!(n&&n.info),bg:this.bg});return}
     if(s.b==='h'){ // the marker tints what is under it, lines too: that part of the picture goes to the paper as it looks now
       this.flush();const u=this.paper(),t=this._new(),z={...s,b:'H'};this._on(t.x,z);
       const m=this._new();m.x.globalCompositeOperation='copy';m.x.drawImage(this.c,0,0);m.x.globalCompositeOperation='source-over';this._on(m.x,s);m.x.globalCompositeOperation='destination-in';m.x.drawImage(t.c,0,0);
@@ -191,7 +228,7 @@ export class Picture{
     const t0=performance.now();this.done=list.slice(0,p);
     for(let i=p;i<list.length;i++){if(ms&&i>p&&performance.now()-t0>ms)return false;if(i===list.length-1||list[i].t==='f'||i%12===0)this._snap(i);
       const fi=list[i].t==='f'?this.fut.findIndex(f=>f.L.length===i+1&&f.L.every((o,j)=>o===list[j])):-1;
-      if(fi>=0){const f=this.fut.splice(fi,1)[0];this._back(f);this._let(f)}else this._op(list[i]);this.done.push(list[i])}
+      if(fi>=0){const f=this.fut.splice(fi,1)[0];this._back(f);this._let(f)}else this._op(list[i],list,i);this.done.push(list[i])}
     this.flush();return true}
 }
 

@@ -500,7 +500,7 @@ const xcss=document.createElement('style');xcss.textContent=`
 #artPg .tools2 button{display:flex;flex-direction:column;align-items:center;gap:0;background:#f3f2fa!important;border:0!important;border-radius:14px!important;padding:6px 2px!important;font-weight:800;font-size:13px;color:#1d1b2e!important;min-height:0}
 #artPg .tools2 button[aria-pressed="true"]{background:#dfe5ff!important}
 #artPg .tools2 button>svg{display:none!important}#artPg .tools2 .te{font-style:normal;font-size:20px;line-height:24px}#artPg .tools2 .te svg,#artPg .tools2 .te .has-svg{width:22px;height:22px;display:inline-block}
-.shtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#efeef6;border-radius:14px;padding:4px}
+.shtabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#efeef6;border-radius:14px;padding:4px}
 .shtabs button{border:0!important;background:none!important;border-radius:10px!important;padding:8px 2px!important;font-weight:900;color:#6a6688;min-height:0}
 .shtabs button.on{background:#1d1b2e!important;color:#fff}
 .shscroll{scroll-behavior:auto;touch-action:pan-y}
