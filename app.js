@@ -1,9 +1,9 @@
 // Draw & Guess / ارسم وخمّن — Firebase version (part 2: friends, messages, levels, leaderboard, admin)
 // Firebase project settings live in config.js. Word lists live in words.js.
 import config from './config.js?v=11';
-import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=76';
-import * as W from './words.js?v=76';
-import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=76';
+import {GROUPS,CATEGORIES,ROOM_SETTINGS,WORDS as RAW} from './words.js?v=77';
+import * as W from './words.js?v=77';
+import {N as OFF,paintStroke,Picture,makeScreen} from './engine.js?v=77';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {getDatabase,ref,get,set,update,remove,push,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp,query,orderByChild,startAt,endAt,equalTo,limitToFirst,limitToLast,runTransaction,increment,orderByValue,goOffline,goOnline} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
@@ -2427,7 +2427,11 @@ function avLoad(id){
   // other players' avatars are re-checked every 2 minutes, so a new avatar shows without a refresh
   if(id in avCache&&(id===me||Date.now()-(avAt[id]||0)<120000))return Promise.resolve(avCache[id]);
   if(avWait[id])return avWait[id];
-  return avWait[id]=get(r('avatars/'+id)).then(s=>{avCache[id]=s.val()||null;avAt[id]=Date.now();delete avWait[id];avKeep();return avCache[id]}).catch(()=>{delete avWait[id];setTimeout(()=>avRefresh(id,true),3000);return id in avCache?avCache[id]:AVFAIL}); // a failed load is tried again; it used to leave the letter until the page was opened again
+  const ask=get(r('avatars/'+id)).then(s=>{avCache[id]=s.val()||null;avAt[id]=Date.now();avKeep();return avCache[id]});
+  // no answer in 6 seconds (weak internet, phone just woke up): stop waiting and ask again. A late answer is still used.
+  let late=false;const wait=new Promise((_,no)=>setTimeout(()=>{late=true;no(new Error('slow'))},6000));
+  ask.then(()=>{if(late)avRefresh(id,true)},()=>{});
+  return avWait[id]=Promise.race([ask,wait]).then(v=>{delete avWait[id];return v}).catch(()=>{delete avWait[id];setTimeout(()=>avRefresh(id,true),3000);return id in avCache?avCache[id]:AVFAIL}); // a failed load is tried again; it used to leave the letter until the page was opened again
 }
 const AVFAIL={};
 // avatars seen before are kept on the phone, so they show at once next time
@@ -2437,7 +2441,7 @@ const avSig=v=>v?String(v.a||'').length+':'+String(v.a||'').slice(-40)+'|'+(v.f|
 function avPaint(el,v){
   if(v===AVFAIL)return;
   if(v&&typeof v.a==='string'&&/^[dp]:/.test(v.a)&&!(window.DGX&&DGX.avatarImg)){el.removeAttribute('data-avd');setTimeout(hydrate,150);return} // the drawn avatars aren't loaded yet: wait for them instead of keeping the letter
-  const sg=avSig(v);if(el.dataset.avs===sg&&(!v||el.style.backgroundImage||el.classList.contains('emo'))){el.dataset.avd='1';return} // already right: don't blink
+  const sg=avSig(v);if(el.dataset.avs===sg&&(!v||(/url\(/.test(el.style.backgroundImage)&&!el.textContent.trim())||el.classList.contains('emo'))){el.dataset.avd='1';return} // already right: don't blink
   el.dataset.avs=sg;
   el.dataset.avd='1';el.style.backgroundImage='';
   [...el.classList].filter(c=>c.startsWith('fr-')).forEach(c=>el.classList.remove(c));
@@ -2455,6 +2459,10 @@ function hydrate(){if(hyT)return;hyT=setTimeout(()=>{hyT=0;document.querySelecto
 // new avatars on the page are painted right away from what we already know (no letter flashing first), then checked
 new MutationObserver(ms=>{let any=false;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const L=n.matches('.av[data-avu]')?[n]:n.querySelectorAll('.av[data-avu]');for(const el of L){any=true;const id=el.dataset.avu;if(el.dataset.avd||!avCache[id])continue;avPaint(el,avCache[id]);if(el.dataset.avd&&!(id===me||Date.now()-(avAt[id]||0)<120000))el.removeAttribute('data-avd')}}
   if(any)hydrate()}).observe(document.body,{childList:true,subtree:true});
+// anyone on the screen who still shows a letter is checked again now and then, and at once when the internet comes back
+const avLetters=min=>{const t=Date.now(),seen=new Set();document.querySelectorAll('.av[data-avu]').forEach(el=>{const id=el.dataset.avu;if(seen.has(id)||!okId(id)||avWait[id]||!el.offsetParent||!el.textContent.trim()||el.classList.contains('emo')||t-(avAt[id]||0)<min)return;seen.add(id);if(id!==me)avAt[id]=0;else if(!avCache[id])delete avCache[id];avRefresh(id,true)})};
+setInterval(()=>{if(!document.hidden&&me)avLetters(20000)},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)setTimeout(()=>avLetters(0),1500)});
 const avTag=(id,n,cls)=>`<span class="av${cls?' '+cls:''}" data-avu="${esc(id)}" style="background:${avColor(id)}">${initial(n)}</span>`;
 function avRefresh(id,keep){if(!keep)delete avCache[id];avKeep();document.querySelectorAll(`.av[data-avu="${CSS.escape(id)}"]`).forEach(el=>{el.removeAttribute('data-avd')});hydrate()}
 
@@ -2731,7 +2739,7 @@ const h0=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('
 if(!configured){msg($('hmsg'),T('setup'),true)}
 else{
   onValue(r('.info/serverTimeOffset'),s=>{off=s.val()||0});
-  onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline()}});
+  onValue(r('.info/connected'),s=>{connected=!!s.val();if(connected){armPresence();armOnline();setTimeout(()=>avLetters(0),800)}});
 }
 // load the Major update features (kept in their own file)
-import('./major.js?v=76').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
+import('./major.js?v=77').then(m=>m.start&&m.start()).catch(e=>console.error('major.js',e));
